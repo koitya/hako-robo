@@ -31,6 +31,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #slots svg{width:68px;height:27px;fill:currentColor}#slots .on{height:60px;background:var(--sun);color:#20304a;text-shadow:none;font-size:24px;opacity:1}#slots .on svg{width:104px;height:41px}#slots .no{opacity:.35}
 @media(max-height:620px){#am{font-size:52px}#slots div{height:30px;font-size:14px}#slots .on{height:44px;font-size:18px}#slots .on svg{width:74px;height:29px}}
 #in{position:absolute;left:24px;bottom:84px;font-size:13px;opacity:.85}#shb{margin-top:5px;height:9px!important;border-color:#8ff0e4!important}#shb u{background:#8ff0e4!important}
+#scope{position:absolute;inset:0;display:grid;place-items:center;opacity:0;text-shadow:none}#scope>div{position:relative;display:none;flex:none}
+#scope.m-lens .lens,#scope.m-box .box{display:block}
+.lens{width:84vmin;height:84vmin;border-radius:50%;box-shadow:0 0 0 200vmax #05070d,0 0 0 12px #1b2030,inset 0 0 6vmin 2vmin #05070dd0,inset 0 0 0 2px #8ff0e455}
+.lens i,.box i{position:absolute;background:#0b0f18}
+.lens i:nth-child(1){left:0;right:54%;top:calc(50% - 1px);height:2px}.lens i:nth-child(2){right:0;left:54%;top:calc(50% - 1px);height:2px}.lens i:nth-child(3){top:0;bottom:54%;left:calc(50% - 1px);width:2px}.lens i:nth-child(4){bottom:0;top:54%;left:calc(50% - 1px);width:2px}
+.lens i:nth-child(5){left:0;width:27%;top:calc(50% - 3px);height:6px}.lens i:nth-child(6){right:0;width:27%;top:calc(50% - 3px);height:6px}.lens i:nth-child(7){bottom:0;height:27%;left:calc(50% - 3px);width:6px}
+.lens i:nth-child(8){left:calc(50% - 2px);top:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#ff4a30}
+.lens i.d{width:14px;height:2px;left:calc(50% - 7px)}
+.lens b,.box b{position:absolute;font:700 clamp(15px,2.4vmin,22px)/1.2 "Zen Kaku Gothic New",sans-serif;color:#eafffb;background:#0b0f18b0;padding:2px 10px}.lens b{left:57%;top:55%}
+.box{--c:#ffcf4a;width:min(128vmin,92vw);height:78vmin;box-shadow:0 0 0 200vmax #080b13,0 0 0 16px #20283a,inset 0 0 0 3px var(--c),inset 0 0 9vmin #080b1399;border-radius:14px;background:linear-gradient(#3fd0a40d,#3fd0a41c)}
+.box.on{--c:#ff4a30;background:#ff4a3018}.box i{background:var(--c)}
+.box i:nth-child(1){left:calc(50% - 5vmin);width:3vmin;top:50%;height:3px}.box i:nth-child(2){right:calc(50% - 5vmin);width:3vmin;top:50%;height:3px}.box i:nth-child(3){left:50%;height:3vmin;top:calc(50% + 2vmin);width:3px}
+.box i:nth-child(4){left:5%;top:22%;bottom:22%;width:3px}.box i:nth-child(5){right:5%;top:22%;bottom:22%;width:3px}
+.box u{position:absolute;left:calc(50% - 14vmin);width:28vmin;height:8px;bottom:9%;background:#0b0f18b0}.box u s{display:block;height:100%;width:0;background:var(--c)}
+.box b{color:var(--c)}.box .bd{right:7%;top:6%}.box .bs{left:7%;top:6%}
 #lock{position:absolute;left:0;top:0;border:3px solid #ffcf4a;clip-path:polygon(0 0,30% 0,30% 100%,70% 100%,70% 0,100% 0,100% 100%,0 100%);display:none}#lock.on{border-color:#ff5a3c;border-width:5px}
 #big{position:absolute;left:0;right:0;top:24%;text-align:center;font:400 clamp(26px,4.4vw,46px)/1.25 "Dela Gothic One",sans-serif;white-space:pre-line}
 #ouch{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 90px 8px #ff3a24}
@@ -66,6 +81,7 @@ button:hover{background:#fff}button:focus-visible{outline:3px solid #fff;outline
 #msg{margin-top:12px;min-height:1.6em}
 </style></head><body>
 <div id="hud">
+ <div id="scope"><div class="lens"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="d" style="top:58%"></i><i class="d" style="top:64%"></i><b id="ld"></b></div><div class="box"><i></i><i></i><i></i><i></i><i></i><u><s id="bp"></s></u><b class="bs" id="bs"></b><b class="bd" id="bd"></b></div></div>
  <svg id="aim" viewBox="-120 -120 240 240">
   <g id="cross" stroke="#fff6e6" stroke-width="3"><line x1="-20" x2="-9"/><line x1="9" x2="20"/><line y1="9" y2="20"/><circle r="2" fill="#fff6e6" stroke="none"/></g>
   <g id="hit" stroke="#ff5a3c" stroke-width="4"><line x1="-20" y1="-20" x2="-10" y2="-10"/><line x1="20" y1="-20" x2="10" y2="-10"/><line x1="-20" y1="20" x2="-10" y2="10"/><line x1="20" y1="20" x2="10" y2="10"/></g>
@@ -126,8 +142,8 @@ const TUNE={
 const WEAPONS={
  rifle:{name:'ライフル',type:'gun',dmg:15,hip:.667,rate:.15,mag:16,reload:1.0,spread:.02,zoom:34,speed:620,near:110,far:260,low:.45,info:'連射できる万能銃。覗くと威力1.5倍'},
  shotgun:{name:'ショットガン',type:'gun',dmg:44,hip:1,rate:.85,mag:5,reload:1.6,spread:.085,tight:.45,pellets:8,zoom:50,speed:560,near:45,far:120,low:.12,fall:true,info:'近距離で大ダメージ。覗くと弾がまとまる'},
- sniper:{name:'スナイパー',type:'gun',dmg:65,hip:.4,rate:1.25,mag:4,reload:2.0,spread:.05,zoom:15,speed:1500,near:200,far:500,low:.8,scope:true,info:'覗いて撃つと一撃65。覗かないと弱い'},
- bazooka:{name:'バズーカ',type:'gun',dmg:0,hip:1,rate:1.1,mag:2,reload:2.3,spread:.015,zoom:46,speed:210,rocket:true,near:999,far:1000,low:1,info:'着弾で爆発。足元や角を狙うのが強い'},
+ sniper:{name:'スナイパー',type:'gun',dmg:65,hip:.4,rate:1.25,mag:4,reload:2.0,spread:.05,zoom:15,speed:1500,near:200,far:500,low:.8,scope:'lens',info:'覗いて撃つと一撃65。覗かないと弱い'},
+ bazooka:{name:'バズーカ',type:'gun',dmg:0,hip:1,rate:1.1,mag:2,reload:2.3,spread:.015,zoom:46,speed:210,rocket:true,scope:'box',near:999,far:1000,low:1,info:'着弾で爆発。足元や角を狙うのが強い'},
  hammer:{name:'チェーンハンマー',type:'hammer',dmg:72,zoom:62,info:'長押しで振り回し、離すと鉄球が飛ぶ。盾に1.8倍'},
  charge:{name:'チャージ砲',type:'charge',dmg:85,mag:1,reload:2.6,time:2,zoom:44,info:'2秒溜めて離すと、壁を貫くビーム'},
  pile:{name:'パイルバンカー',type:'melee',info:'密着で95ダメージ。外すと1.5秒動けない'},
@@ -161,7 +177,7 @@ const BLAST={...NADES,rocket:{r:34,dmg:62}},NK=Object.keys(NADES);
 const MECHS={
  std:{name:'標準',hp:100,speed:1,jump:1,gun:'smg',mel:'blade',info:'迷ったらこれ。攻守のバランスが良い'},
  fast:{name:'高速',hp:75,speed:1.25,jump:1.4,gun:'uzi',mel:'dagger',info:'走りもジャンプも別格。装甲は紙'},
- heavy:{name:'重装',hp:150,speed:.8,jump:.9,gun:'cannon',mel:'tackle',info:'硬くて重い一撃。足は遅い'},
+ heavy:{name:'重装',hp:150,speed:.8,jump:.9,fly:.55,air:.7,side:12.5,up:23,gun:'cannon',mel:'tackle',info:'硬くて重い一撃。足は遅い'},
  guard:{name:'ガード',hp:110,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾を構え、正面の攻撃を80まで防ぐ。銃で覗けない'}
 };
 const SHIELD=80;
@@ -197,7 +213,7 @@ scene.add(sun,sun.target);
 const flash=new T.PointLight('#ffb060',0,180,1.4);scene.add(flash);
 
 /* 箱を1つのメッシュにまとめる: [幅,高,奥,x,y,z,色,上のすぼみ,傾きx,傾きz] */
-const MAT=new T.MeshLambertMaterial({vertexColors:true});
+const MAT=new T.MeshLambertMaterial({vertexColors:true}),GHOST=new T.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.22,depthWrite:false});
 function boxes(list){
  const P=[],N=[],C=[],m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();
  for(const [w,h,d,x,y,z,c,tp=1,rx=0,rz=0] of list){
@@ -344,7 +360,8 @@ const kit={std:[],
  guard:[grp(aL.f,[[.8,10,6.4,-1.6,-2,0,W,.8],[.9,7.6,1.4,-1.8,-2,0,K],[1,1.4,5,-1.8,-2,0,K],[.9,1.6,1.6,-2.1,-2,0,Y]],0,0,0),grp(torso,[[2,1.6,3.4,3.9,6.6,0,K,.8]],0,0,0)]};
 const wall=mesh(new T.CylinderGeometry(9,9,17,18,1,true,PI-1.05,2.1),addM(FIRE,.32),false);wall.position.y=9.5;wall.visible=false;root.add(wall);
 const setMech=k=>{for(const q in kit)for(const o of kit[q])o.visible=q===k;const f=k==='heavy'?1.1:k==='fast'?.94:1;root.scale.set(k==='fast'?.86:f,f,k==='fast'?.9:f)};setMech('std');
-return{root,hips,L,Rr,torso,head,aL,aR,mz,mzT:0,alt:0,guns,dag,ham,iro,links,eye,ball,wall,setMech,blade,jets,arc,foot:1,puff:0}}
+const fade=[];for(const g of[...kit.heavy,aL.u,aR.u])g.traverse(o=>{if(o.material===MAT)fade.push(o)});
+return{fade,root,hips,L,Rr,torso,head,aL,aR,mz,mzT:0,alt:0,guns,dag,ham,iro,links,eye,ball,wall,setMech,blade,jets,arc,foot:1,puff:0}}
 const my=makeBot('#f4ead8','#1f8a86','#ffc83d','#39415a','#7d8499','#aefff2','#7ffff0'),op=makeBot('#e9dcc9','#e8662a','#5b3a8c','#3b3140','#857b86','#ff5038','#ffb070');op.root.visible=false;
 /* 対戦相手。foes に入れて的ロボと同じ当たり判定を使う */
 const ri={pos:V(),vel:V(),yaw:0,pitch:0,face:0,legYaw:0,walk:0,crouch:0,recoil:0,mel:null,cool:0,rel:0,ground:true,wep:'rifle',mech:'std',ads:0,guard:false,stun:0,thr:0,boost:false,jet:false,hp:100,alive:false,rival:true,o:op.root,base:V(),hit:0,np:V(),nv:V(),nt:0,seq:-1};
@@ -387,7 +404,7 @@ const key={},btn={};let playing=false,free=false,locked=false,wasLocked=false,da
 const say=t=>$('msg').textContent=t;
 /* 画面: title → match → mech(ロボ選択) → arm(武器選択) → 試合 */
 let scr='title',solo=false,autoTry=false;const hangar=()=>scr==='mech'||scr==='arm',PICKING=()=>net.on&&(ref.phase==='mech'||ref.phase==='arm');
-function show(v){scr=v;for(const i of['title','match','mech','arm','ready'])$(i).hidden=i!==v;document.body.classList.toggle('play',v==='none');document.body.classList.toggle('hang',hangar());(hangar()?hg:scene).add(my.root,my.ham);if(hangar())enterHangar(v);if(v==='match'){$('lob').hidden=false;$('wait').hidden=true}}
+function show(v){scr=v;for(const i of['title','match','mech','arm','ready'])$(i).hidden=i!==v;document.body.classList.toggle('play',v==='none');document.body.classList.toggle('hang',hangar());(hangar()?hg:scene).add(my.root,my.ham);my.gh=false;for(const o of my.fade)o.material=MAT;if(hangar())enterHangar(v);if(v==='match'){$('lob').hidden=false;$('wait').hidden=true}}
 const panel=(h,b)=>{$('head').textContent=h;$('go').textContent=b;$('chg').hidden=net.on;show('ready')};
 const quiet=()=>{for(const k in key)key[k]=0;btn.l=btn.r=0;aimN=false;atkQ=dashQ=false;if(jetG)jetG.gain.value=0};
 const begin=()=>{playing=true;if(PICKING()){say(ref.ready[1-ME()]?'':net.name+'の決定を待ってる…');return}say('');if(!me.started0){me.started0=true;setTimeout(()=>$('tip').style.opacity=0,9000)}show('none')};
@@ -523,7 +540,7 @@ function step(dt){
  let fx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0),fz=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0);const lk=busy(),mv=!lk&&!!(fx||fz),l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;
  const shift=!lk&&!(MECHS[me.mech].guard&&btn.r)&&(key.ShiftLeft||key.ShiftRight);me.stun=Math.max(0,me.stun-dt);me.sw-=dt;me.thr-=dt;
  const gd=MECHS[me.mech].guard;me.guard=!!(gd&&btn.r&&!lk&&!me.mel&&shieldUp());
- me.ads=damp(me.ads,btn.r&&!gd&&W0().type==='gun'&&!lk&&!me.rel&&me.sw<=0&&!(shift&&!me.over)?1:0,14,dt);const sk=spd();let bx=mv?fx:0,bz=mv?fz:1;const dx=-sy*bz+cy*bx,dz=-cy*bz-sy*bx;
+ me.ads=damp(me.ads,btn.r&&!gd&&W0().type==='gun'&&!lk&&!me.rel&&me.sw<=0&&!(shift&&!me.over)?1:0,14,dt);const sk=spd()*(me.ground?1:MECHS[me.mech].air||1);let bx=mv?fx:0,bz=mv?fz:1;const dx=-sy*bz+cy*bx,dz=-cy*bz-sy*bx;
 
  /* 連撃を食らっている途中なら、Shiftでブーストを使って抜け出せる */
  if(dashQ&&me.stun>0&&me.esc&&me.gauge>=TUNE.escCost&&!me.over&&!frozen()){me.stun=0;me.esc=false;me.gauge-=TUNE.escCost;const q=Math.hypot(fx,fz)>.1&&(key.KeyA||key.KeyD||key.KeyS||key.KeyW)?V(-sy*fz+cy*fx,0,-cy*fz-sy*fx):me.pos.clone().sub(ri.pos).setY(0).normalize();v.copy(q.multiplyScalar(TUNE.dash*1.15)).setY(14);dashQ=false;fovK=1.35;bump(.6);hiss('bandpass',400,2600,.35,.7);tone('square',500,1200,.15,.2)}
@@ -534,7 +551,7 @@ function step(dt){
   if(shift&&!me.over){me.boost=true;use+=TUNE.useBoost}
   const sp=me.boost?TUNE.boost*sk:mv?TUNE.walk*sk*(me.guard?.6:me.chg?.5:lerp(1,TUNE.adsWalk,me.ads)):0,k=me.boost?4.5:me.ground?(mv?7:6):1.6;
   v.x=damp(v.x,dx*sp,k,dt);v.z=damp(v.z,dz*sp,k,dt);
-  if(key.Space&&!lk){if(me.ground&&!me.held){v.y=TUNE.jump*MECHS[me.mech].jump;me.ground=false;me.held=true;hiss('lowpass',900,200,.3,.5)}else if(!me.ground&&!me.over&&(v.y<20||me.air>.18)){me.jet=true;use+=TUNE.useJet;v.y=Math.min(v.y+TUNE.jet*dt+TUNE.gravity*dt*.6,38*MECHS[me.mech].jump)}}else me.held=false;
+  if(key.Space&&!lk){if(me.ground&&!me.held){v.y=TUNE.jump*MECHS[me.mech].jump;me.ground=false;me.held=true;hiss('lowpass',900,200,.3,.5)}else if(!me.ground&&!me.over&&(v.y<20||me.air>.18)){me.jet=true;use+=TUNE.useJet;v.y=Math.min(v.y+TUNE.jet*dt+TUNE.gravity*dt*.6,38*(MECHS[me.mech].fly||MECHS[me.mech].jump))}}else me.held=false;
   v.y-=TUNE.gravity*dt*(me.boost&&!me.ground&&v.y<0?.35:1);
   if(atkQ&&!lk&&(!me.guard||me.wep==='bash')&&W0().type==='melee'&&me.melCool<=0&&me.sw<=0){me.guard=false;melee()}
  }
@@ -659,11 +676,11 @@ function camera(dt){
  fovK=damp(fovK,me.boost?.85:0,7,dt);cam.fov=lerp(62+fovK*(calm?5:19),W0().zoom||62,me.ads);cam.updateProjectionMatrix();
  if(!me.started){const a=time*.12+.75;tmp.set(me.pos.x+Math.sin(a)*27,me.pos.y+9+Math.sin(time*.2)*3,me.pos.z-Math.cos(a)*27);cam.position.copy(tmp);cam.lookAt(me.pos.x+Math.cos(a)*9,me.pos.y+11,me.pos.z+Math.sin(a)*9)}
  else{camDir.set(-Math.sin(me.yaw)*Math.cos(me.pitch),Math.sin(me.pitch),-Math.cos(me.yaw)*Math.cos(me.pitch));
-  tmp.set(me.pos.x+Math.cos(me.yaw)*6.5,me.pos.y+18.5,me.pos.z-Math.sin(me.yaw)*6.5);
-  tmp2.set(me.pos.x,me.pos.y+18.5,me.pos.z);const side=V(Math.cos(me.yaw),0,-Math.sin(me.yaw)),sd=Math.min(6.5,Math.max(0,cast(tmp2,side,8)-1.5));tmp2.addScaledVector(side,sd);
-  camPos.x=damp(camPos.x,tmp2.x,26,dt);camPos.y=damp(camPos.y,tmp2.y,18,dt);camPos.z=damp(camPos.z,tmp2.z,26,dt);
+  const Mc=MECHS[me.mech],sc=W0().scope?me.ads:0,hi=lerp(Mc.up||18.5,16.5,sc),sw=lerp(Mc.side||6.5,3,sc),side=V(Math.cos(me.yaw),0,-Math.sin(me.yaw));
+  tmp2.set(me.pos.x,me.pos.y+12,me.pos.z);tmp2.y+=Math.min(hi-12,Math.max(0,cast(tmp2,V(0,1,0),hi)-1.5));const sd=Math.min(sw,Math.max(0,cast(tmp2,side,sw+1.5)-1.5));tmp2.addScaledVector(side,sd);
+  camPos.x=damp(camPos.x,tmp2.x,26,dt);camPos.y=damp(camPos.y,tmp2.y,sc>.1?30:18,dt);camPos.z=damp(camPos.z,tmp2.z,26,dt);
   const bk=camDir.clone().negate(),far=lerp(31+fovK*3,W0().scope?4:19,me.ads),w=cast(camPos,bk,far+3)-1.5,wd=clamp(w,3,far);camDist=w<camDist&&w<far?wd:damp(camDist,wd,me.ads>.1?14:6,dt);
-  cam.position.copy(camPos).addScaledVector(bk,camDist);cam.lookAt(tmp.copy(cam.position).add(camDir));my.root.visible=camDist>9&&!me.dead}
+  cam.position.copy(camPos).addScaledVector(bk,camDist);cam.lookAt(tmp.copy(cam.position).add(camDir));my.root.visible=camDist>9&&!me.dead;const gh=me.mech==='heavy'&&me.ads>.35;if(my.gh!==gh){my.gh=gh;for(const o of my.fade)o.material=gh?GHOST:MAT}}
  shake=damp(shake,0,7,dt);if(shake>.01){const t=performance.now()*.001;cam.position.x+=Math.sin(t*71)*shake*.7;cam.position.y+=Math.sin(t*89+1)*shake*.8;cam.rotateZ(Math.sin(t*63)*shake*.012)}
  let sm=0;for(const c of clouds)sm=Math.max(sm,inSmoke(cam.position,c));scene.fog.color.set('#eba487').lerp(pc.set('#c9c2cb'),sm);scene.fog.near=lerp(170,4,sm);scene.fog.far=lerp(1050,62,Math.sqrt(sm));sky.visible=sm<.6;scene.background=sm<.6?null:scene.fog.color;
  sky.position.copy(cam.position);const g=Math.round;sun.target.position.set(g(me.pos.x/4)*4,0,g(me.pos.z/4)*4);sun.position.copy(sun.target.position).addScaledVector(sunDir,420);
@@ -862,9 +879,11 @@ function hud(){
  me.slots.forEach((k,i)=>{const o=$('sl'+i),c=(i===me.slot?'on ':'')+(k==='nade'&&!me.nn?'no':'');if(o.dataset.k!==k+me.nk){o.dataset.k=k+me.nk;o.innerHTML=`${ICON[k]}<span>${k==='nade'?NADES[me.nk].name:WEAPONS[k].name}</span>`}if(o.className!==c)o.className=c});
  const inp=Object.keys(key).filter(k=>key[k]).map(k=>k.replace(/^Key|^Digit/,'').replace(/Left$|Right$/,'')).join(' ');put('in','入力: '+(inp||'なし'));
  $('zap').style.opacity=clamp(me.stun*2,0,.8);healF=Math.max(0,healF-.02);$('fog').style.background='#5dffa0';$('fog').style.opacity=healF*.3;
- {const l=$('lock'),f=me.lockF;if(f&&me.lockT>0){tmp.copy(f.pos).setY(f.pos.y+9).project(cam);const z=lerp(150,74,me.lockT);l.style.display='';l.style.width=l.style.height=z+'px';l.style.transform=`translate(${(tmp.x*.5+.5)*innerWidth-z/2}px,${(.5-tmp.y*.5)*innerHeight-z/2}px) rotate(${(1-me.lockT)*90}deg)`;l.className=me.lockT>=1?'on':'';l.dataset.t=me.lockT>=1?'LOCK':''}else l.style.display='none'}
+ {const q=wp.scope,k=q?clamp((me.ads-.45)/.4,0,1):0,o=$('scope');o.style.opacity=k;$('aim').style.opacity=1-k;if(q&&k>0){if(o.className!=='m-'+q)o.className='m-'+q;const w=o.children[q==='lens'?0:1];w.style.transform=`scale(${lerp(1.9,1,k*k*(3-2*k))}) translate(${me.recoil*(q==='lens'?0:.6)}vmin,${me.recoil*2.2}vmin)`;
+  const c=cast(cam.position,camDir,900),f=castFoe(cam.position,camDir,c),m=Math.round(f.t)>=900?'---':Math.round(f.t)+'m';if(q==='lens'){put('ld',m);$('ld').style.color=f.f?'#ff8a6a':''}else{const L=me.lockT>=1,g=me.lockF;put('bd',g&&me.lockT>0?Math.round(g.pos.distanceTo(cam.position))+'m':m);put('bs',L?'ロック完了':me.lockT>0?'捕捉中…':'相手を枠の中央へ');$('bp').style.width=me.lockT*100+'%';w.classList.toggle('on',L)}}}
+ {const l=$('lock'),f=me.lockF;if(f&&me.lockT>0){tmp.copy(f.pos).setY(f.pos.y+9).project(cam);const z=lerp(150,74,me.lockT);l.style.display='block';l.style.width=l.style.height=z+'px';l.style.transform=`translate(${(tmp.x*.5+.5)*innerWidth-z/2}px,${(.5-tmp.y*.5)*innerHeight-z/2}px) rotate(${(1-me.lockT)*90}deg)`;l.className=me.lockT>=1?'on':'';l.dataset.t=me.lockT>=1?'LOCK':''}else l.style.display='none'}
  let b=null,d=1e9;for(const f of foes)if(f.alive){const l=f.pos.distanceTo(me.pos);if(l<d){d=l;b=f}}const m=$('mark');if(b&&b.rival){/* 直接見えている時だけ名前を出す */const see=[3,10,16].some(h=>{const q=V(b.pos.x,b.pos.y+h,b.pos.z).sub(cam.position),l=q.length();return cast(cam.position,q.normalize(),l)>l-5});if(see&&!smoky(cam.position,b.pos))seeT=performance.now();if(performance.now()-seeT>250)b=null}
- if(!b||smoky(cam.position,b.pos)){m.style.display='none';return}
+ if(!b||wp.scope&&me.ads>.6||smoky(cam.position,b.pos)){m.style.display='none';return}
  tmp.copy(b.pos).setY(b.pos.y+20).applyMatrix4(cam.matrixWorldInverse);const behind=tmp.z>0;tmp.applyMatrix4(cam.projectionMatrix);let x=tmp.x,y=tmp.y;if(behind){x=x>0?-1:1;y=-.2}
  x=(clamp(x,-.9,.9)*.5+.5)*innerWidth;y=(.5-clamp(y,-.8,.8)*.5)*innerHeight;m.style.display='';m.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;$('mh').style.width=clamp(b.hp,0,100)+'%';$('md').textContent=(b.rival?net.name+' ':'')+Math.round(d/10)*10+'m';
 }

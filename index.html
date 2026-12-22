@@ -187,7 +187,7 @@ const NADES={
 /* 盾を構えたまま撃てる片手銃と、1発ごとに減る盾の耐久 */
 const ONE={pistol:5,uzi:1.1};
 const SKILL={toss:{name:'盾投げ',dmg:35,stun:.5},shock:{name:'衝撃波',dmg:50,stun:.45}};
-const BLAST={...NADES,rocket:{r:34,dmg:62},missile:{r:15,dmg:9},drone:{r:32,dmg:65}},NK=Object.keys(NADES);
+const BLAST={...NADES,rocket:{r:34,dmg:62},missile:{r:15,dmg:11},drone:{r:32,dmg:65}},NK=Object.keys(NADES);
 const MECHS={
  std:{name:'標準',hp:100,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
  fast:{name:'高速',hp:75,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},

@@ -195,7 +195,7 @@ const MECHS={
  guard:{name:'ガード',hp:110,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
  lady:{name:'白磁',hp:80,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。消えている間は攻撃できず、速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
  quad:{name:'四脚',hp:120,speed:1.15,dash:1.86,accel:1.25,jump:1.32,fly:.36,air:.6,tank:1.25,up:19.5,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。腕はなく、武器は円盤の上に載る'},
- drone:{name:'ドローン',hp:95,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は動けず無防備'}
+ drone:{name:'ドローン',hp:95,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'}
 };
 const SHIELD=80;
 const T=THREE,$=i=>document.getElementById(i),R=Math.random,PI=Math.PI;
@@ -595,15 +595,15 @@ B.drone=P=>{EK=.32;const r=CUR=new T.Group(),W=(TG=[],{k:'camo',c:P[0]}),K=M(P[1
  /* 襟: 首の周りを高く囲う */
  for(const s of S2)add(t,wedge(.7,[[1.1,1.5],[1.0,2.5],[.2,2.95],[-1.3,2.8],[-1.5,1.5]],.16),W,[s*1.35,0,0],[0,0,s*-.14]);add(t,blob(2.6,.9,1.2),dk,[0,1.9,-.5]);
  /* 頭: 小さく、襟に沈める。横長のカメラと短い受信板 */
- tag('head');add(r,cyl(.5,.6,.7,'y',12),rb,[0,17.3,.1]);add(r,wedge(1.45,[[.85,-.6],[1.1,.1],[.7,.75],[-.6,.85],[-1.0,.3],[-.9,-.6]],.2),W,[0,18.1,.15]);add(r,blob(1.25,.4,.3,{b:.07}),rb,[0,18.1,1.12]);EYEO=lens(r,[-.28,18.1,1.2],.18,'#ffd34a');add(r,cyl(.1,.1,.24,'z',8),st,[.28,18.1,1.28]);add(r,blob(.75,.18,.95,{b:.05}),K,[0,18.93,-.05]);add(r,blob(.1,1.1,.45,{top:.6,b:.03}),O,[.8,18.8,-.2],[-.2,0,-.1]);
+ tag('head');const n0=r.children.length;add(r,cyl(.5,.6,.7,'y',12),rb,[0,17.3,.1]);add(r,wedge(1.45,[[.85,-.6],[1.1,.1],[.7,.75],[-.6,.85],[-1.0,.3],[-.9,-.6]],.2),W,[0,18.1,.15]);add(r,blob(1.25,.4,.3,{b:.07}),rb,[0,18.1,1.12]);EYEO=lens(r,[-.28,18.1,1.2],.18,'#ffd34a');add(r,cyl(.1,.1,.24,'z',8),st,[.28,18.1,1.28]);add(r,blob(.75,.18,.95,{b:.05}),K,[0,18.93,-.05]);add(r,blob(.1,1.1,.45,{top:.6,b:.03}),O,[.8,18.8,-.2],[-.2,0,-.1]);for(const o of r.children.slice(n0))o.position.y-=.42;
  /* 背中: 発進台と予備のドローン、噴射口 */
  tag('torso');add(r,blob(3.4,3.6,1.3),dk,[0,14.9,-2.35]);add(r,blob(2.6,.3,2.6,{b:.08}),K,[0,16.35,-3.6],[-.3,0,0]);for(const s of S2){add(r,cyl(.14,.14,2.9,'z',8),st,[s*1.05,16.6,-3.6],[-.3,0,0]);add(r,blob(.3,1.6,.3),st,[s*1.05,15.6,-3.1],[.5,0,0]);nozzle(r,[s*1.2,12.9,-2.4],.62,1.2,[.45,0,0])}
  {const g=new T.Group();g.position.set(0,14.6,-3.6);g.rotation.x=.3;r.add(g);add(g,blob(1.4,.7,2.0,{b:.2}),K);add(g,blob(.8,.28,1.1),O,[0,.45,0]);for(const s of S2)for(const q of S2){add(g,blob(1.6,.2,.28,{b:.05}),dk,[s*1.1,.1,q*.65],[0,s*q*.35,0]);add(g,cyl(.68,.68,.13,'y',14),rb,[s*1.85,.28,q*.9])}}add(r,cyl(.09,.09,2.4,'y',6),st,[-1.7,18.2,-2.3]);
  /* 肩: 水平に張った小ぶりの装甲。外側をわずかに上げる */
  for(const s of S2){const g=new T.Group();g.position.set(s*3.8,16.25,0);g.rotation.z=s*.05;r.add(g);add(g,wedge(2.25,[[1.05,-1.2],[1.5,-.5],[1.4,.6],[.8,1.05],[-.8,1.05],[-1.4,.6],[-1.5,-.5],[-1.05,-1.2]],.28),W);add(g,blob(1.85,.24,2.2,{b:.07}),K,[0,-1.2,0]);slot(g,0,.3,1.52,3,1.0,0);add(g,blob(1.6,.09,.35,{b:.03}),O,[0,1.08,.4])}
  /* 腕: 細い上腕と、手首へ向かって広がる長い籠手 */
- tag('arm');for(const s of S2){const Sh=[s*3.45,15.9,0],E=[s*3.95,12.2,-.25],W2=[s*4.0,8.6,.75];add(r,cyl(.85,.85,1.8,'x'),dk,[s*3.2,15.9,0]);let o=seg(r,Sh,E,blob(1.0,3.8,1.1),dk);add(o,blob(1.35,1.3,1.4),W,[s*.03,-1.0,0]);joint(r,E,.62,1.45,P[2]);o=seg(r,E,W2,blob(1.0,3.5,1.1),dk);add(o,wedge(2.2,[[1.1,1.7],[1.15,.4],[1.6,-1.4],[1.4,-1.85],[-1.35,-1.85],[-1.5,-1.2],[-1.25,.6],[-1.6,2.1]],.28,(z,y)=>y>1?.84:y>-.3?.78:1),W);add(o,blob(.22,1.7,1.1,{top:.7}),K,[s*.98,-.4,0]);add(o,blob(1.3,.22,.2,{b:.05}),O,[0,-1.2,1.42]);fist(r,s,E,W2,1.1)}
- tagAll(r);return{r,H:[1.6,10.7,0],N:[2.1,6.35,.7],A:[2.6,1.5,-.35],W:11.6,K:17.2,Sh:[3.45,15.9,0],E:[3.95,12.2,-.25],w:[4.0,8.6,.75]}};
+ tag('arm');for(const s of S2){const Sh=[s*3.45,15.9,0],E=[s*3.92,12.55,-.25],W2=[s*3.96,9.35,.65];add(r,cyl(.85,.85,1.8,'x'),dk,[s*3.2,15.9,0]);let o=seg(r,Sh,E,blob(1.0,3.8,1.1),dk);add(o,blob(1.35,1.3,1.4),W,[s*.03,-1.0,0]);joint(r,E,.62,1.45,P[2]);o=seg(r,E,W2,blob(1.0,3.5,1.1),dk);add(o,wedge(2.2,[[1.1,1.7],[1.15,.4],[1.6,-1.4],[1.4,-1.85],[-1.35,-1.85],[-1.5,-1.2],[-1.25,.6],[-1.6,2.1]],.28,(z,y)=>y>1?.84:y>-.3?.78:1),W);add(o,blob(.22,1.7,1.1,{top:.7}),K,[s*.98,-.4,0]);add(o,blob(1.3,.22,.2,{b:.05}),O,[0,-1.2,1.42]);fist(r,s,E,W2,1.1)}
+ tagAll(r);return{r,H:[1.6,10.7,0],N:[2.1,6.35,.7],A:[2.6,1.5,-.35],W:11.6,K:16.8,Sh:[3.45,15.9,0],E:[3.92,12.55,-.25],w:[3.96,9.35,.65]}};
 /* ===== ガード: 機動警備の重装備。格子つきの面、左だけ巨大な肩、当て板だらけの脚 ===== */
 B.guard=P=>{EK=.32;const r=CUR=new T.Group(),W=(TG=[],M(P[0])),K=M(P[1]),O=M(P[2],0,0,false),slot=(p,x,y,z,n,w=.9,rx=0,ry=0)=>{for(let i=0;i<n;i++)add(p,blob(w,.13,.12,{b:.03}),rb,[x,y-i*.3,z],[rx,ry,0])},bolt=(p,x,y,z,ax='z',q=.15)=>add(p,cyl(q,q,.14,ax,8),st,[x,y,z]);
  tag('leg');for(const s of S2){const H=[s*1.85,9.5,0],N=[s*2.45,5.7,.9],A=[s*2.8,1.6,-.35];
@@ -666,7 +666,7 @@ function build(kind,team,eyeC){const D=B[kind](PAL[kind][team]),Y=new T.Matrix4(
  const j=J.L;const quad=D.quad?['L','R','P','Q'].map((k,i)=>{const j=J[k],l1=plane(j.H,j.N),l2=plane(j.N,j.A),t=[1,-1].map(q=>Math.abs(bend(j.A.y-j.H.y,j.A.z-j.H.z,l1,l2,q)[0]-ang(j.H,j.N)));return{...leg[k],z:j.A.z,y:j.A.y,hz:j.H.z,l1,l2,s:t[0]<t[1]?1:-1,q:{y:j.A.y,z:j.A.z}}}):null;const hv={};for(const k of['L','R']){const q=J[k];hv[k]=V(q.w.x-q.E.x,-plane(q.E,q.w)-({lady:.42,fast:.62}[kind]||.8),0)}return{hv,kind,quad,spin:0,ik:true,hips,L:leg.L,Rr:leg.R,torso:nodes.torso,head:nodes.head,aL:arm.L,aR:arm.R,flames,pist,eye,lens,all,fade,ax:.12,hand:[D.w[0]-D.E[0],-plane(j.E,j.w)-.25],hy:D.H[1],ay:D.A[1],hz:-D.H[2],fz:-D.A[2],l1:plane(j.H,j.N),l2:plane(j.N,j.C||j.A),l3:j.C?plane(j.C,j.A):0,p1:ang(j.H,j.N),ph:0,f:[{y:D.A[1],z:-D.A[2],p:0},{y:D.A[1],z:-D.A[2],p:0}],h:D.H[1]}}
 const FA=addM('#ffab4a',.7),FB=addM('#fff',.9);
 /* 立ち姿: 前足、後ろ足、腰の落とし、脚の開き */
-const STAND={std:[.55,.75,.12,.13],heavy:[.5,.7,.2,.07],fast:[.9,.6,.3,.1],lady:[.75,.85,.1,.07],drone:[.1,.18,0,.13],guard:[.5,.6,.1,.14]};
+const STAND={std:[.55,.75,.12,.13],heavy:[.5,.7,.2,.07],fast:[.9,.6,.3,.1],lady:[.75,.85,.1,.07],drone:[.1,.14,-.2,.13],guard:[.5,.6,.1,.14]};
 /* 腕の逆算: 手を置く場所と肘の向きから、上腕と前腕の角度を出す */
 const X1=V(1,0,0),bm=(p,s)=>{const y=p.clone().normalize(),x=s.clone().addScaledVector(y,-s.dot(y)).normalize();return new T.Matrix4().makeBasis(x,y,x.clone().cross(y))},qm=(p1,s1,p0,s0)=>new T.Quaternion().setFromRotationMatrix(bm(p1,s1).multiply(bm(p0,s0).transpose()));
 function reach(a,h,t,pole){const e=a.f.position,la=e.length(),lb=h.length(),D=t.clone().sub(a.u.position),d=clamp(D.length(),Math.abs(la-lb)+.05,la+lb-.03),n=D.normalize(),c=(la*la+d*d-lb*lb)/(2*d),b=Math.sqrt(Math.max(0,la*la-c*c)),o=pole.clone().addScaledVector(n,-pole.dot(n)).normalize(),E=n.clone().multiplyScalar(c).addScaledVector(o,b),F=n.clone().multiplyScalar(d).sub(E),N=E.clone().cross(F);if(N.lengthSq()<1e-4)N.copy(X1);const qu=qm(E,N,e,X1),qf=qm(F,N,h,X1);return[qu,qu.clone().invert().multiply(qf)]}
@@ -715,7 +715,7 @@ function legs(B,me,dt,mv,back,sp,ml,onStep){if(B.rig.quad)return wheels(B,me,dt,
   for(let i=0;i<2;i++){const u=(g.ph+i*.5)%1,u0=(o+i*.5)%1;if(u<be){const e=u/be;toe(lerp(-A,A,e),0,e<.18?lerp(.24,0,e/.18):e>.68?lerp(0,-.62,(e-.68)/.32):0)}else{const s=(u-be)/(1-be),e=(1-Math.cos(Math.PI*s))/2;toe(lerp(A,-A,lerp(s,e,.8)),Math.sin(Math.PI*Math.pow(s,.85))*2.3*big,lerp(-.62,.24,Math.min(1,e*1.3)))}if(Math.abs(u-u0)>.5)onStep()}
   drop=(k==="fast"?.7:.72)*big+.5*big*Math.abs(Math.cos(g.ph*Math.PI*2))}
  else if(dash){T0=[{z:-2.5*big,y:0,p:0},{z:1.9*big,y:0,p:0}];drop=2.0*big}
- else if(ground){const st=STAND[k]||[.6,.7,.15,.1];T0=ml?[{z:-2.6*big,y:0,p:0},{z:2.2*big,y:0,p:-.1}]:[{z:-st[0]*big,y:0,p:0},{z:st[1]*big,y:0,p:0}];drop=ml?1.5*big:st[2]*big;if(!ml&&sp<=4)ab=st[3];fast=16}
+ else if(ground){const st=STAND[k]||[.6,.7,.15,.1];T0=ml?[{z:-2.6*big,y:0,p:0},{z:2.2*big,y:0,p:-.1}]:[{z:-st[0]*big,y:0,p:0},{z:st[1]*big,y:0,p:0}];drop=ml?1.5*big:st[2]*big;if(!ml&&sp<=4)ab=st[3];fast=16;if(me.drn&&k==='drone'){/* 操縦中: 片膝をつく */T0=[{z:-4.3,y:0,p:0},{z:4.5,y:.6,p:-1.15}];drop=5.2;ab=.07;fast=9}}
  else{fast=10}
  drop+=Math.min(1.2,me.crouch)*2.9*big;drop+=(g.ab||0)**2*.5*R1;const hh=Math.max(g.hy-drop,R1*.45);g.h=damp(g.h,hh+Math.sin(time*2)*.05,ground?(run?45:24):12,dt);g.hips.position.y=g.h;
  if(!ground){const w=Math.sin(time*2.2)*.25,up=me.jet||me.boost;T0=[{z:-1.7*big+w,y:g.h-g.ay-R1*.70,p:-.35},{z:(up?3.2:2.2)*big-w,y:g.h-g.ay-R1*(up?.80:.88),p:-.75}]}
@@ -929,7 +929,7 @@ addEventListener('keyup',e=>{key[e.code]=0;if(e.key==='Meta'||e.key==='Alt')quie
 /* 当たり判定 */
 function rayBox(o,d,b,max){let t0=0,t1=max;for(const [p,v,a,c] of[[o.x,d.x,b.x0,b.x1],[o.y,d.y,b.y0||0,b.h],[o.z,d.z,b.z0,b.z1]]){if(Math.abs(v)<1e-6){if(p<a||p>c)return -1;continue}let u=(a-p)/v,w=(c-p)/v;if(u>w)[u,w]=[w,u];t0=Math.max(t0,u);t1=Math.min(t1,w);if(t0>t1)return -1}return t0}
 function cast(o,d,max){let t=max,f=null;if(d.y<0){const g=-o.y/d.y;if(g>0&&g<t)t=g}for(const b of solids){const h=rayBox(o,d,b,t);if(h>=0&&h<t)t=h}return t}
-const fbox=(f,w=f.mech==='heavy'?7:f.mech==='quad'?7.6:6)=>({x0:f.pos.x-w,x1:f.pos.x+w,y0:f.pos.y,h:f.pos.y+(f.mech==='heavy'?17.5:f.mech==='drone'?19:16.5),z0:f.pos.z-5,z1:f.pos.z+5});
+const fbox=(f,w=f.mech==='heavy'?7:f.mech==='quad'?7.6:6)=>({x0:f.pos.x-w,x1:f.pos.x+w,y0:f.pos.y,h:f.pos.y+(f.mech==='heavy'?17.5:f.mech==='drone'?f.drn?13:19:16.5),z0:f.pos.z-5,z1:f.pos.z+5});
 function castMe(o,d,max){const h=me.dead?-1:rayBox(o,d,fbox(me),max);return h>=0?{t:h,f:me}:{t:max,f:null}}
 function castFoe(o,d,max){let t=max,f=null;for(const e of foes)if(e.alive){const h=rayBox(o,d,fbox(e),t);if(h>=0&&h<t){t=h;f=e}}return{t,f}}
 const over=(b,p,q)=>p.x>b.x0-q&&p.x<b.x1+q&&p.z>b.z0-q&&p.z<b.z1+q;
@@ -1251,7 +1251,7 @@ function pose(B,me,dt,mv,fx,fz){if(B.rig&&B.rig.sv){const g=B.rig,a=g.sv;g.aL.u.
  if(B.rig){const g=B.rig,free=!ml&&me.thr<=0&&!me.guard,sh=me.recoil>.07||me.ads>.2||me.charging||me.rel>0||mine&&btn.l||me.wep==='mini'||me.wep==='hammer';g.tw=damp(g.tw||0,g.run&&free?1:0,7,dt);g.aw=damp(g.aw||0,g.run&&free&&!sh?1:0,sh?22:7,dt);
   if(g.tw>.01){const c=Math.cos((g.ph-.02)*Math.PI*2),t=c*.34*g.tw,k=g.tw,q=g.aw*g.tw;torso.rotation.y+=t;torso.rotation.z=-c*.07*g.tw;head.rotation.y=-t*.9;hips.rotation.y-=c*.1*g.tw;
    aL.u.rotation.x=lerp(aL.u.rotation.x,-.15-c*.5,k);aL.u.rotation.z=lerp(aL.u.rotation.z,-.16,k);aL.f.rotation.x=lerp(aL.f.rotation.x,.75-c*.2,k);aR.u.rotation.x=lerp(aR.u.rotation.x,-.1+c*.45,q);aR.f.rotation.x=lerp(aR.f.rotation.x,.9+c*.2,q)}else{torso.rotation.z=0;head.rotation.y=0}}
- if(B.rig&&B.rig.quad){if(B.root.visible)RIG.mount(B,me)}else if(B.rig){const g=B.rig,dp=me.wep==='drone'&&!ml&&!me.boost?1:0;aL.f.rotation.z=damp(aL.f.rotation.z,dp*.06,9,dt);aR.f.rotation.z=damp(aR.f.rotation.z,dp*-.06,9,dt);if(me.mech!=='heavy'){const sw=g.run&&!(me.recoil>.07||me.ads>.2||mine&&btn.l)&&['pistol','uzi','revolver'].includes(me.wep);g.sv=[aL.u.rotation.x,aL.u.rotation.y,aL.u.rotation.z,aL.f.rotation.x,aR.u.rotation.x,aR.u.rotation.z,aL.f.rotation.z,aR.f.rotation.x,aR.f.rotation.z];RIG.hold(B,me,dt,!ml&&!sw&&!me.dead,me.thr>0||me.mech==='guard'&&(me.guard||me.wep==='pistol'||me.wep==='uzi'),mine);g.wz=damp(g.wz||0,me.mech==='drone'&&['drone','nade','blade'].includes(me.wep)&&me.ground&&!me.boost&&!ml&&me.thr<=0&&sp>4?1:0,8,dt);if(g.wz>.01){const w=g.wz,a=g.ph*Math.PI*2,c=Math.cos(a-.15),n=Math.sin(a-.15);torso.rotation.y+=c*.3*w;torso.rotation.z=n*.07*w;torso.rotation.x+=(-.06+.05*Math.cos(a*2))*w;hips.rotation.y-=c*.12*w;hips.rotation.z-=n*.045*w;head.rotation.y=-c*.24*w;aL.u.rotation.x+=(.12-c*.62)*w;aR.u.rotation.x+=(.12+c*.62)*w;aL.f.rotation.x+=(.12-c*.3)*w;aR.f.rotation.x+=(.12+c*.3)*w;g.hz0=1}else if(g.hz0){head.rotation.y=0;g.hz0=0}}}
+ if(B.rig&&B.rig.quad){if(B.root.visible)RIG.mount(B,me)}else if(B.rig){const g=B.rig,dp=me.wep==='drone'&&!ml&&!me.boost?1:0;aL.f.rotation.z=damp(aL.f.rotation.z,dp*.06,9,dt);aR.f.rotation.z=damp(aR.f.rotation.z,dp*-.06,9,dt);if(me.mech!=='heavy'){const sw=g.run&&!(me.recoil>.07||me.ads>.2||mine&&btn.l)&&['pistol','uzi','revolver'].includes(me.wep);g.sv=[aL.u.rotation.x,aL.u.rotation.y,aL.u.rotation.z,aL.f.rotation.x,aR.u.rotation.x,aR.u.rotation.z,aL.f.rotation.z,aR.f.rotation.x,aR.f.rotation.z];RIG.hold(B,me,dt,!ml&&!sw&&!me.dead,me.thr>0||me.mech==='guard'&&(me.guard||me.wep==='pistol'||me.wep==='uzi'),mine);g.kn=damp(g.kn||0,me.mech==='drone'&&me.drn&&me.ground?1:0,8,dt);if(g.kn>.01){const w=g.kn;torso.rotation.x-=.36*w;head.rotation.x-=.1*w;torso.rotation.y+=.2*w;aL.u.rotation.x+=.75*w;aL.f.rotation.x+=.75*w;aR.u.rotation.x+=.35*w;aR.f.rotation.x+=1.1*w}g.wz=damp(g.wz||0,me.mech==='drone'&&['drone','nade','blade'].includes(me.wep)&&me.ground&&!me.boost&&!ml&&me.thr<=0&&sp>4?1:0,8,dt);if(g.wz>.01){const w=g.wz,a=g.ph*Math.PI*2,c=Math.cos(a-.15),n=Math.sin(a-.15);torso.rotation.y+=c*.3*w;torso.rotation.z=n*.07*w;torso.rotation.x+=(-.06+.05*Math.cos(a*2))*w;hips.rotation.y-=c*.12*w;hips.rotation.z-=n*.045*w;head.rotation.y=-c*.24*w;aL.u.rotation.x+=(.12-c*.62)*w;aR.u.rotation.x+=(.12+c*.62)*w;aL.f.rotation.x+=(.12-c*.3)*w;aR.f.rotation.x+=(.12+c*.3)*w;g.hz0=1}else if(g.hz0){head.rotation.y=0;g.hz0=0}}}
  if(ml)B.blade.rotation.z=0;
  extra(B,me,dt);
  if(B.lens)B.lens.position.x=damp(B.lens.position.x,me.ads>.3?0:me.boost?.3:B.lens.userData.x+Math.sin(time*.7)*.2,5,dt);
@@ -1310,7 +1310,7 @@ function camera(dt){
    2人のPCを直接つなぐ(WebRTC)。位置は各自が送り、耐久と点数は部屋主(host)だけが決める */
 const net={on:false,host:false,peer:null,conn:null,name:'相手',seq:0,last:0,tm:0},ME=()=>net.host?0:1;
 const freshRef=()=>({phase:'lobby',round:0,hp:[100,100],life:[0,0],alive:[false,false],score:[0,0],ready:[false,false],at:[[-165,0,165,0],[165,0,-165,PI]],ring:[55,0],win:-1,mech:['std','std'],max:[100,100],log:[{},{}],sh:[SHIELD,SHIELD],brk:[0,0],heal:[1,1,1]});
-const VER=16,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
+const VER=17,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
 const shieldUp=()=>!me.tos&&(!net.on||ref.sh[ME()]>0&&!ref.brk[ME()]),theirs={mech:'std'};
 let ref=freshRef(),stunOk=[0,0],hitAt=[0,0],melOk=[0,0],clashT=0,healT=[0,0,0],phaseAt=0,timers=[];
 /* リング: 待ち時間のあと45秒で75まで、さらに30秒で0まで縮む */

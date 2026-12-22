@@ -148,14 +148,14 @@ const TUNE={
 const WEAPONS={
  uzi:{name:'ウージー2丁',type:'gun',tag:'近',dmg:4.6,hip:1,rate:.055,mag:40,reload:1.3,spread:.06,tight:.25,zoom:50,speed:580,near:45,far:130,low:.25,fall:true,info:'左右別々のサイト。狙うと1つに重なり、弾がまとまる'},
  shotgun:{name:'ショットガン',type:'gun',tag:'近',dmg:44,hip:1,rate:.85,mag:5,reload:1.6,spread:.085,tight:.45,pellets:8,zoom:50,speed:560,near:45,far:120,low:.12,fall:true,info:'近距離で大ダメージ。覗くと弾がまとまる'},
- rifle:{name:'ライフル',type:'gun',tag:'中',dmg:7.5,hip:1,rate:.125,mag:30,reload:1.6,spread:.022,tight:.18,zoom:36,speed:900,near:170,far:420,low:.6,info:'素直に当たる連射銃。覗くとよくまとまり、中距離で一番安定する'},
+ rifle:{name:'ライフル',type:'gun',own:1,tag:'中',dmg:7.5,hip:1,rate:.125,mag:30,reload:1.6,spread:.022,tight:.18,zoom:36,speed:900,near:170,far:420,low:.6,info:'素直に当たる連射銃。覗くとよくまとまり、中距離で一番安定する'},
  sniper:{name:'スナイパー',type:'gun',tag:'遠',min:45,dmg:65,hip:.4,rate:1.25,mag:4,reload:2.0,spread:.05,zoom:15,speed:1500,near:200,far:500,low:.8,scope:'lens',info:'覗くと光学迷彩。撃つと1.5秒だけ姿が出る。近すぎると威力半減'},
  bazooka:{name:'バズーカ',type:'gun',tag:'中',dmg:0,hip:1,rate:1.1,mag:2,reload:2.3,spread:.015,zoom:46,speed:210,rocket:true,scope:'box',near:999,far:1000,low:1,info:'着弾で爆発。足元や角を狙うのが強い'},
  hammer:{name:'チェーンハンマー',type:'hammer',tag:'中',dmg:72,zoom:62,info:'最大2秒溜めて投げる。溜め中はダッシュできず、外すと1秒の隙。当たるとスタン、盾に1.8倍'},
  charge:{name:'チャージ砲',type:'charge',tag:'遠',min:45,dmg:85,mag:1,reload:2.6,time:4,zoom:44,info:'4秒溜めて壁を貫くビーム。溜め中は動けず、向きもほとんど変えられない'},
  pile:{name:'パイルバンカー',type:'pile',tag:'近',time:1.3,info:'溜めながらダッシュできる。最大まで溜めて当てれば一撃必殺'},
  /* ここから機体ごとの固有武器 */
- bounce:{name:'跳弾ガン',type:'gun',own:1,tag:'中',dmg:12,hip:1,rate:.2,mag:18,reload:1.2,spread:.012,tight:.2,zoom:42,speed:430,near:150,far:340,low:.6,bounce:3,info:'壁や床で3回跳ね、跳ねるたびに威力1.35倍'},
+ bounce:{name:'跳弾ガン',type:'gun',tag:'中',dmg:12,hip:1,rate:.2,mag:18,reload:1.2,spread:.012,tight:.2,zoom:42,speed:430,near:150,far:340,low:.6,bounce:3,info:'壁や床で3回跳ね、跳ねるたびに威力1.35倍'},
  revolver:{name:'リボルバー',type:'gun',own:1,tag:'近',semi:true,dmg:45,hip:1,rate:.42,mag:6,reload:1.5,spread:.012,tight:.2,zoom:50,speed:760,near:48,far:100,low:.2,fall:true,info:'1クリック1発、近距離で45。離れるとほぼ効かない'},
  mini:{name:'ミニガン',type:'gun',own:1,tag:'中',dmg:5,hip:1,rate:.05,mag:200,reload:4,spin:1.5,spread:.034,tight:.6,zoom:48,speed:640,near:90,far:240,low:.4,info:'200連発。回るほど速くなり、毎秒20発に達する'},
  pistol:{name:'ピストル',type:'gun',own:1,tag:'中',dmg:26,hip:.9,rate:.6,mag:7,reload:1.2,spread:.012,zoom:50,speed:800,near:130,far:300,low:.5,info:'1発が重め。連射は遅い'},
@@ -175,7 +175,7 @@ const MEL={
 };
 const WK=Object.keys(WEAPONS),GUNS=WK.filter(k=>WEAPONS[k].type==='gun'),PICKS=WK.filter(k=>!WEAPONS[k].own&&k!=='nade');
 /* 選べる枠: 2=遠・中距離、3=近距離の銃、4=近接(own は機体の固有近接) */
-const SL={far:['rifle','sniper','bazooka','charge'],near:['uzi','shotgun'],mel:['own','pile','hammer']};
+const SL={far:['bounce','sniper','bazooka','charge'],near:['uzi','shotgun'],mel:['own','pile','hammer']};
 const NADES={
  frag:{name:'通常',color:'#ff7a3c',fuse:1.4,r:60,dmg:70,n:3,info:'広い爆発。直撃で70'},
  emp:{name:'スタン',color:'#ffe14a',fuse:1.0,r:54,dmg:0,stun:1.6,n:3,info:'1.6秒動けなくする'},
@@ -187,7 +187,7 @@ const ONE={pistol:5,uzi:1.1};
 const SKILL={toss:{name:'盾投げ',dmg:35,stun:.5},shock:{name:'衝撃波',dmg:50,stun:.45}};
 const BLAST={...NADES,rocket:{r:34,dmg:62}},NK=Object.keys(NADES);
 const MECHS={
- std:{name:'標準',hp:100,speed:1,jump:1,gun:'bounce',mel:'blade',rage:8,info:'壁に跳ね返る弾と、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
+ std:{name:'標準',hp:100,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
  fast:{name:'高速',hp:75,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},
  heavy:{name:'重装',hp:150,speed:.8,accel:1.05,jump:.9,fly:.55,air:.7,side:12.5,up:23,gun:'mini',mel:'tackle',info:'硬い装甲と圧倒的な弾幕。足は遅い'},
  guard:{name:'ガード',hp:110,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
@@ -369,7 +369,7 @@ const grp=(p,l,x,y,z)=>{const g=new T.Group();if(l)g.add(mesh(boxes(l)));return 
 
 const addM=(c,o=1)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false});
 const glow=(c,s)=>{const p=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:c,blending:T.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));p.scale.setScalar(s);return p};
-const me={pos:V(109,24,0),vel:V(),yaw:0,pitch:-.05,gauge:100,over:false,slots:['bounce','uzi','shotgun','blade','nade'],slot:1,wep:'uzi',hold:0,bt:0,lag:0,trig:0,tos:null,wv:0,cd:0,cloak:0,reveal:0,pc:0,rage:0,raged:false,ham:null,chg:0,spin:0,back:null,gun:1,lockT:0,lockF:null,charging:false,mech:'std',nk:'frag',nn:3,mags:{},sw:0,ads:0,stun:0,guard:false,refill:0,thr:0,rel:0,cool:0,ground:true,boost:false,face:0,legYaw:0,walk:0,crouch:0,recoil:0,mel:null,melCool:0,kills:0,air:0};
+const me={pos:V(109,24,0),vel:V(),yaw:0,pitch:-.05,gauge:100,over:false,slots:['rifle','uzi','shotgun','blade','nade'],slot:1,wep:'uzi',hold:0,bt:0,lag:0,trig:0,tos:null,wv:0,cd:0,cloak:0,reveal:0,pc:0,rage:0,raged:false,ham:null,chg:0,spin:0,back:null,gun:1,lockT:0,lockF:null,charging:false,mech:'std',nk:'frag',nn:3,mags:{},sw:0,ads:0,stun:0,guard:false,refill:0,thr:0,rel:0,cool:0,ground:true,boost:false,face:0,legYaw:0,walk:0,crouch:0,recoil:0,mel:null,melCool:0,kills:0,air:0};
 const spd=()=>MECHS[me.mech].speed*(me.rage>0?1.35:1),dspd=()=>(MECHS[me.mech].dash||MECHS[me.mech].speed)*(me.rage>0?1.25:1)*(me.ground?1:MECHS[me.mech].air||1),tankOf=()=>(MECHS[me.mech].tank||1)*(me.wep==='pile'?1.3:1);
 /* ---- 作り込み用: 面取り箱(b)、円柱(c)、管(t)を1つのメッシュにまとめる ----
    ['b',幅,高,奥,x,y,z,色,面取り,上のすぼみ,rx,ry,rz]  ['c',上半径,下半径,長さ,x,y,z,色,向き(x/y/z),分割]  ['t',[[x,y,z]…],太さ,色] */
@@ -467,33 +467,56 @@ B.std=P=>{EK=.35;const r=CUR=new T.Group(),W=(TG=[],M(P[0])),K=M(P[1]),Y=M('#f0b
 B.fast=P=>{EK=.6;const r=CUR=new T.Group(),W=(TG=[],M(P[0])),K=M(P[1]),O=M(P[2],0,0,false);
  tag('leg');for(const s of S2){const H=[s*1.75,9.6,-.9],N=[s*2.35,7.7,1.9],C=[s*2.65,3.5,-2.1],F=[s*2.7,.95,.2];
   add(r,cyl(1.15,1.15,1.6,'x'),dk,H);let o=seg(r,H,N,blob(1.6,3.8,1.7),dk);add(o,blob(2.5,4.6,3.3,{e:.7,e2:.6,top:1.0,bot:.72}),W,[s*.3,.25,.1]);add(o,blob(.5,2.6,1.9,{e:.6}),K,[s*1.5,.3,0]);label(o,'13','#e9eef4',1.6,[s*1.78,.4,0],[0,s*PI/2,0]);
-  joint(r,N,.85,1.9,'#e4642c');o=seg(r,N,C,blob(1.25,5.6,1.4),dk);add(o,blob(2.0,5.2,2.3,{e:.7,e2:.6,top:1.05,bot:.6}),W,[0,.15,.25]);add(o,blob(1.2,3.3,.6,{e:.6,bot:.6}),K,[0,.5,1.25]);
+  joint(r,N,.85,1.9,'#e4642c');add(r,wedge(1.35,[[.7,-1.0],[1.15,-.2],[1.0,.9],[.4,1.2],[.2,-.6]],.14),W,[N[0],N[1],N[2]+.25]);o=seg(r,N,C,blob(1.25,5.6,1.4),dk);add(o,blob(2.0,5.2,2.3,{e:.7,e2:.6,top:1.05,bot:.6}),W,[0,.15,.25]);add(o,blob(1.2,3.3,.6,{e:.6,bot:.6}),K,[0,.5,1.25]);
   nozzle(r,[s*2.6,5.5,-1.95],.66,1.4,[.85,0,0]);nozzle(r,[s*3.35,9.3,-1.9],.5,1.2,[.9,0,s*.25]);piston(r,[s*2.2,7.2,-.6],[s*2.55,4.0,-2.6],.2);
   joint(r,C,.72,1.6,'#e4642c');o=seg(r,C,F,blob(1.15,3.4,1.25),dk);add(o,blob(1.6,2.7,1.5,{top:1.0,bot:.8}),W,[0,.1,-.3]);piston(r,[s*2.7,3.3,-1.1],[s*2.7,1.4,.7],.17);nozzle(r,[s*2.65,3.2,-3.15],.46,1.0,[1.1,0,0]);
   add(r,cyl(.62,.62,1.6,'x'),st,F);for(const q of[-1,0,1])add(r,blob(.85,.75,2.7,{top:.6,sh:-.3}),q?W:K,[F[0]+q*.72,.42,1.75-Math.abs(q)*.25],[0,q*.26,0]);for(const q of[-1,0,1])add(r,blob(.55,.42,.6),rb,[F[0]+q*1.02,.24,3.0-Math.abs(q)*.3]);add(r,blob(.95,.75,1.9,{top:.7}),K,[F[0],.42,-.95])}
  tag('hips');add(r,blob(3.0,1.9,2.6),dk,[0,9.7,-.8]);add(r,blob(1.5,2.0,1.0,{bot:.6}),K,[0,9.3,.5],[.2,0,0]);tag('torso');add(r,cyl(1.15,1.25,1.5),rb,[0,11.0,-.5],[.15,0,0]);
  const t=new T.Group();t.position.set(0,13.1,.1);t.rotation.x=.13;r.add(t);tag('arm');
- add(t,blob(3.9,3.7,8.0,{e:.55,e2:.5,top:.9,bot:.78}),W);add(t,blob(4.05,1.2,5.2,{e:.6}),K,[0,-.7,-.6]);add(t,blob(3.0,2.5,.7,{e:.6,e2:.6}),rb,[0,.15,3.85]);add(t,blob(2.4,1.0,.4,{e:.7,e2:.7}),gl,[0,.35,4.2]);const v=EYEO=add(t,blob(2.0,.2,.12),lit('#8ff6ff'),[0,.35,4.41]);v.castShadow=false;lens(t,[.75,-.6,4.15],.27,'#ff9a4a');label(t,'13','#eef2f7',1.9,[1.99,.45,1.0],[0,PI/2,0]);label(t,'13','#eef2f7',1.9,[-1.99,.45,1.0],[0,-PI/2,0]);add(t,blob(.35,1.9,2.6,{top:.5,sh:-1.2}),O,[0,2.2,-2.3]);
+ add(t,blob(3.9,3.7,8.0,{e:.55,e2:.5,top:.9,bot:.78}),W);add(t,blob(4.05,1.2,5.2,{e:.6}),K,[0,-.7,-.6]);add(t,blob(3.0,2.5,.7,{e:.6,e2:.6}),rb,[0,.15,3.85]);add(t,blob(2.4,1.0,.4,{e:.7,e2:.7}),gl,[0,.35,4.2]);const v=EYEO=add(t,blob(2.0,.2,.12),lit('#8ff6ff'),[0,.35,4.41]);v.castShadow=false;lens(t,[.75,-.6,4.15],.27,'#ff9a4a');label(t,'13','#eef2f7',1.9,[1.99,.45,1.0],[0,PI/2,0]);label(t,'13','#eef2f7',1.9,[-1.99,.45,1.0],[0,-PI/2,0]);for(const s of S2){const f=new T.Group();f.position.set(s*1.0,1.7,-1.5);f.rotation.set(-.32,0,s*-.1);t.add(f);add(f,wedge(.5,[[.6,0],[.42,3.3],[.05,3.9],[-.5,3.6],[-.75,0]],.12),W);add(f,wedge(.56,[[.45,2.3],[.38,3.0],[-.52,3.0],[-.6,2.3]],.05),O);add(f,cyl(.17,.17,.6,'x',10),dk,[0,3.35,-.05]);add(f,blob(.85,.5,1.5),dk,[0,.05,0])}
  for(const s of S2){nozzle(t,[s*1.15,.35,-4.9],1.12,2.3,[PI/2+.1,0,s*-.05]);nozzle(t,[s*2.25,-1.0,-3.0],.62,1.6,[PI/2,0,s*.22]);nozzle(t,[s*.55,-1.35,-4.0],.48,1.3,[PI/2-.15,0,0]);hose(t,[[s*1.9,1.6,.6],[s*2.35,1.8,-1.4],[s*1.7,1.3,-3.6]],.17,burn);hose(t,[[s*1.6,1.8,.2],[s*1.9,2.2,-1.6],[s*1.1,1.5,-3.8]],.13,st);for(let i=0;i<3;i++)add(t,cyl(.24,.2,1.1,'y',8),i%2?burn:dk,[s*(1.35-i*.02),2.1,-.4-i*.75],[-.75,0,s*-.25]);add(t,blob(.7,1.3,2.4),dk,[s*2.0,.5,-1.9]);
-  const Sh=[s*2.55,13.3,.9],E=[s*3.35,10.4,.1],W2=[s*3.3,7.9,1.9];add(r,cyl(.8,.8,1.5,'x'),dk,[s*2.2,13.3,.9]);add(r,blob(1.8,2.3,2.7,{e:.7,e2:.6}),W,[s*2.95,13.5,.8],[0,0,s*-.1]);nozzle(r,[s*3.2,13.75,-1.05],.6,1.2,[PI/2-.1,0,0]);nozzle(r,[s*3.55,12.75,-.9],.34,.9,[PI/2-.35,0,0]);let o=seg(r,Sh,E,blob(.95,3.2,1.05),dk);add(o,blob(1.2,1.7,1.4,{e:.6}),W,[s*.1,-.5,0]);joint(r,E,.6,1.3,'#e4642c');o=seg(r,E,W2,blob(1.0,3.2,1.1),dk);add(o,blob(1.55,3.0,1.8,{e:.65,top:1.05,bot:.75}),W,[0,0,0]);hand(r,s*3.3,7.4,2.1,.78)}
+  const Sh=[s*2.55,13.3,.9],E=[s*3.35,10.4,.1],W2=[s*3.3,7.9,1.9];add(r,cyl(.8,.8,1.5,'x'),dk,[s*2.2,13.3,.9]);add(r,wedge(1.7,[[1.0,-1.9],[1.7,-1.2],[1.5,.6],[.6,1.7],[-1.0,1.8],[-1.5,.9],[-1.3,-1.0]],.24),W,[s*3.0,13.6,.8],[0,0,s*-.08]);add(r,blob(1.15,.36,.3,{b:.07}),rb,[s*3.0,12.95,2.42]);for(const q of S2)add(r,new T.CircleGeometry(.13,10),lit('#ffb46a'),[s*3.0+q*.34,12.95,2.59]);add(r,blob(1.1,.1,1.5,{b:.03}),O,[s*2.95,15.36,.6],[0,0,s*-.08]);nozzle(r,[s*3.2,13.75,-1.05],.6,1.2,[PI/2-.1,0,0]);nozzle(r,[s*3.55,12.75,-.9],.34,.9,[PI/2-.35,0,0]);let o=seg(r,Sh,E,blob(.95,3.2,1.05),dk);add(o,blob(1.2,1.7,1.4,{e:.6}),W,[s*.1,-.5,0]);joint(r,E,.6,1.3,'#e4642c');o=seg(r,E,W2,blob(1.0,3.2,1.1),dk);add(o,blob(1.55,3.0,1.8,{e:.65,top:1.05,bot:.75}),W,[0,0,0]);hand(r,s*3.3,7.4,2.1,.78)}
  tagAll(r);return{r,H:[1.75,9.6,-.9],N:[2.35,7.7,1.9],C:[2.65,3.5,-2.1],A:[2.7,.95,.2],W:10.5,K:15,Sh:[2.55,13.3,.9],E:[3.35,10.4,.1],w:[3.3,7.9,1.9]}};
 /* ===== 重装 ===== */
-B.heavy=P=>{EK=.3;const r=CUR=new T.Group(),W=(TG=[],M(P[0])),K=M(P[1]),Ti=M('#c9c4b4',.6,.15,false);
- tag('leg');for(const s of S2){const H=[s*2.6,7.4,0],N=[s*3.8,4.6,1.0],A=[s*4.1,1.6,-.2];
-  add(r,cyl(1.5,1.5,2.4,'x'),dk,H);let o=seg(r,H,N,blob(2.4,3.6,2.5),dk);add(o,blob(3.6,3.9,3.9,{e:.65,e2:.6,bot:.9}),W,[s*.2,.3,.05]);
-  for(let i=0;i<2;i++)for(let j=0;j<2;j++)add(o,blob(1.35,1.35,.55,{e:.25,e2:.25}),Ti,[s*.2-.72+j*1.44,.95-i*1.45,2.0-i*.1]);
-  joint(r,N,1.3,3.3);o=seg(r,N,A,blob(2.4,3.4,2.4),dk);add(o,wedge(3.7,[[1.9,-1.7],[2.25,.2],[1.5,1.6],[-1.4,1.6],[-2.2,.5],[-2.0,-1.7]],.32),W);add(o,blob(2.8,2.2,.7,{e:.5,bot:.8}),K,[0,.1,2.0]);label(o,'22','#2b2a26',2.0,[0,.05,2.42]);for(const q of S2)add(o,cyl(.42,.42,2.1),st,[q*.9,0,-2.2]);
-  piston(r,[s*2.6,6.6,-1.7],[s*3.8,3.0,-2.3],.36);piston(r,[s*3.2,7.0,1.9],[s*3.7,5.3,2.2],.26);
-  add(r,cyl(1.1,1.1,3.0,'x'),st,A);add(r,blob(4.5,1.35,6.0,{e:.35,top:.82}),dk,[A[0],.7,.25]);for(const q of S2)add(r,blob(2.05,1.35,2.5,{e:.4,top:.7,sh:-.4}),W,[A[0]+q*1.08,.8,2.35]);add(r,blob(3.6,1.2,1.7,{e:.4,top:.75}),W,[A[0],.75,-2.0]);for(const q of S2)for(const z of[-1.6,0,1.5])add(r,cyl(.62,.62,.6,'x'),rb,[A[0]+q*2.25,.62,z])}
- tag('hips');add(r,blob(5.0,2.4,3.6),dk,[0,7.6,0]);add(r,blob(2.8,2.4,1.0,{bot:.75}),W,[0,7.2,1.8]);add(r,cyl(2.5,2.7,.9),rb,[0,9.0,0]);add(r,cyl(2.75,2.75,.35),st,[0,9.3,0]);
- tag('torso');const t=new T.Group();t.position.set(0,11.9,.2);t.rotation.x=.1;r.add(t);tag('arm');
- add(t,wedge(6.3,[[3.0,-1.9],[3.35,.2],[2.5,2.15],[-1.9,2.55],[-3.0,1.6],[-3.0,-1.6],[-2.0,-2.5],[1.9,-2.6]],.42,(z,y)=>y>1.9?.8:y<-2.2?.72:1),W);for(const s of S2)add(t,blob(.5,2.6,3.6,{b:.12}),K,[s*3.15,.1,-.2]);add(t,blob(4.3,3.0,1.2,{e:.45,e2:.5,bot:.8}),K,[0,-.3,2.75],[-.05,0,0]);add(t,blob(3.3,1.1,.4),gl,[0,.35,3.32],[-.05,0,0]);for(const q of[-.6,.6])add(t,blob(.2,1.3,.3),K,[q,.35,3.45]);for(let i=0;i<5;i++)add(t,blob(.24,.8,.2),rb,[-1+i*.5,-1.0,3.3]);
- for(const s of S2){hose(t,[[s*1.9,-1.7,3.0],[s*2.45,0,3.6],[s*2.1,1.6,3.0],[s*1.2,2.5,1.7]],.17,st);add(t,cyl(.4,.4,.5,'z'),dk,[s*2.5,1.35,2.45]);const l=add(t,new T.CircleGeometry(.3,18),lit('#fff0c8'),[s*2.5,1.35,2.72]);l.castShadow=false}hose(t,[[-2.4,-.1,3.62],[0,-.2,4.0],[2.4,-.1,3.62]],.14,st);
- add(t,cyl(1.7,1.9,.5,'y',12),dk,[0,2.6,.2]);add(t,wedge(3.0,[[1.75,2.75],[1.9,3.3],[1.0,3.95],[-1.4,3.95],[-1.8,3.3],[-1.6,2.75]],.25),W);add(t,blob(.9,.4,1.2),K,[.7,4.05,-.4]);add(t,blob(2.7,.6,.8,{e:.6}),rb,[0,3.05,1.75]);EYEO=lens(t,[-.35,3.05,2.0],.42,'#7ff5ff');label(t,'22','#2b2a26',1.9,[3.35,.5,0],[0,PI/2,0]);
- add(t,blob(4.8,3.6,2.0),dk,[0,-.2,-3.3]);add(t,cyl(1.75,1.75,3.9,'x',36),K,[0,2.6,-3.4]);for(const q of[-1.4,0,1.4])add(t,cyl(1.87,1.87,.28,'x',36),st,[q,2.6,-3.4]);add(t,cyl(.5,.5,4.4,'x',6),Ti,[0,2.6,-3.4]);for(const s of S2){add(t,cyl(.32,.32,2.6),st,[s*2.7,1.7,-3.3],[-.12,0,0]);add(t,cyl(.4,.36,.7),rb,[s*2.7,3.1,-3.5],[-.12,0,0]);nozzle(t,[s*1.4,-2.3,-3.5],.8,1.2,[.2,0,0])}
- for(const s of S2){const Sh=[s*4.6,12.9,0],E=[s*5.9,9.6,-.2],W2=[s*5.8,6.7,1.6];add(r,cyl(1.3,1.3,2.6,'x'),dk,[s*3.8,12.9,0]);add(r,blob(3.0,3.2,4.0,{top:.78,b:.35}),W,[s*5.6,13.4,0],[0,0,s*-.14]);add(r,blob(2.4,.35,3.2),K,[s*5.75,15.05,0],[0,0,s*-.14]);for(let i=0;i<3;i++)for(let j=0;j<2;j++)add(r,blob(.55,1.35,1.35,{e:.25,e2:.25}),Ti,[s*(7.3-j*.02+(j?-.05:0)),14.1-j*1.42,-1.4+i*1.4],[0,0,s*-.14]);
-  let o=seg(r,Sh,E,blob(1.8,3.8,2.0),dk);add(o,blob(2.4,1.8,2.6),W,[s*.15,-.8,0]);joint(r,E,1.15,2.6);o=seg(r,E,W2,blob(1.9,3.6,2.0),dk);add(o,blob(3.0,3.2,3.2,{e:.6,top:1.02,bot:.84}),W);piston(r,[s*5.4,11.6,-1.4],[s*5.9,8.7,-1.9],.28);hand(r,s*5.8,6.0,1.9,1.35)}
- tagAll(r);return{r,H:[2.6,7.4,0],N:[3.8,4.6,1],A:[4.1,1.6,-.2],W:9.3,K:15,Sh:[4.6,12.9,0],E:[5.9,9.6,-.2],w:[5.8,6.7,1.6]}};
+/* ===== 重装 改: 細い腰に、前へせり出した大きな胴。縦長の肩と長い腕、板状の脚 ===== */
+B.heavy=P=>{EK=.3;const r=CUR=new T.Group(),W=(TG=[],M(P[0])),K=M(P[1]),Ti=M('#c9c4b4'),Y=M('#e0a62e',0,0,false),slot=(p,x,y,z,n,w=.9,rx=0,ry=0)=>{for(let i=0;i<n;i++)add(p,blob(w,.13,.12,{b:.03}),rb,[x,y-i*.3,z],[rx,ry,0])},bolt=(p,x,y,z,ax='z',q=.13)=>add(p,cyl(q,q,.14,ax,8),st,[x,y,z]);
+ tag('leg');for(const s of S2){const H=[s*2.0,9.1,-.2],N=[s*2.55,5.3,1.15],A=[s*2.85,1.65,-.55];
+  add(r,cyl(1.15,1.15,1.7,'x',18),dk,[s*1.9,9.1,-.2]);
+  /* 腿: 外側に大きな板、内側は機械むき出し */
+  let o=seg(r,H,N,blob(1.5,3.6,1.7),dk);add(o,wedge(1.9,[[1.55,2.0],[1.95,1.2],[1.85,-1.2],[1.1,-1.9],[-.9,-1.5],[-1.5,-.3],[-1.35,1.7],[-.5,2.3]],.24),W,[s*.55,.1,.15]);add(o,wedge(.3,[[1.2,1.2],[1.35,-.7],[.6,-1.2],[-.7,-.8],[-.9,1.0],[0,1.6]],.1),K,[s*1.62,.1,.2]);add(o,cyl(.62,.62,.5,'x',14),dk,[s*1.7,-.9,-.35]);add(o,cyl(.36,.36,.62,'x',6),Y,[s*1.75,-.9,-.35]);slot(o,s*.55,1.3,2.12,3,.9,-.05);bolt(o,s*1.2,-.7,2.05);bolt(o,-s*.1,-.7,2.05);
+  piston(r,[s*1.45,8.4,1.2],[s*2.0,5.6,1.9],.22);piston(r,[s*2.0,8.0,-1.3],[s*2.6,4.2,-.75],.27);
+  joint(r,N,.95,2.4);add(r,wedge(1.7,[[.75,-.9],[1.25,-.3],[1.2,.8],[.6,1.3],[.2,.9],[.2,-.7]],.16),K,[N[0],N[1]+.15,N[2]+.35]);
+  /* すね: 上が張り、足首へ細くなる */
+  o=seg(r,N,A,blob(1.3,3.5,1.4),dk);add(o,wedge(2.3,[[1.25,1.35],[1.55,.5],[1.0,-1.75],[-.55,-1.75],[-1.5,.1],[-1.25,1.2]],.26,(z,y)=>y<-1?.78:1),W,[0,-.05,.1]);add(o,blob(.24,1.9,1.3,{bot:.65}),K,[s*1.17,.25,.1]);label(o,'22','#2b2a26',1.5,[s*1.31,.45,.1],[0,s*PI/2,0]);slot(o,0,.55,1.62,4,1.0,.16);for(const q of S2)add(o,cyl(.24,.24,2.3),st,[q*.55,-.1,-1.55],[-.12,0,0]);
+  /* 足: 割れた2本爪とかかと */
+  add(r,cyl(.75,.75,1.9,'x'),st,A);add(r,cyl(.36,.36,2.2,'x',6),Y,A);add(r,blob(1.7,1.0,2.0,{top:.7}),dk,[A[0],.95,.1]);for(const q of S2){add(r,wedge(1.05,[[-.3,.05],[-.3,1.25],[.7,1.3],[2.4,.55],[2.6,.05]],.14),W,[A[0]+q*.72,.05,.75],[0,q*.12,0]);add(r,blob(.8,.34,.75,{b:.06}),rb,[A[0]+q*.96,.2,3.05],[0,q*.12,0])}add(r,wedge(1.3,[[.2,.05],[.2,1.2],[-.6,1.1],[-1.5,.5],[-1.6,.05]],.14),K,[A[0],.05,-.7]);piston(r,[A[0],3.6,-1.5],[A[0],1.05,-1.5],.17)}
+ /* 腰: 細くまとめて、前に垂れ板 */
+ tag('hips');add(r,blob(2.5,1.7,2.3,{bot:.8}),dk,[0,9.2,-.2]);add(r,wedge(1.7,[[1.0,1.0],[1.5,.4],[1.05,-1.9],[.55,-2.1],[.4,.9]],.18,(z,y)=>y<-1?.62:1),W,[0,9.2,.05]);add(r,blob(.7,.7,.2),K,[0,9.0,1.5],[-.16,0,0]);add(r,wedge(1.5,[[-1.0,.9],[-1.5,.3],[-1.2,-1.4],[-.7,-1.4]],.15),K,[0,9.2,-.2]);add(r,cyl(1.55,1.7,.4,'y',18),st,[0,10.15,-.1]);
+ tag('torso');for(let i=0;i<4;i++)add(r,cyl(1.2+i*.05,1.2+i*.05,.3,'y',16),i%2?st:rb,[0,10.5+i*.32,-.1]);for(const s of S2){hose(r,[[s*1.1,10.3,-.9],[s*1.7,11.1,-1.2],[s*1.4,12.2,-1.3]],.17);hose(r,[[s*1.15,10.3,.6],[s*1.75,11.0,.9],[s*1.4,11.9,1.2]],.13,st)}
+ const t=new T.Group();t.position.set(0,14.3,.35);t.rotation.x=.1;r.add(t);
+ /* 胴: 角を落とした卵形。下へすぼむ */
+ const wd=(z,y)=>y<-2.4?.5:y<-1.2?.8:y>2.6?.62:1;
+ add(t,wedge(5.8,[[1.5,-2.9],[3.0,-1.6],[3.5,.3],[2.8,2.2],[1.2,3.3],[-1.2,3.4],[-2.6,2.3],[-2.9,-.4],[-2.0,-2.3],[-.6,-2.9]],.8,wd),W);
+ add(t,wedge(4.3,[[1.65,-3.05],[3.2,-1.75],[3.0,-.75],[1.0,-1.6]],.25,(z,y)=>y<-2.4?.55:.9),K);
+ /* 正面の装甲ハッチ: 覗き穴と単眼 */
+ add(t,wedge(3.3,[[3.35,-.75],[3.85,.35],[3.15,2.3],[2.0,3.25],[1.7,2.9],[2.6,-.5]],.3,(z,y)=>y>2.8?.62:y<-.5?.72:1),W);for(const q of S2){add(t,wedge(.42,[[3.2,-.9],[3.75,.3],[3.0,2.4],[1.6,3.45],[1.3,3.1],[2.5,-.6]],.1),dk,[q*1.95,0,-.1],[0,0,q*.05]);for(const [x,y,z] of[[.45,1.75,3.42],[1.0,1.55,3.5]])add(t,cyl(.13,.13,.2,'z',10),rb,[q*x,y,z],[-.35,0,0])}
+ add(t,blob(2.5,.62,.5,{b:.1}),rb,[0,.42,3.68],[.05,0,0]);EYEO=lens(t,[-.45,.42,3.78],.34,'#7ff5ff');add(t,cyl(.17,.17,.3,'z',10),dk,[.5,.42,3.95]);label(t,'22','#2b2a26',1.3,[.0,2.55,2.98],[-.72,0,0]);slot(t,0,-1.15,3.28,3,1.5,.35);
+ for(const s of S2){add(t,cyl(.42,.42,.6,'z',14),dk,[s*2.2,-1.0,2.85],[0,s*.2,0]);add(t,new T.CircleGeometry(.31,16),lit('#fff0c8'),[s*2.27,-1.0,3.18],[0,s*.2,0]);hose(t,[[s*1.2,-2.3,2.2],[s*2.4,-1.9,2.5],[s*2.9,-.6,1.7]],.13,st);slot(t,s*2.95,.6,.2,4,1.3,0,s*PI/2)}
+ /* 頭頂のハッチと手すり */
+ add(t,cyl(1.15,1.3,.45,'y',12),K,[0,3.5,-.3]);add(t,cyl(.7,.7,.25,'y',6),st,[0,3.8,-.3]);hose(t,[[-.9,3.3,1.0],[-.9,4.0,.9],[.9,4.0,.9],[.9,3.3,1.0]],.09,Y);
+ /* 背中: 弾倉のドラムと排気 */
+ add(t,blob(3.8,4.2,1.6),dk,[0,.1,-3.1]);add(t,cyl(1.15,1.15,5.0,'x',20),K,[0,2.75,-3.0]);for(const q of[-2.2,-.8,.8,2.2])add(t,cyl(1.25,1.25,.26,'x',20),st,[q,2.75,-3.0]);for(const s of S2){add(t,cyl(.72,.72,.35,'x',6),Y,[s*2.55,2.75,-3.0]);nozzle(t,[s*1.1,-1.9,-3.5],.85,1.5,[.45,0,0]);nozzle(t,[s*1.25,.6,-3.9],.55,1.1,[1.0,0,0])}
+ for(const s of S2){const tl=[0,0,s*.07];
+  /* 縦長の六角の肩。上に背の高い排気板 */
+  const h=new T.Group();h.position.set(s*4.95,15.2,0);h.rotation.set(...tl);r.add(h);add(h,wedge(2.5,[[1.5,-2.3],[2.0,-1.2],[1.9,1.3],[1.0,2.3],[-1.2,2.3],[-1.9,1.2],[-1.8,-1.4],[-1.0,-2.3]],.3),W);add(h,wedge(.32,[[1.1,-1.5],[1.35,.8],[.6,1.6],[-1.0,1.5],[-1.25,-.9],[-.5,-1.6]],.1),K,[s*1.33,0,0]);label(h,'重装','#e9dfc4',1.7,[s*1.52,.1,0],[0,s*PI/2,0]);add(h,blob(1.5,.42,.3,{b:.08}),rb,[0,-.5,2.0]);for(const q of S2)add(h,new T.CircleGeometry(.14,12),lit('#ffcf7a'),[q*.45,-.5,2.17]);slot(h,0,.9,1.98,3,1.3,-.05);add(h,blob(2.0,.3,2.6),K,[0,-2.42,0]);
+  add(h,wedge(.8,[[.55,1.9],[.35,4.6],[-.25,5.2],[-.75,4.9],[-.95,1.9]],.14),W,[-s*.25,0,-.5]);add(h,wedge(.86,[[.15,2.7],[.05,4.3],[-.3,4.6],[-.4,2.7]],.08),rb,[-s*.25,0,-.55]);add(h,blob(1.2,.5,1.9),dk,[-s*.25,2.4,-.55]);}
+ /* 肩と腕 */
+ tag('arm');for(const s of S2){const Sh=[s*4.0,14.9,0],E=[s*5.25,10.6,-.35],W2=[s*5.45,6.9,1.35];
+  add(r,cyl(1.05,1.05,2.0,'x'),dk,[s*3.4,14.9,0]);
+  let o=seg(r,Sh,E,blob(1.25,4.2,1.4),dk);add(o,wedge(1.7,[[.95,-1.7],[1.05,.2],[-.9,.4],[-1.0,-1.5]],.2),W,[s*.1,0,0]);piston(r,[s*4.5,13.0,-1.1],[s*5.3,9.6,-1.35],.2);joint(r,E,.85,2.1);
+  /* 前腕: 先へ太くなる重い籠手 */
+  o=seg(r,E,W2,blob(1.35,3.6,1.5),dk);add(o,wedge(2.4,[[1.2,1.3],[1.75,-.4],[1.6,-1.9],[-1.3,-1.9],[-1.55,-.6],[-.9,1.4]],.26,(z,y)=>y>1?.8:1),W);add(o,wedge(.35,[[.9,.7],[1.2,-1.4],[-.9,-1.4],[-1.0,.3]],.1),K,[s*1.27,-.1,0]);for(const q of S2)add(o,cyl(.2,.2,1.8),st,[q*.6,-.6,-1.65]);slot(o,0,.3,1.7,4,1.1,.12);add(o,cyl(1.0,1.0,.4,'y',14),st,[0,-2.0,0]);hand(r,s*5.5,6.35,1.65,1.25)}
+ tagAll(r);return{r,H:[2.0,9.1,-.2],N:[2.55,5.3,1.15],A:[2.85,1.65,-.55],W:10.4,K:17.4,Sh:[4.0,14.9,0],E:[5.25,10.6,-.35],w:[5.45,6.9,1.35]}};
 /* ===== 女性型: 白磁の外装。細い胴を、すそ広がりの大きな脚で支える ===== */
 B.lady=P=>{EK=.75;const r=CUR=new T.Group(),W=(TG=[],M(P[0])),K=M('#23262e',0,0,false),R=M(P[1],0,0,false),ic='#6ff0ff';
  /* 脚: 太ももから大きく張り出し、足先へ細く絞る */
@@ -552,19 +575,20 @@ const FA=addM('#ffab4a',.7),FB=addM('#fff',.9);
 const bend=(ty,tz,a,b,s)=>{const D=clamp(Math.hypot(ty,tz),Math.abs(a-b)+.02,a+b-.02),at=Math.atan2(-tz,-ty),q=Math.acos(clamp((a*a+D*D-b*b)/(2*a*D),-1,1)),t=at+s*q,ky=-Math.cos(t)*a,kz=-Math.sin(t)*a,e=D/(Math.hypot(ty,tz)||1);return[t,Math.atan2(-(tz*e-kz),-(ty*e-ky))]};
 const wa=V(),wb=V();
 function legs(B,me,dt,mv,back,sp,ml,onStep){const g=B.rig,k=g.kind,R1=g.l1+g.l2+g.l3,big=g.hy/9;let drop=.25,T0=[],fast=30;const ground=me.ground,dash=ground&&(me.boost||ml&&sp>40)&&sp>16,run=dash&&(k==='fast'||k==='lady');g.run=run;g.wk=0;
- if(run){/* 大跳躍の走り: 高速機は1秒に1歩。蹴って伸び、宙で脚を入れ替え、つま先で着地する */
-  const F=k==='fast',cy=F?.5:.62,o=g.ph,be=F?.1:.13,HP=(F?3.6:2.4)*big,TL=F?2.9:2.2;g.ph=(g.ph+dt*cy*(back?-1:1)+10)%1;fast=26;
-  const fs=(g.ph*2)%1,hop=fs<be*2?0:Math.sin(Math.PI*(fs-be*2)/(1-be*2))*HP,fr=F?1:.72,KF=[[0,8,0,-1.2],[.22,11.4,2.1,-1.5],[.46,3.6,4.4,-1.35],[.7,-5,4.9,-.75],[.88,-8.2,2.2,-.35],[1,-6,0,-.6]],toe=(z,y,q)=>T0.push({z:z+TL*(Math.cos(q)-1),y:y+TL*Math.sin(-q),p:q});
-  for(let i=0;i<2;i++){const u=(g.ph+i*.5)%1,u0=(o+i*.5)%1;if(u<be){const e=u/be;toe(lerp(-6,8,e)*fr*big,0,lerp(-.6,-1.2,e*e))}else{const s=(u-be)/(1-be);let n=1;while(n<5&&s>KF[n][0])n++;const a=KF[n-1],b=KF[n],e=clamp((s-a[0])/(b[0]-a[0]),0,1),q=e*e*(3-2*e);toe(lerp(a[1],b[1],lerp(e,q,.5))*fr*big,lerp(a[2],b[2],q)*fr*big+hop,lerp(a[3],b[3],q))}if(Math.abs(u-u0)>.5)onStep()}
-  drop=(F?1.2:1.1)*big-hop}
- else if(ground&&!ml&&!me.boost&&sp>4){/* 歩き: 大きく踏み出し、かかとで着いて、つま先で蹴り出す */
-  const A=clamp(sp*.17,1.6,k==='fast'?5.6:4.9)*big,be=.6,TL=(k==='heavy'?3.1:k==='fast'?2.8:2.3),fr=clamp(sp*be/(2*A),.45,k==='heavy'?1.0:1.2),o=g.ph,toe=(z,y,q)=>{q<0?T0.push({z:z+TL*(Math.cos(q)-1),y:y+TL*Math.sin(-q),p:q}):T0.push({z,y:y+1.1*Math.sin(q),p:q})};g.ph=(g.ph+dt*fr*(back?-1:1)+10)%1;fast=34;
-  for(let i=0;i<2;i++){const u=(g.ph+i*.5)%1,u0=(o+i*.5)%1;if(u<be){const e=u/be;toe(lerp(-A,A,e),0,e<.2?lerp(.3,0,e/.2):e>.62?lerp(0,-.75,(e-.62)/.38):0)}else{const s=(u-be)/(1-be),e=s*s*(3-2*s);toe(lerp(A,-A,e),Math.sin(Math.PI*s)*1.7*big,lerp(-.75,.3,Math.min(1,e*1.25)))}if(Math.abs(u-u0)>.5)onStep()}
-  drop=(k==='fast'?.9:1.15)*big-.5*big*Math.abs(Math.sin(g.ph*Math.PI*2+.9));g.wk=clamp(sp/26,0,1)}
+ if(run){/* 大跳躍の走り: 高速機は1秒に1歩。宙ではゆっくり脚を運び、着く直前に振り下ろして、一瞬で強く蹴り抜く */
+  const F=k==='fast',cy=F?.5:.62,o=g.ph,be=F?.055:.075,HP=(F?3.8:2.4)*big,TL=F?2.9:2.2;g.ph=(g.ph+dt*cy*(back?-1:1)+10)%1;
+  const fs=(g.ph*2)%1,fl=clamp((fs-be*2)/(1-be*2),0,1),hop=Math.pow(Math.sin(Math.PI*fl),.8)*HP,fr=F?1:.72,KF=[[0,8,0,-1.2],[.05,12,2.4,-1.6],[.27,11.4,3.4,-1.6],[.52,3.4,5.0,-1.3],[.76,-6.2,5.4,-.7],[.93,-9.6,4.0,-.2],[1,-6.4,0,-.5]],toe=(z,y,q)=>T0.push({z:z+TL*(Math.cos(q)-1),y:y+TL*Math.sin(-q),p:q});let snap=0;
+  for(let i=0;i<2;i++){const u=(g.ph+i*.5)%1,u0=(o+i*.5)%1;if(u<be){const e=u/be;snap=1;toe(lerp(-6.4,8,e)*fr*big,0,lerp(-.5,-1.2,e*e))}else{const s=(u-be)/(1-be);if(s<.09||s>.9)snap=1;let n=1;while(n<6&&s>KF[n][0])n++;const a=KF[n-1],b=KF[n],e=clamp((s-a[0])/(b[0]-a[0]),0,1),q=n===6?e*e:e*e*(3-2*e);toe(lerp(a[1],b[1],lerp(e,q,.5))*fr*big,lerp(a[2],b[2],q)*fr*big+hop,lerp(a[3],b[3],q))}if(Math.abs(u-u0)>.5){g.kk=1;onStep()}}
+  fast=snap?80:20;g.kk=Math.max(0,(g.kk||0)-dt*2.2);const dip=fs<be*2?Math.sin(Math.PI*Math.min(1,fs/(be*2)*.9+.1)):0;
+  drop=(F?1.2:1.1)*big+dip*.9*big-hop}
+ else if(ground&&!ml&&!me.boost&&sp>4){/* 歩き: 接地中の足は、機体が進む速さとぴったり同じ速さで後ろへ動く(滑らない) */
+  const A=clamp(sp*.17,1.7,k==='fast'?6.2:5.0)*big,be=.47,TL=(k==='heavy'?2.6:k==='fast'?2.8:2.3),fr=sp*be/(2*A),o=g.ph,Z=.6*big,toe=(z,y,q)=>{z+=Z;q<0?T0.push({z:z+TL*(Math.cos(q)-1),y:y+TL*Math.sin(-q),p:q}):T0.push({z,y:y+1.1*Math.sin(q),p:q})};g.ph=(g.ph+dt*fr*(back?-1:1)+10)%1;fast=70;me.walk=(g.ph-.25)*Math.PI*2;
+  for(let i=0;i<2;i++){const u=(g.ph+i*.5)%1,u0=(o+i*.5)%1;if(u<be){const e=u/be;toe(lerp(-A,A,e),0,e<.18?lerp(.24,0,e/.18):e>.68?lerp(0,-.62,(e-.68)/.32):0)}else{const s=(u-be)/(1-be),e=(1-Math.cos(Math.PI*s))/2;toe(lerp(A,-A,lerp(s,e,.8)),Math.sin(Math.PI*Math.pow(s,.85))*2.3*big,lerp(-.62,.24,Math.min(1,e*1.3)))}if(Math.abs(u-u0)>.5)onStep()}
+  drop=(k==="fast"?.7:.72)*big+.5*big*Math.abs(Math.cos(g.ph*Math.PI*2))}
  else if(dash){T0=[{z:-2.5*big,y:0,p:0},{z:1.9*big,y:0,p:0}];drop=2.0*big}
  else if(ground){T0=ml?[{z:-2.6*big,y:0,p:0},{z:2.2*big,y:0,p:-.1}]:[{z:-.35*big,y:0,p:0},{z:.55*big,y:0,p:0}];if(ml)drop=1.5*big;fast=16}
  else{fast=10}
- drop+=Math.min(1.2,me.crouch)*2.9*big;const hh=Math.max(g.hy-drop,R1*.45);g.h=damp(g.h,hh+Math.sin(time*2)*.05,ground?24:12,dt);g.hips.position.y=g.h;
+ drop+=Math.min(1.2,me.crouch)*2.9*big;const hh=Math.max(g.hy-drop,R1*.45);g.h=damp(g.h,hh+Math.sin(time*2)*.05,ground?(run?45:24):12,dt);g.hips.position.y=g.h;
  if(!ground){const w=Math.sin(time*2.2)*.25,up=me.jet||me.boost;T0=[{z:-1.7*big+w,y:g.h-g.ay-R1*.70,p:-.35},{z:(up?3.2:2.2)*big-w,y:g.h-g.ay-R1*(up?.80:.88),p:-.75}]}
  const th=g.hips.rotation.x,c=Math.cos(th),s=Math.sin(th);
  for(let i=0;i<2;i++){const q=g.f[i],t=T0[i],L=i?g.Rr:g.L,n=k==='fast';q.z=damp(q.z,t.z+(ground&&!run?g.fz:0),fast,dt);q.y=damp(q.y,t.y+g.ay,fast,dt);q.p=damp(q.p,t.p,fast*.7,dt);
@@ -772,7 +796,7 @@ addEventListener('keyup',e=>{key[e.code]=0;if(e.key==='Meta'||e.key==='Alt')quie
 /* 当たり判定 */
 function rayBox(o,d,b,max){let t0=0,t1=max;for(const [p,v,a,c] of[[o.x,d.x,b.x0,b.x1],[o.y,d.y,b.y0||0,b.h],[o.z,d.z,b.z0,b.z1]]){if(Math.abs(v)<1e-6){if(p<a||p>c)return -1;continue}let u=(a-p)/v,w=(c-p)/v;if(u>w)[u,w]=[w,u];t0=Math.max(t0,u);t1=Math.min(t1,w);if(t0>t1)return -1}return t0}
 function cast(o,d,max){let t=max,f=null;if(d.y<0){const g=-o.y/d.y;if(g>0&&g<t)t=g}for(const b of solids){const h=rayBox(o,d,b,t);if(h>=0&&h<t)t=h}return t}
-const fbox=f=>({x0:f.pos.x-6,x1:f.pos.x+6,y0:f.pos.y,h:f.pos.y+16.5,z0:f.pos.z-5,z1:f.pos.z+5});
+const fbox=(f,w=f.mech==='heavy'?6.8:6)=>({x0:f.pos.x-w,x1:f.pos.x+w,y0:f.pos.y,h:f.pos.y+(f.mech==='heavy'?18.5:16.5),z0:f.pos.z-5,z1:f.pos.z+5});
 function castMe(o,d,max){const h=me.dead?-1:rayBox(o,d,fbox(me),max);return h>=0?{t:h,f:me}:{t:max,f:null}}
 function castFoe(o,d,max){let t=max,f=null;for(const e of foes)if(e.alive){const h=rayBox(o,d,fbox(e),t);if(h>=0&&h<t){t=h;f=e}}return{t,f}}
 const over=(b,p,q)=>p.x>b.x0-q&&p.x<b.x1+q&&p.z>b.z0-q&&p.z<b.z1+q;
@@ -944,7 +968,7 @@ function step(dt){
   /* 溜めのあと、だんだん最高速に近づく */
   const ru=clamp((me.bt-TUNE.wind)/(Mm.accel||TUNE.accel),0,1),ramp=me.bt<TUNE.wind?0:lerp(.45,1,ru*(2-ru)),dsk=dspd();
   me.dive=me.boost&&lead&&ramp>0;if(me.dive&&pu>0)me.ground=false;
-  const sp=me.boost&&ramp>0?TUNE.boost*dsk*ramp:mv?TUNE.walk*sk*(me.guard?.6:me.wv>.28||spinning||me.lag>0?.5:me.wep==='mini'&&me.spin>.08?.5:lerp(1,TUNE.adsWalk,me.ads)):0,k=me.boost?6:me.ground?(mv?7:6):1.6;
+  const sp=me.boost&&ramp>0?TUNE.boost*dsk*ramp*(my.rig&&my.rig.run&&me.mech==='fast'?.9+.34*(my.rig.kk||0)**2:1):mv?TUNE.walk*sk*(me.guard?.6:me.wv>.28||spinning||me.lag>0?.5:me.wep==='mini'&&me.spin>.08?.5:lerp(1,TUNE.adsWalk,me.ads)):0,k=me.boost?6:me.ground?(mv?7:6):1.6;
   if(me.dive){/* 見ている方向へ飛ぶ。上は控えめ、下は真下に近いほど速い */
    const dn=clamp((-pu-.4)/.5,0,1),h=TUNE.boost*lerp(dsk,1,dn)*lerp(1,1.8,dn)*lerp(ramp,1,dn*.6),c=Math.cos(pu)*h,y=Math.sin(pu)*TUNE.boost*(pu>0?vq:lerp(1,1.8,dn))*lerp(ramp,1,dn*.6);v.x=damp(v.x,-sy*c,7,dt);v.z=damp(v.z,-cy*c,7,dt);v.y=damp(v.y,y,7,dt);if(pu>0)use+=TUNE.useJet*.5;if(dn&&R()<dt*50)emit(puffs,tmp.set(p.x,p.y+16,p.z).add(rv(6)),V(0,30,0),.35,.8,.6,'#fff6dc','#c9b8c0',0,1)}else{
   v.x=damp(v.x,dx*sp,k,dt);v.z=damp(v.z,dz*sp,k,dt)}
@@ -1032,8 +1056,8 @@ function pose(B,me,dt,mv,fx,fz){
  root.position.copy(p);root.rotation.y=me.face;
  const s=Math.sin(me.face),c=Math.cos(me.face),lf=-(v.x*s+v.z*c),lr=v.x*c-v.z*s,sp=Math.hypot(lf,lr);
  const dv=me.boost&&!me.ground&&v.y<-50;hips.rotation.x=damp(hips.rotation.x,dv?-1.15:-clamp(lf/150,-.5,.62)*(ml?1.25:1),9,dt);hips.rotation.z=damp(hips.rotation.z,-clamp(lr/190,-.45,.45),9,dt);
- const back=fz<-.1;let ly=mv&&!ml?Math.atan2(-fx*(back?-1:1),Math.abs(fz)+.001):0;ly=clamp(ly,-.9,.9);me.legYaw=damp(me.legYaw,ly,9,dt);hips.rotation.y=me.legYaw*.8;torso.rotation.y=-me.legYaw*.8+(ml?0:-.1);
- me.crouch=damp(me.crouch,0,6,dt);let a1,k1,a2,k2,drop=0;const stepSnd=()=>{const n0=sp>40?1.3:1;if(mine){bump(.11*n0);tone('sine',85,38,.14,.4*n0);hiss('lowpass',420,90,.12,.25*n0)}else from(p,190,n=>{tone('sine',85,38,.14,.8*n);hiss('lowpass',420,90,.12,.5*n)});if(me.boost&&sp>50){const a=me.face,q=tmp2.set(p.x+Math.sin(a)*3,p.y+.6,p.z+Math.cos(a)*3);wave(q,9,'#ffe6c4');for(let i=0;i<9;i++)emit(i%3?puffs:bits,tmp.copy(q).add(rv(2.4)),V(-v.x*.28,9+R()*16,-v.z*.28).add(rv(16)),.35+R()*.35,i%3?1.8:.7,1.8,i%3?'#cfc6b4':'#ffe9b0',i%3?'#8b867d':'#ff9a3c',i%3?0:60,2.2)}};
+ const back=fz<-.1;let ly=mv&&!ml?Math.atan2(-fx*(back?-1:1),Math.abs(fz)+.001):0;ly=clamp(ly,-(B.rig?1.2:.9),B.rig?1.2:.9);me.legYaw=damp(me.legYaw,ly,9,dt);const lw=B.rig?1:.8;hips.rotation.y=me.legYaw*lw;torso.rotation.y=-me.legYaw*lw+(ml?0:-.1);
+ me.crouch=damp(me.crouch,0,6,dt);let a1,k1,a2,k2,drop=0;const stepSnd=()=>{const n0=sp>40?1.3:1;if(mine){bump(.11*n0);tone('sine',85,38,.14,.4*n0);hiss('lowpass',420,90,.12,.25*n0)}else from(p,190,n=>{tone('sine',85,38,.14,.8*n);hiss('lowpass',420,90,.12,.5*n)});if(B.rig&&B.rig.run&&me.mech==='fast'){const n=mine?1:.7;if(mine){bump(.3);fovK=Math.max(fovK,1.07)}(mine?f=>f(1):f=>from(p,260,f))(m=>{tone('sine',150,32,.24,.6*m*n);hiss('lowpass',1500,120,.2,.55*m*n);hiss('bandpass',500,2600,.28,.3*m*n)});for(let i=0;i<16;i++)emit(i%4?puffs:bits,tmp.set(p.x,p.y+.5,p.z).add(rv(2)),V(-v.x*(.2+R()*.35),8+R()*26,-v.z*(.2+R()*.35)).add(rv(14)),.4+R()*.5,i%4?2:.9,1.6,i%4?'#c4baa8':'#6b6259','#8b867d',i%4?6:90,2)}if(me.boost&&sp>50){const a=me.face,q=tmp2.set(p.x+Math.sin(a)*3,p.y+.6,p.z+Math.cos(a)*3);wave(q,9,'#ffe6c4');for(let i=0;i<9;i++)emit(i%3?puffs:bits,tmp.copy(q).add(rv(2.4)),V(-v.x*.28,9+R()*16,-v.z*.28).add(rv(16)),.35+R()*.35,i%3?1.8:.7,1.8,i%3?'#cfc6b4':'#ffe9b0',i%3?'#8b867d':'#ff9a3c',i%3?0:60,2.2)}};
  if(B.rig){if(sp>4)me.walk+=dt*clamp(sp/30,.4,1.4)*7.4;RIG.legs(B,me,dt,mv,back,sp,ml,stepSnd)}else{
  if(me.ground&&!me.boost&&sp>4&&!ml){me.walk+=dt*clamp(sp/30,.4,1.4)*7.4;const w=me.walk*(back?-1:1),q=clamp(sp/28,0,1);a1=Math.sin(w)*.62*q;a2=-a1;k1=-(.25+Math.max(0,Math.cos(w))*.95)*q;k2=-(.25+Math.max(0,-Math.cos(w))*.95)*q;a1+=.15;a2+=.15;drop=.5+Math.abs(Math.sin(w))*.7;
   if(Math.sign(Math.cos(w))!==B.foot){B.foot=Math.sign(Math.cos(w));if(mine){bump(.11);tone('sine',85,38,.14,.4);hiss('lowpass',420,90,.12,.25)}else from(p,170,n=>{tone('sine',85,38,.14,.8*n);hiss('lowpass',420,90,.12,.5*n)})}}
@@ -1060,9 +1084,9 @@ function pose(B,me,dt,mv,fx,fz){
   const [u,z,f,q]=me.thr>0?[me.thr>.2?2.7:.7,-.14,.5,0]:me.guard?[1.0,.5,.55,0]:uz?[up+pt*.35,-.12,PI/2-up+pt*.35-(me.rel?1:0),0]:me.wep==='charge'||me.wep==='mini'?[.9+pt*.4,.45,.7+pt*.4,0]:bl&&me.boost?[1.15-hips.rotation.x*.6,.15,.42,PI/2]:me.boost?[-.5,-.45,.55,0]:bl&&!me.ground?[.3,-.3,.05,0]:dg?[.5,-.1,1.5,0]:bl?[.6+sw,-.14,1.45,0]:me.wep==='nade'?[aimN&&mine?2.5:.7,-.2,1.2,0]:[.25+sw,-.14,.55,0];
   const h=me.thr>0?26:12;aL.u.rotation.x=damp(aL.u.rotation.x,u,h,dt);aL.u.rotation.z=damp(aL.u.rotation.z,z,h,dt);aL.f.rotation.x=damp(aL.f.rotation.x,f,h,dt);B.blade.rotation.z=damp(B.blade.rotation.z,q,h,dt)}
 /* 全力疾走: 脚と逆の肩を前に出して、胴をひねり、腕を大きく振る。撃つ間は右腕だけ狙いに戻す */
- if(B.rig){const g=B.rig,run=g.run,free=!ml&&me.thr<=0&&!me.guard,on=free?(run?1:g.wk||0):0,sh=me.recoil>.07||me.ads>.2||me.charging||me.rel>0||mine&&btn.l||me.wep==='mini'||me.wep==='hammer';g.tw=damp(g.tw||0,on,run?7:6,dt);g.am=damp(g.am===undefined?.5:g.am,run?1:.5,6,dt);g.aw=damp(g.aw||0,on&&!sh?1:0,sh?22:7,dt);
-  if(g.tw>.01){const m=g.am,c=Math.cos((g.ph-(run?.02:.0))*Math.PI*2),big=me.mech==='heavy'?.8:1,t=c*(run?.66:.3)*g.tw*big,k=g.tw,q=g.aw*g.tw*(run?1:.62);torso.rotation.y+=t;torso.rotation.z=-c*(run?.15:.075)*g.tw;head.rotation.y=-t*.9;hips.rotation.y-=c*(run?.18:.1)*g.tw;hips.rotation.z+=c*(run?0:.045)*g.tw;
-   aL.u.rotation.x=lerp(aL.u.rotation.x,.08-c*lerp(.35,1.3,m)*1.25,k);aL.u.rotation.z=lerp(aL.u.rotation.z,-.12,k);aL.f.rotation.x=lerp(aL.f.rotation.x,lerp(.15,1.05,m)+.3-c*lerp(.3,.45,m),k);aR.u.rotation.x=lerp(aR.u.rotation.x,.1+c*lerp(.35,1.15,m)*1.2,q);aR.f.rotation.x=lerp(aR.f.rotation.x,lerp(.5,1.2,m)+c*.35,q)}else{torso.rotation.z=0;head.rotation.y=0}}
+ if(B.rig){const g=B.rig,free=!ml&&me.thr<=0&&!me.guard,sh=me.recoil>.07||me.ads>.2||me.charging||me.rel>0||mine&&btn.l||me.wep==='mini'||me.wep==='hammer';g.tw=damp(g.tw||0,g.run&&free?1:0,7,dt);g.aw=damp(g.aw||0,g.run&&free&&!sh?1:0,sh?22:7,dt);
+  if(g.tw>.01){const c=Math.cos((g.ph-.02)*Math.PI*2),t=c*.34*g.tw,k=g.tw,q=g.aw*g.tw;torso.rotation.y+=t;torso.rotation.z=-c*.07*g.tw;head.rotation.y=-t*.9;hips.rotation.y-=c*.1*g.tw;
+   aL.u.rotation.x=lerp(aL.u.rotation.x,-.15-c*.5,k);aL.u.rotation.z=lerp(aL.u.rotation.z,-.16,k);aL.f.rotation.x=lerp(aL.f.rotation.x,.75-c*.2,k);aR.u.rotation.x=lerp(aR.u.rotation.x,-.1+c*.45,q);aR.f.rotation.x=lerp(aR.f.rotation.x,.9+c*.2,q)}else{torso.rotation.z=0;head.rotation.y=0}}
  if(ml)B.blade.rotation.z=0;
  extra(B,me,dt);
  if(B.lens)B.lens.position.x=damp(B.lens.position.x,me.ads>.3?0:me.boost?.3:B.lens.userData.x+Math.sin(time*.7)*.2,5,dt);
@@ -1120,7 +1144,7 @@ function camera(dt){
    2人のPCを直接つなぐ(WebRTC)。位置は各自が送り、耐久と点数は部屋主(host)だけが決める */
 const net={on:false,host:false,peer:null,conn:null,name:'相手',seq:0,last:0,tm:0},ME=()=>net.host?0:1;
 const freshRef=()=>({phase:'lobby',round:0,hp:[100,100],life:[0,0],alive:[false,false],score:[0,0],ready:[false,false],at:[[-165,0,165,0],[165,0,-165,PI]],ring:[55,0],win:-1,mech:['std','std'],max:[100,100],log:[{},{}],sh:[SHIELD,SHIELD],brk:[0,0],heal:[1,1,1]});
-const VER=11,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
+const VER=12,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
 const shieldUp=()=>!me.tos&&(!net.on||ref.sh[ME()]>0&&!ref.brk[ME()]),theirs={mech:'std'};
 let ref=freshRef(),stunOk=[0,0],hitAt=[0,0],melOk=[0,0],clashT=0,healT=[0,0,0],phaseAt=0,timers=[];
 /* リング: 待ち時間のあと45秒で75まで、さらに30秒で0まで縮む */
@@ -1246,7 +1270,7 @@ $('copy').onclick=async()=>{const u=location.href.split('#')[0]+'#'+net.code;try
 $('gB').style.strokeDasharray=$('gA').style.strokeDasharray='100 200';$('slots').innerHTML=[0,1,2,3,4].map(i=>`<div id="sl${i}" data-n="${i+1}"></div>`).join('');
 const svg=d=>`<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,ICON={rifle:svg('M1 9h4l3 2h12V7h4V5h12v2h6v3h26v3H48v2H38l2 8h-7l-3-8h-6l-3 6h-5l2-6h-6l-4 4H1z'),bounce:svg('M2 8h20V5h10v3h10v3h22l-7-7h5l8 8v3l-8 8h-5l7-7H42v3h-9l-3 6h-7l2-6H14L5 24H2z'),revolver:svg('M10 8h14l3-3h12l3 3h24v5H42l-3 4H27l-2 2h-3l-5 7H7l6-12h-3z'),shotgun:svg('M2 8h66v4H46v2h20v4H32l-6 8h-7l3-8H12L4 23H2z'),sniper:svg('M1 12h20V5h20v4h-4v3h32v3H36v3h-8l-3 7h-6l2-7h-9L3 22H1z'),bazooka:svg('M2 6h5l3 2h44l4-3h8v15h-8l-4-3H38v8h-6v-8h-8v6h-5v-6h-9l-3 2H2z'),blade:svg('M2 11h14V7h4v4h42l6 3-6 3H20v4h-4v-4H2z'),uzi:svg('M4 2h22v3h6v3H20v2h-3v8h-5v-8H9v4H5v-5H4zM36 11h22v3h6v3H52v2h-3v8h-5v-8h-3v4h-4v-5h-1z'),mini:svg('M2 7h14l3-3h14v3h33v3H33v2h33v3H33v2h33v3H33v3H19l-3-3h-4v4H6v-4H2z'),pistol:svg('M14 7h38v7H34l-2 4h-7l-3 8h-9l4-12h-3z'),hammer:svg('M2 12h5v3H2zM9 12h5v3H9zM16 12h5v3h-5zM23 12h5v3h-5zM30 12h5v3h-5zM40 6l5 2V2h5l1 5 6-3 3 4-4 4 7 2-1 5-6-1 2 6-5 2-3-5-4 4-4-3 2-5-6 1v-5l5-2-4-4z'),charge:svg('M1 10h12V6h16v3h38v4H33v2h34v4H30v3h-7v4h-6v-4h-4v-4H1z'),pile:svg('M2 7h24v13H2zM28 9h9v9h-9zM39 12h20l9 1.5-9 1.5H39z'),dagger:svg('M4 6h9V3h3v3h14l5 2-5 2H16v3h-3v-3H4zM34 17h9v-3h3v3h16l5 2-5 2H46v3h-3v-3h-9z'),tackle:svg('M4 5h14l10 8-10 9H4l8-9zM24 5h14l10 8-10 9H24l8-9zM52 4h14v19H52z'),bash:svg('M22 2h26v14l-13 9-13-9zM4 8h12v3H4zM4 15h12v3H4z'),nade:svg('M28 6h5V2h12l5 7-3 2-5-5h-3a10 10 0 1 1-11 1z')};
 /* 装備の選択 */
-const kit={mech:'std',far:'rifle',near:'uzi',mel:'own',nade:'frag'};
+const kit={mech:'std',far:'bounce',near:'uzi',mel:'own',nade:'frag'};
 try{const k=JSON.parse(localStorage.getItem('hako-kit')||'{}');if(Object.hasOwn(MECHS,k.mech))kit.mech=k.mech;for(const q in SL)if(SL[q].includes(k[q]))kit[q]=k[q];if(Object.hasOwn(NADES,k.nade))kit.nade=k.nade}catch{}
 function applyKit(){const M=MECHS[kit.mech];me.mech=kit.mech;me.slots=[M.gun,kit.far,kit.near,kit.mel==='own'?M.mel:kit.mel,'nade'];me.slot=me.gun=0;me.back=null;me.spin=0;me.wep=M.gun;me.nk=kit.nade;me.nn=NADES[kit.nade].n;for(const g of WK)if(WEAPONS[g].mag)me.mags[g]=WEAPONS[g].mag;aimN=false;my.ball.material.color.set(NADES[kit.nade].color)}
 const saveKit=()=>{try{localStorage.setItem('hako-kit',JSON.stringify(kit))}catch{}},MK=Object.keys(MECHS);

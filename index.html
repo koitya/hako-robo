@@ -122,7 +122,7 @@ button:hover{background:#fff}button:focus-visible{outline:3px solid #fff;outline
   <div class="row"><label for="name">名前</label><input id="name" maxlength="10" autocomplete="off" placeholder="ロボ太郎"></div>
   <div class="row"><button id="vs">友達と対戦</button><button id="com">COMと対戦</button><button id="solo" class="sub">的で練習</button><button id="cus0" class="sub">機体を組む</button><button id="how" class="sub" aria-expanded="false">操作方法</button></div>
   <div class="mpk"><b>マップ</b></div>
-  <div id="lvs" class="row" hidden><b>強さ</b><button data-l="0" class="sub">弱い</button><button data-l="1" class="sub">普通</button><button data-l="2" class="sub">強い</button></div>
+  <div id="lvs" class="row" hidden><b>強さ</b><button data-l="0" class="sub">弱い</button><button data-l="1" class="sub">普通</button><button data-l="2" class="sub">強い</button><button data-l="3" class="sub">鬼</button></div>
   <dl id="keys" hidden><dt>WASD</dt><dd>歩く</dd><dt>スペース</dt><dd>ジャンプ。空中でもう一度押し続けると上昇(WASDで横移動、離すと落下)</dd><dt>Shift</dt><dd>押している間ダッシュ。視点とWASDで曲がれる。空中では見ている方向へ飛び、スペースも押すと上昇。連撃を食らっている時は抜け出し</dd><dt>カスタム機</dt><dd>ホイールでメインとサブを持ち替え。Cで肩武器(もう一度で戻す)。シールドを付けると右クリックで構えたまま撃てる。四脚ディスクは左クリックでメイン、右クリックでサブ</dd><dt>ホイール</dt><dd>武器を切り替え。1 固有銃、2 遠・中距離、3 近距離の銃、4 近接、5 グレネード</dd><dt>左クリック</dt><dd>攻撃。鉄球、チャージ砲、パイルバンカーは長押しして離す</dd><dt>F / マウス横</dt><dd>すぐ近接。当てながら連打で連撃、終わると銃に戻る</dd><dt>右クリック</dt><dd>狙う(バズーカは捉え続けるとロックオン)。ガード機は盾。ピストルかウージーなら構えたまま撃てる</dd><dt>C(ガード機)</dt><dd>ちょい押しで盾投げ、長押しして離すと衝撃波</dd><dt>C(白磁)</dt><dd>光学迷彩を使う・解く。画面中央の下のゲージが残り。黄色い線より多ければ使える</dd><dt>自爆ドローン</dt><dd>左クリックで背中から発進、もう一度クリックで起爆、右クリックで中止。Shift 加速、スペース 上昇</dd><dt>E / R</dt><dd>リロード</dd><dt>P</dt><dd>観賞カメラ(練習のみ)</dd><dt>Q</dt><dd>グレネードを持つ。左クリック長押しで狙い、離すと投げる。もう一度Qでしまう</dd></dl>
  </section>
  <section id="match" hidden>
@@ -233,7 +233,7 @@ const MECHS={
  heavy:{name:'重装',hp:150,speed:.8,accel:1.05,jump:.9,fly:.55,air:.7,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。足は遅い'},
  guard:{name:'ガード',hp:110,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
  lady:{name:'白磁',hp:80,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。消えている間は攻撃できず、速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
- quad:{name:'四脚',hp:120,speed:1.15,dash:1.86,accel:1.25,jump:1.62,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
+ quad:{name:'四脚',hp:120,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
  drone:{name:'ドローン',hp:95,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'}
 };
 const SHIELD=80;
@@ -1227,7 +1227,7 @@ let MAX=40,store={save:[]},cur=clone(PRESET[0]);
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){cur=clean(s.cur)||cur;store.save=(Array.isArray(s.save)?s.save:[]).slice(0,MAX).map(clean).filter(Boolean)}}catch{}
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({cur,save:store.save}))}catch{}};
 /* ===== 性能。組み立て画面の数字がそのまま効く ===== */
-const LEG={fast:{dash:1.24,accel:.6,jump:1.05},lady:{dash:1.08,accel:.75,jump:1.12},std:{},drone:{},guard:{jump:.97},heavy:{dash:1.04,accel:1.05,jump:.88},quad:{dash:1.42,accel:1.2,jump:1.5,air:.7},hover:{dash:1.28,accel:.95,jump:.95},track:{dash:1.16,accel:1.1,jump:.72,air:.8}};
+const LEG={fast:{dash:1.24,accel:.6,jump:1.05},lady:{dash:1.08,accel:.75,jump:1.12},std:{},drone:{},guard:{jump:.97},heavy:{dash:1.04,accel:1.05,jump:.88},quad:{dash:1.42,accel:1.2,jump:1.24,air:.7},hover:{dash:1.28,accel:.95,jump:.95},track:{dash:1.16,accel:1.1,jump:.72,air:.8}};
 const none=x=>!x||x==='none'||x==='shield';
 /* 武器の割り当て。円盤はメインとサブを同時に撃つ */
 function load(p){let a=none(p.right)?null:p.right,c=none(p.left)?null:p.left;const s=none(p.shoulder)?null:p.shoulder,sh=p.left==='shield',mel=[a,c].find(k=>k==='blade'||k==='drill')||(sh?'bash':'tackle'),disc=p.body==='quad';if(!a){a=c;c=null}return{a:a||mel,c,s,mel,sh,disc}}
@@ -1918,7 +1918,7 @@ function camera(dt){
    2人のPCを直接つなぐ(WebRTC)。位置は各自が送り、耐久と点数は部屋主(host)だけが決める */
 const net={on:false,host:false,peer:null,conn:null,name:'相手',seq:0,last:0,tm:0},ME=()=>net.host?0:1;
 const freshRef=()=>({phase:'lobby',round:0,hp:[100,100],life:[0,0],alive:[false,false],score:[0,0],ready:[false,false],at:[[-165,0,165,0],[165,0,-165,PI]],ring:[55,0],win:-1,mech:['std','std'],max:[100,100],log:[{},{}],sh:[SHIELD,SHIELD],brk:[0,0],heal:[1,1,1],map:'',want:'city'});
-const VER=23,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
+const VER=24,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
 const shieldUp=()=>!me.tos&&(!net.on||ref.sh[ME()]>0&&!ref.brk[ME()]),theirs={mech:'std'};
 let ref=freshRef(),stunOk=[0,0],hitAt=[0,0],melOk=[0,0],clashT=0,healT=[0,0,0],phaseAt=0,timers=[];
 /* リング: 待ち時間のあと45秒で75まで、さらに30秒で0まで縮む */
@@ -2037,7 +2037,8 @@ setInterval(()=>{if(!net.on)return;const m=me.mel,f=v=>Math.round(v*100)/100;sen
  banner();if(performance.now()-net.last>10000)drop(net.name+'との接続が切れた')},33);
 /* ===== COM =====
    友達との対戦と同じ進行に、通信の代わりに自前の頭脳をつなぐ。こちらが部屋主になり、COMの命中もここで判定する */
-const CLV=[{n:'弱い',re:.75,err:8,lead:.3,mv:.75,ag:.25,fire:.5,dmg:.55,turn:3},{n:'普通',re:.42,err:4.2,lead:.65,mv:.92,ag:.55,fire:.8,dmg:.8,turn:5},{n:'強い',re:.2,err:2,lead:.95,mv:1,ag:.9,fire:1,dmg:1,turn:8}];
+/* fc は見続けた時に狙いが良くなる上限。鬼は、以前の「強い」と同じ */
+const CLV=[{n:'弱い',re:1.05,err:11,lead:.15,mv:.7,ag:.15,fire:.36,dmg:.45,turn:2.4,fc:1.2},{n:'普通',re:.7,err:7,lead:.4,mv:.85,ag:.35,fire:.55,dmg:.62,turn:3.4,fc:1.5},{n:'強い',re:.42,err:4.2,lead:.65,mv:.94,ag:.55,fire:.78,dmg:.8,turn:5,fc:2.2},{n:'鬼',re:.2,err:2,lead:.95,mv:1,ag:.9,fire:1,dmg:1,turn:8,fc:99}];
 const CRANGE={uzi:45,shotgun:28,revolver:42,mini:75,rifle:95,pistol:85,bounce:80,sniper:170,bazooka:95,swarm:140,drone:170,flamer:34,launcher:80,mortar:140,cannon:100};
 const COM={on:false,lv:1,mech:'std',far:'bounce',near:'uzi',wep:'rifle',nk:'frag',p:V(),v:V(),life:-1},comPend={};
 const pickOne=a=>a[R()*a.length|0];
@@ -2113,7 +2114,7 @@ function comStep(dt){const b=COM,f=ri,L=CLV[b.lv];net.last=performance.now();
  /* 進めていなければ、別の方へ抜け出す */
  b.ck+=dt;if(b.ck>1.1){if(mv&&!b.ml&&p.distanceTo(b.cp)<7){const a=R()*PI*2;if(!wait)b.un=.7+R()*.6;b.ux=Math.sin(a);b.uz=Math.cos(a);b.blk=.6}b.ck=0;b.cp.copy(p)}
  /* 狙い: ずれは時間とともに小さくなり、速い相手や遠い相手ほど大きい */
- b.et-=dt;if(b.et<=0){b.et=.28+R()*.3;b.eo.copy(rv(1)).normalize().multiplyScalar(L.err*(.5+dist/130)*(me.boost?1.7:1)*(b.g?1:1.3)/(1+Math.max(0,b.see-L.re)*.5))}
+ b.et-=dt;if(b.et<=0){b.et=.28+R()*.3;b.eo.copy(rv(1)).normalize().multiplyScalar(L.err*(.5+dist/130)*(me.boost?1.7:1)*(b.g?1:1.3)/Math.min(L.fc,1+Math.max(0,b.see-L.re)*.5))}
  const drn=me.drn&&me.drn.p.distanceTo(eye)<150&&cast(eye,tmp.copy(me.drn.p).sub(eye).normalize(),me.drn.p.distanceTo(eye))>me.drn.p.distanceTo(eye)-4?me.drn:null;
  const aim=(drn?drn.p.clone():k==='bazooka'&&me.ground?tg.clone().setY(me.pos.y+2):tg.clone()).addScaledVector(drn?drn.v:me.vel,Math.min(1,dist/(wp.speed||900))*L.lead*(wp.rocket&&k==='swarm'?0:1)).add(b.eo),ad=aim.clone().sub(eye).normalize();
  const ty=see||drn?Math.atan2(-ad.x,-ad.z):mv?Math.atan2(-dx,-dz):b.yaw,df=Math.atan2(Math.sin(ty-b.yaw),Math.cos(ty-b.yaw));b.yaw+=clamp(df,-L.turn*dt,L.turn*dt);b.pitch=damp(b.pitch,see||drn?Math.asin(clamp(ad.y,-1,1)):0,10,dt);

@@ -169,7 +169,7 @@ const TUNE={
  jump:48, jet:95, gravity:62,        // ジャンプ / 上昇の力 / 重力
  flyV:50, rise:34, useBoost:19, useJet:24, useDash:9,  // ゲージ消費
  recover:60,                         // ゲージ回復
- turbo:2.1, turboT:.8, turboCost:20, fall:215,   // 空中Shift: 速さの倍率 / 秒 / 消費、急降下の速さ
+ turbo:2.1, turboT:.6, turboCost:16, cruise:.7, fall:215,   // 空中Shift: 速さの倍率 / 秒 / 消費 / 飛行の速さ(地上ダッシュ比)、急降下の速さ
  shake:1, sens:.0021, targets:14,
  adsWalk:.6, switchT:.3,             // 狙い中の歩き倍率 / 武器の持ち替え秒
  escCost:25, meleeGuard:1.4,         // 連撃から抜ける時のブースト消費 / 連撃を食らい切った後にひるまない秒
@@ -1713,7 +1713,7 @@ function step(dt){
   if(me.fall){/* 急降下: 向いている方へ少し流れながら、まっすぐ落ちる */
    const c=clamp(1.35+me.pitch,.12,.75)*TUNE.fall*.75;me.boost=true;use+=TUNE.useBoost*.6;v.x=damp(v.x,-sy*c,6,dt);v.z=damp(v.z,-cy*c,6,dt);v.y=damp(v.y,-TUNE.fall,9,dt);
    if(R()<dt*70)emit(puffs,tmp.set(p.x,p.y+16,p.z).add(rv(6)),V(0,30,0),.35,.8,.6,'#fff6dc','#c9b8c0',0,1)}
-  else if(me.fl||tb){me.ft=(me.ft||0)+dt;me.boost=true;const F=Mm.fly||1,sf=TUNE.boost*Math.min(dspd(),1.5)*T*(tb?1:lerp(.6,1,clamp(me.ft/((Mm.accel||TUNE.accel)*.7),0,1)))*(me.guard?.7:1)*lerp(1,.65,me.ads),kk=tb?10:6;
+  else if(me.fl||tb){me.ft=(me.ft||0)+dt;me.boost=true;const F=Mm.fly||1,sf=TUNE.boost*Math.min(dspd(),1.5)*T*(tb?1:TUNE.cruise*lerp(.6,1,clamp(me.ft/((Mm.accel||TUNE.accel)*.7),0,1)))*(me.guard?.7:1)*lerp(1,.65,me.ads),kk=tb?10:Math.hypot(v.x,v.z)>sf?3:6;/* 勢いがある時は急に止めない */
    if(me.fl&&!mv&&!tb){me.jet=true;use+=TUNE.useJet;v.x=damp(v.x,0,3.2,dt);v.z=damp(v.z,0,3.2,dt);v.y=damp(v.y,TUNE.rise*F,5,dt)}
    else{const pt=lead?clamp(me.pitch,-1.2,1.1):0,c=Math.cos(pt),u=Math.sin(pt)*sf*(pt>0?(Mm.fly||.85)*.85:1);if(me.fl)use+=TUNE.useBoost+(u>0?TUNE.useJet*.5*Math.min(1,u/40):0);else use+=.01;
     v.x=damp(v.x,dx*sf*c,kk,dt);v.z=damp(v.z,dz*sf*c,kk,dt);v.y=me.fl||lead?damp(v.y,u,kk,dt):damp(v.y,0,3,dt)}
@@ -1929,7 +1929,7 @@ function camera(dt){
    2人のPCを直接つなぐ(WebRTC)。位置は各自が送り、耐久と点数は部屋主(host)だけが決める */
 const net={on:false,host:false,peer:null,conn:null,name:'相手',seq:0,last:0,tm:0},ME=()=>net.host?0:1;
 const freshRef=()=>({phase:'lobby',round:0,hp:[100,100],life:[0,0],alive:[false,false],score:[0,0],ready:[false,false],at:[[-165,0,165,0],[165,0,-165,PI]],ring:[55,0],win:-1,mech:['std','std'],max:[100,100],log:[{},{}],sh:[SHIELD,SHIELD],brk:[0,0],heal:[1,1,1],map:'',want:'city'});
-const VER=27,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
+const VER=28,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
 const shieldUp=()=>!me.tos&&(!net.on||ref.sh[ME()]>0&&!ref.brk[ME()]),theirs={mech:'std'};
 let ref=freshRef(),stunOk=[0,0],hitAt=[0,0],melOk=[0,0],clashT=0,healT=[0,0,0],phaseAt=0,timers=[];
 /* リング: 待ち時間のあと45秒で75まで、さらに30秒で0まで縮む */

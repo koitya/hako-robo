@@ -114,7 +114,7 @@ button:hover{background:#fff}button:focus-visible{outline:3px solid #fff;outline
  <p id="sub" style="position:absolute;top:66px;left:0;right:0;text-align:center"></p><div id="fog"></div><p id="phn">観賞カメラ: マウスで回す / ホイールで寄る / クリックで迷彩の切り替え(スナイパー) / Pで戻る</p><div id="ouch"></div><div id="zap"></div>
  <div id="arms"><p id="amr"><span id="am"></span><span id="ax"></span></p><div id="slots"></div></div><p id="in"></p><div id="ckg" hidden><b></b><div><u></u><s></s></div></div><div id="fpv" hidden><i></i><i></i><i></i><i></i><b id="fp1"></b><b id="fp2"></b><span>クリック 起爆 / 右クリック 中止 / Shift 加速</span></div><div id="rush"></div><p id="big"></p><div id="hp">自分の耐久 <span id="hpt"></span><div><u id="hpu"></u></div><div id="shb" hidden><u id="shu"></u></div><p id="skl"></p></div>
  <svg id="dirs" viewBox="-200 -200 400 400"><path d="M-34-150Q0-168 34-150L22-139Q0-152-22-139Z"/><path d="M-34-150Q0-168 34-150L22-139Q0-152-22-139Z"/><path d="M-34-150Q0-168 34-150L22-139Q0-152-22-139Z"/><path d="M-34-150Q0-168 34-150L22-139Q0-152-22-139Z"/></svg><div id="lock"></div><div id="mark"><i></i><s><u id="mh"></u></s><span id="md"></span></div>
- <p id="tip">照準の左の黄色い弧がエネルギー。空中でもう一度スペースを押し続けると上昇</p>
+ <p id="tip">照準の左の黄色い弧がエネルギー。空中でスペース長押しで飛行、Shiftでターボ、下を向いてShiftで急降下</p>
 </div>
 <div id="menu">
  <section id="title">
@@ -123,7 +123,7 @@ button:hover{background:#fff}button:focus-visible{outline:3px solid #fff;outline
   <div class="row"><button id="vs">友達と対戦</button><button id="com">COMと対戦</button><button id="solo" class="sub">的で練習</button><button id="cus0" class="sub">機体を組む</button><button id="how" class="sub" aria-expanded="false">操作方法</button></div>
   <div class="mpk"><b>マップ</b></div>
   <div id="lvs" class="row" hidden><b>強さ</b><button data-l="0" class="sub">弱い</button><button data-l="1" class="sub">普通</button><button data-l="2" class="sub">強い</button><button data-l="3" class="sub">鬼</button></div>
-  <dl id="keys" hidden><dt>WASD</dt><dd>歩く</dd><dt>スペース</dt><dd>ジャンプ。空中でもう一度押し続けると上昇(WASDで横移動、離すと落下)</dd><dt>Shift</dt><dd>押している間ダッシュ。視点とWASDで曲がれる。空中では見ている方向へ飛び、スペースも押すと上昇。連撃を食らっている時は抜け出し</dd><dt>カスタム機</dt><dd>ホイールでメインとサブを持ち替え。Cで肩武器(もう一度で戻す)。シールドを付けると右クリックで構えたまま撃てる。四脚ディスクは左クリックでメイン、右クリックでサブ</dd><dt>ホイール</dt><dd>武器を切り替え。1 固有銃、2 遠・中距離、3 近距離の銃、4 近接、5 グレネード</dd><dt>左クリック</dt><dd>攻撃。鉄球、チャージ砲、パイルバンカーは長押しして離す</dd><dt>F / マウス横</dt><dd>すぐ近接。当てながら連打で連撃、終わると銃に戻る</dd><dt>右クリック</dt><dd>狙う(バズーカは捉え続けるとロックオン)。ガード機は盾。ピストルかウージーなら構えたまま撃てる</dd><dt>C(ガード機)</dt><dd>ちょい押しで盾投げ、長押しして離すと衝撃波</dd><dt>C(白磁)</dt><dd>光学迷彩を使う・解く。画面中央の下のゲージが残り。黄色い線より多ければ使える</dd><dt>自爆ドローン</dt><dd>左クリックで背中から発進、もう一度クリックで起爆、右クリックで中止。Shift 加速、スペース 上昇</dd><dt>E / R</dt><dd>リロード</dd><dt>P</dt><dd>観賞カメラ(練習のみ)</dd><dt>Q</dt><dd>グレネードを持つ。左クリック長押しで狙い、離すと投げる。もう一度Qでしまう</dd></dl>
+  <dl id="keys" hidden><dt>WASD</dt><dd>歩く</dd><dt>スペース</dt><dd>ジャンプ。空中でもう一度押し続けると、見ている方向へ飛ぶ。WASDを離していれば真上へ、スペースを離すと落下</dd><dt>Shift</dt><dd>押している間ダッシュ。視点とWASDで曲がれる。空中では短い間だけ一気に加速するターボ。下を向いて押すと急降下。連撃を食らっている時は抜け出し</dd><dt>カスタム機</dt><dd>ホイールでメインとサブを持ち替え。Cで肩武器(もう一度で戻す)。シールドを付けると右クリックで構えたまま撃てる。四脚ディスクは左クリックでメイン、右クリックでサブ</dd><dt>ホイール</dt><dd>武器を切り替え。1 固有銃、2 遠・中距離、3 近距離の銃、4 近接、5 グレネード</dd><dt>左クリック</dt><dd>攻撃。鉄球、チャージ砲、パイルバンカーは長押しして離す</dd><dt>F / マウス横</dt><dd>すぐ近接。当てながら連打で連撃、終わると銃に戻る</dd><dt>右クリック</dt><dd>狙う(バズーカは捉え続けるとロックオン)。ガード機は盾。ピストルかウージーなら構えたまま撃てる</dd><dt>C(ガード機)</dt><dd>ちょい押しで盾投げ、長押しして離すと衝撃波</dd><dt>C(白磁)</dt><dd>光学迷彩を使う・解く。画面中央の下のゲージが残り。黄色い線より多ければ使える</dd><dt>自爆ドローン</dt><dd>左クリックで背中から発進、もう一度クリックで起爆、右クリックで中止。Shift 加速、スペース 上昇</dd><dt>E / R</dt><dd>リロード</dd><dt>P</dt><dd>観賞カメラ(練習のみ)</dd><dt>Q</dt><dd>グレネードを持つ。左クリック長押しで狙い、離すと投げる。もう一度Qでしまう</dd></dl>
  </section>
  <section id="match" hidden>
   <h2>友達と対戦</h2>
@@ -169,6 +169,7 @@ const TUNE={
  jump:48, jet:95, gravity:62,        // ジャンプ / 上昇の力 / 重力
  flyV:50, rise:34, useBoost:19, useJet:24, useDash:9,  // ゲージ消費
  recover:60,                         // ゲージ回復
+ turbo:2.1, turboT:.8, turboCost:20, fall:215,   // 空中Shift: 速さの倍率 / 秒 / 消費、急降下の速さ
  shake:1, sens:.0021, targets:14,
  adsWalk:.6, switchT:.3,             // 狙い中の歩き倍率 / 武器の持ち替え秒
  escCost:25, meleeGuard:1.4,         // 連撃から抜ける時のブースト消費 / 連撃を食らい切った後にひるまない秒
@@ -330,11 +331,12 @@ function mkCity(scene,solids,roofs){
   else if(q<.55)for(const s of[-1,1])tower(x+s*18,z,28,62,16+rnd()*big*1.3,pick());
   else for(const s of[-1,1])for(const t of[-1,1])if(rnd()>.12)tower(x+s*18,z+t*18,22+rnd()*8,22+rnd()*8,14+rnd()*big*1.4,pick());
  }
- /* ---- 戦場。高さは 0=水路、24=街、40と56=高台。すべて点対称 ---- */
- const K=1.4,L1=32,L2=48,L3=64,tw=(x,z,w,d,y,h,c)=>{for(const s of[-1,1])tower(s*x*K,s*z*K,w*K,d*K,h+8,c,true,y)};
- /* 中の台地 */tw(82,-88,34,30,L1,78,'#e8c793');
- /* 東西の街 */tw(196,-112,24,24,L1,44,'#8fa3b5');tw(240,96,40,30,L1,50,'#e8c793');tw(176,-14,16,14,L1,92,'#8fa3b5');tw(-172,-32,18,20,L1,86,'#c9b8c0');tw(-60,-167,18,15,L1,98,'#d99f88');
- /* 高台の家並み */tw(66,-262,40,22,L1,88,'#e8c793');tw(-206,-206,22,22,L2,58,'#d99f88');tw(-206,-250,24,20,L2,82,'#c9b8c0');tw(-250,-206,20,24,L2,64,'#8fa3b5');
+/* ---- 戦場。高さは 0=大通り、16=広場、32=街、-46=地下。すべて点対称。
+    南北に2本、中央を東西に1本、端から端まで見通せる大通りを通す ---- */
+ const K=1.4,L1=32,L2=48,tw=(x,z,w,d,y,h,c)=>{for(const s of[-1,1])tower(s*x*K,s*z*K,w*K,d*K,h+8,c,true,y)};
+ tw(-92,-96,24,26,L1,62,'#e8c793');tw(-14,-98,26,24,L1,52,'#8fa3b5');tw(-22,-54,28,20,L1,58,'#c9b8c0');
+ tw(-82,-246,36,30,L1,82,'#d99f88');tw(78,-244,38,32,L1,90,'#e8c793');tw(88,-184,24,26,L1,56,'#8fa3b5');tw(-16,-196,32,28,L1,62,'#c9b8c0');
+ tw(254,252,34,36,L1,86,'#8fa3b5');tw(188,250,34,40,L1,66,'#e8c793');tw(258,140,30,26,L1,54,'#d99f88');
  for(let i=0;i<90;i++){const a=i/90*PI*2,r=640+rnd()*260;tower(Math.sin(a)*r,Math.cos(a)*r,50+rnd()*60,50+rnd()*60,50+rnd()*150,'#b98a93',false)}
  const g=new T.BufferGeometry();for(const [n,a,s] of[['position',P,3],['normal',N,3],['uv',U,2],['color',C,3]])g.setAttribute(n,new T.Float32BufferAttribute(a,s));
  const lit=[];for(let i=0;i<16;i++)lit.push(rnd()<.04);
@@ -344,89 +346,71 @@ function mkCity(scene,solids,roofs){
  let DIRT;const st=[],lamp=[],pr=[],con='#d8d0cf',haz='#ffc83d',dk='#5b6074',stl='#c86a34',box=(x,y,z,w,h,d,c)=>{x*=K;z*=K;w*=K;d*=K;solids.push(y?{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,y0:y,h:y+h}:{x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h:y+h});st.push([w,h,d,x,y+h/2,z,AGE(c)])},deco=(w,h,d,x,y,z,c,...q)=>st.push([w*K,h,d*K,x*K,y,z*K,AGE(c),...q]),B2=(x,y,z,w,h,d,c)=>{for(const s of[-1,1])box(s*x,y,s*z,w,h,d,c)},D2=(w,h,d,x,y,z,c,...q)=>{for(const s of[-1,1])deco(w,h,d,s*x,y,s*z,c,...q)};
  /* 地形: 5刻みの升目に高さを塗って、同じ高さの升をまとめて箱にする */
  const CE=5,GN=112,HM=new Float32Array(GN*GN).fill(L1),paint=(x0,x1,z0,z1,h)=>{for(const s of[-1,1]){const [a,b]=s>0?[x0,x1]:[-x1,-x0],[c,d]=s>0?[z0,z1]:[-z1,-z0];for(let i=0;i<GN;i++)for(let j=0;j<GN;j++){const x=(i+.5-GN/2)*CE,z=(j+.5-GN/2)*CE;if(x>a&&x<b&&z>c&&z<d)HM[j*GN+i]=h}}};
- /* 水路の輪と、中央を東西に抜ける切り通し */
- paint(-155,155,110,155,0);paint(110,155,-155,155,0);for(const q of[-1,1])paint(100,165,q>0?100:-165,q>0?165:-100,0);paint(-110,110,-15,15,0);paint(-35,35,-35,35,0);
- /* 台地の段と、角の高台 */
- paint(-110,-60,-110,-60,L2);paint(-280,-190,-280,-190,L2);paint(-280,-230,-280,-230,L3);paint(190,280,-280,-190,L1);paint(225,280,-20,40,L2);/* 低い段(+8): 飛び乗れる高さの差 */paint(-110,40,-280,-230,40);paint(165,190,-150,-100,40);paint(-60,-20,-55,-30,40);
+/* 大通り(幅70)と裏道 */
+ paint(110,160,-280,280,0);paint(-280,280,-25,25,0);paint(-160,160,115,155,0);
+ /* 地下への大穴のまわりは、大通りとつながった低い土地 */
+ paint(15,110,-115,-25,0);paint(160,250,-110,-25,0);
+ /* 広場。大通りからそのまま跳び乗れる高さ */paint(160,280,25,110,16);
+ paint(-35,45,-280,-235,L2);paint(-110,-60,-60,-25,40);
  /* 坂の場所をくり抜く: [軸, 低い側, 高い側, 横の範囲, 低さ, 高さ] */
- const ramps=[['z',-110,-60,-15,20,0,L1],['x',155,205,-45,-15,0,L1],['x',-155,-205,55,85,0,L1],['z',-150,-190,-255,-230,L1,L2],['x',-20,-60,-90,-65,L1,L2],['x',185,225,0,25,L1,L2]];
+ const ramps=[['z',-115,-70,-70,-35,0,L1],['x',-110,-65,-60,-30,0,L1],['z',-155,-200,20,58,0,L1],['z',-155,-200,-95,-55,0,L1],['x',160,205,-165,-130,0,L1],['x',160,205,150,185,0,L1],['x',160,180,55,90,0,16],['z',110,140,205,238,16,L1],['x',-65,-35,-270,-245,L1,L2],['x',75,45,-275,-262,L1,L2]];
  for(const [ax,a,b,c,d,lo] of ramps){const p=Math.min(a,b),q=Math.max(a,b);if(ax==='x')paint(p,q,c,d,lo);else paint(c,d,p,q,lo)}
- /* 駅の入口の穴 */paint(202,238,-88,-55,0);
  const TP=[];{const used=new Uint8Array(GN*GN);for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const k=j*GN+i,h=HM[k];if(used[k]||!h)continue;let w=1;while(i+w<GN&&!used[k+w]&&HM[k+w]===h)w++;let d=1;for(;j+d<GN;d++){let ok=true;for(let q=0;q<w;q++)if(used[k+d*GN+q]||HM[k+d*GN+q]!==h){ok=false;break}if(!ok)break}for(let e=0;e<d;e++)used.fill(1,k+e*GN,k+e*GN+w);const x0=(i-GN/2)*CE,z0=(j-GN/2)*CE;solids.push({x0:x0*K,x1:(x0+w*CE)*K,z0:z0*K,z1:(z0+d*CE)*K,h});TP.push([x0*K,(x0+w*CE)*K,z0*K,(z0+d*CE)*K,h])}}
  for(const [ax,a,b,c,d,lo,hi] of ramps){const n=Math.ceil((hi-lo)/1.5),L=(b-a)/n;for(const s of[-1,1])for(let k=0;k<n;k++){const h=lo+(hi-lo)*(k+1)/n,m=s*(a+(k+.5)*L)*K,q=s*(c+d)/2*K,W=(d-c)*K,l=Math.abs(L)*K;solids.push(ax==='x'?{x0:m-l/2,x1:m+l/2,z0:q-W/2,z1:q+W/2,h}:{x0:q-W/2,x1:q+W/2,z0:m-l/2,z1:m+l/2,h});const o=solids[solids.length-1];TP.push([o.x0,o.x1,o.z0,o.z1,h,1])}}
  /* 地形の見た目: 上は舗装、横はコンクリートの擁壁 */
- {const P=[],N=[],U=[],C=[],top={[L1]:'#8f8a83',40:'#87837a',[L2]:'#858471',[L3]:'#76805f'},q=(a,b,c,d,n,k,u,v)=>{for(const [p,s,t] of[[a,0,0],[b,1,0],[c,1,1],[a,0,0],[c,1,1],[d,0,1]]){P.push(...p);N.push(...n);U.push(u(p),v(p));C.push(k.r,k.g,k.b)}},X=p=>p[0]/40,Z=p=>p[2]/40,Y=p=>p[1]/40;
+ {const P=[],N=[],U=[],C=[],top={16:'#7f8a62',[L1]:'#8f8a83',40:'#87837a',[L2]:'#858471'},q=(a,b,c,d,n,k,u,v)=>{for(const [p,s,t] of[[a,0,0],[b,1,0],[c,1,1],[a,0,0],[c,1,1],[d,0,1]]){P.push(...p);N.push(...n);U.push(u(p),v(p));C.push(k.r,k.g,k.b)}},X=p=>p[0]/40,Z=p=>p[2]/40,Y=p=>p[1]/40;
   for(const [a,b,c,d,h,step] of TP){const k=new T.Color(step?'#7f7c7a':top[h]||'#8f8a83'),w=new T.Color(step?'#6b6968':'#7b7875');q([a,h,d],[b,h,d],[b,h,c],[a,h,c],[0,1,0],k,X,Z);q([a,0,d],[b,0,d],[b,h,d],[a,h,d],[0,0,1],w,X,Y);q([b,0,c],[a,0,c],[a,h,c],[b,h,c],[0,0,-1],w,X,Y);q([b,0,d],[b,0,c],[b,h,c],[b,h,d],[1,0,0],w,Z,Y);q([a,0,c],[a,0,d],[a,h,d],[a,h,c],[-1,0,0],w,Z,Y)}
   const g=new T.BufferGeometry();for(const [n,a,z] of[['position',P,3],['normal',N,3],['uv',U,2],['color',C,3]])g.setAttribute(n,new T.Float32BufferAttribute(a,z));
   DIRT=canvas(512,512,g=>{g.fillStyle='#f3f1ee';g.fillRect(0,0,512,512);const cr=(x,y,n)=>{g.beginPath();g.moveTo(x,y);let a=rnd()*6.28;for(let i=0;i<n;i++){a+=(rnd()-.5)*1.3;x+=Math.cos(a)*16;y+=Math.sin(a)*16;g.lineTo(x,y)}g.stroke()};for(let i=0;i<70;i++){const x=rnd()*512,y=rnd()*512,q=20+rnd()*80,a=g.createRadialGradient(x,y,0,x,y,q);a.addColorStop(0,`rgba(${['58,50,42','96,72,50','70,80,56'][i%3]},.26)`);a.addColorStop(1,'rgba(60,54,46,0)');g.fillStyle=a;g.fillRect(x-q,y-q,q*2,q*2)}for(let i=0;i<150;i++){const x=rnd()*512,y=rnd()*512,l=30+rnd()*130,q=g.createLinearGradient(0,y,0,y+l);q.addColorStop(0,'rgba(48,42,36,.2)');q.addColorStop(1,'rgba(48,42,36,0)');g.fillStyle=q;g.fillRect(x,y,1+rnd()*7,l)}g.strokeStyle='rgba(34,30,28,.6)';for(let i=0;i<16;i++){g.lineWidth=1+rnd()*1.6;cr(rnd()*512,rnd()*512,5+rnd()*8|0)}});
   const tx=canvas(512,512,g=>{g.fillStyle='#fff';g.fillRect(0,0,512,512);g.strokeStyle='rgba(70,60,70,.35)';g.lineWidth=3;for(let i=0;i<4;i++){g.strokeRect(i*128,-9,128,530);g.strokeRect(-9,i*128,530,128)}for(let i=0;i<120;i++){const x=rnd()*512,y=rnd()*512,l=20+rnd()*70,q=g.createLinearGradient(0,y,0,y+l);q.addColorStop(0,'rgba(80,66,70,.16)');q.addColorStop(1,'rgba(80,66,70,0)');g.fillStyle=q;g.fillRect(x,y,2+rnd()*9,l)}for(let i=0;i<40;i++){const x=rnd()*512,y=rnd()*512,q=20+rnd()*70,a=g.createRadialGradient(x,y,0,x,y,q);a.addColorStop(0,`rgba(${['58,52,46','84,92,62'][i%2]},.24)`);a.addColorStop(1,'rgba(60,54,46,0)');g.fillStyle=a;g.fillRect(x-q,y-q,q*2,q*2)}g.strokeStyle='rgba(40,36,34,.65)';for(let i=0;i<12;i++){let x=rnd()*512,y=rnd()*512,a=rnd()*6.28;g.lineWidth=1+rnd()*2;g.beginPath();g.moveTo(x,y);for(let k=0;k<9;k++){a+=(rnd()-.5)*1.4;x+=Math.cos(a)*20;y+=Math.sin(a)*20;g.lineTo(x,y)}g.stroke()}});scene.add(mesh(g,new T.MeshLambertMaterial({vertexColors:true,map:tx})))}
  /* 地下鉄: 深さ46。水路の穴と、街の駅入口から入れる */
- const lifts=[],H0=new Float32Array(GN1*GN1),SB={flat:1,fl:-46,ce:-8,wall:'#8b8f8c',floor:'#5f6264',roof:'#5a5c5e',cov:[[-376,376,-16,16],[-136,136,-48,48],[168,200,-184,-16],[168,200,16,176],[288,328,-88,-16]],hole:[[56,80,-16,8],[168,200,-200,-176],[296,320,-112,-88]]},UG=dig(scene,solids,H0,SB);
+ const lifts=[],H0=new Float32Array(GN1*GN1),SB={flat:1,fl:-46,ce:-8,wall:'#8b8f8c',floor:'#5f6264',roof:'#5a5c5e',cov:[[-376,376,-24,24],[-136,136,-64,64],[152,224,-112,-64],[272,328,-64,-24]],hole:[[24,152,-152,-64],[224,344,-152,-64]]},UG=dig(scene,solids,H0,SB);
  for(let j=0;j<100;j++)for(let i=0,a=-1;i<=100;i++){const o=i<100&&UG[j*100+i]!==2;if(o&&a<0)a=i;if(!o&&a>=0){st.push([(i-a)*8,.3,8,(a+i)*4-400,.02,j*8-396,AGE('#4a4e50')]);a=-1}}
- for(const s of[-1,1]){const L=(x,z,w,lo,hi)=>mkLift(scene,solids,lifts,s*x,s*z,w,lo,hi);L(68,-4,21,-46,0);L(308,-100,21,-46,32);L(184,-188,22,-46,0)}
- {const Q=(x,y,z,w,h,d,c)=>{for(const s of[-1,1]){solids.push({x0:s*x-w/2,x1:s*x+w/2,z0:s*z-d/2,z1:s*z+d/2,y0:y,h:y+h});st.push([w,h,d,s*x,y+h/2,s*z,AGE(c)])}},tr='#3f7f8c';
-  for(const x of[-100,-50,50,100])Q(x,-46,-26,6,38,6,'#8b8797');Q(-20,-46,-36,96,7,20,'#9a95a5');Q(95,-46,-38,60,7,18,'#9a95a5');Q(24,-45.5,0,46,14,11,tr);Q(230,-45.5,3,46,14,11,'#e0a03c');Q(-28,-39,-40,14,9,4,con);Q(190,-46,-80,9,12,16,'#c4574a');Q(178,-46,-140,9,9,14,con);Q(318,-46,-50,9,10,14,'#7a9a6a');
-  for(const q of[-1,1])for(const z of[-3,3])deco(376/K,.4,.6,q*188/K,-45.7,z/K,'#a9a49a');for(const [x,z,w,d] of[[0,-44,250,1.4],[0,44,250,1.4],[250,14.5,230,1],[-250,14.5,230,1],[184,-100,1.4,150],[-184,100,1.4,150],[184,96,1.4,150],[-184,-96,1.4,150]])lamp.push([w,.7,d,x,-9,z]);
+{const Q=(x,y,z,w,h,d,c)=>{for(const s of[-1,1]){solids.push({x0:s*x-w/2,x1:s*x+w/2,z0:s*z-d/2,z1:s*z+d/2,y0:y,h:y+h});st.push([w,h,d,s*x,y+h/2,s*z,AGE(c)])}},tr='#3f7f8c';
+  /* 大穴へ降りる坂: 幅40。走ったまま出入りできる */
+  for(const [a,b] of[[152,46],[224,330]]){const n=23,l=(b-a)/n;for(let k=0;k<n-1;k++)Q(a+(k+.5)*l,-46,-132,Math.abs(l)+.02,46-(k+1)*2,40,k%2?'#8d8a86':'#96928d')}
+  /* 穴のふちの虎縞 */for(const [a,b] of[[24,152],[224,344]]){Q((a+b)/2,0,-63,b-a,.5,1.6,haz);Q((a+b)/2,0,-153,b-a,.5,1.6,haz)}Q(23,0,-108,1.6,.5,88,haz);Q(345,0,-108,1.6,.5,88,haz);
+  /* 地下: 柱、線路、止まった電車、身を隠す箱。どれも道の片側に寄せて、見通しを残す */
+  for(const x of[-100,-50,50,100])Q(x,-46,-34,6,38,6,'#8b8797');Q(-66,-46,-50,76,7,18,'#9a95a5');Q(30,-45.5,14,46,14,11,tr);Q(232,-45.5,-14,46,14,11,'#e0a03c');Q(318,-45.5,14,40,14,11,tr);Q(-28,-46,-6,14,9,5,con);Q(188,-46,-74,12,12,10,'#c4574a');Q(100,-46,-84,10,20,12,'#7f93a8');Q(48,-46,-100,16,9,5,con);Q(300,-46,-80,14,9,5,con);Q(258,-46,-92,10,20,10,'#7a9a6a');Q(318,-46,-46,8,9,14,con);
+  for(const q of[-1,1])for(const z of[-3,3])deco(376/K,.4,.6,q*188/K,-45.7,z/K,'#a9a49a');for(const [x,z,w,d] of[[0,-60,250,1.4],[0,60,250,1.4],[250,22.5,240,1],[-250,22.5,240,1],[188,-109,66,1.4],[-188,109,66,1.4],[325,-44,1.4,36],[-325,44,1.4,36]])lamp.push([w,.7,d,x,-9,z]);
   lamp.push([752,.2,1,0,-45.4,-8],[752,.2,1,0,-45.4,8]);
-  /* 屋上の渡り廊下と、屋上へ上がる昇降機 */
-  Q(20,93,-80,16,3,70,'#8f8996');Q(52,93,-121,80,3,16,'#8f8996');Q(243,91,13,14,3,42,'#8f8996');Q(228,91,-20,20,3,14,'#8f8996');
-  const Lf=(x,z,w,hi)=>{for(const s of[-1,1])mkLift(scene,solids,lifts,s*x,s*z,w,32,hi)};Lf(105,-90,20,86);Lf(265,45,20,94);
-  /* 入れるビル: 3階建て。角の吹き抜けに昇降機 */
-  for(const [X,Z,w,d] of[[333,-129,60,64],[274,157,56,56]]){const wl='#97918c',e=29,cz=Z-d/2+e/2+2,cx0=X-w/2+e/2+2;for(let n=1;n<=3;n++){const y=32+n*32-3;Q(X+e/2+1,y,Z,w-e-2,3,d,'#8f8b8a');Q(cx0-1,y,Z+e/2+1,e+2,3,d-e-2,'#8f8b8a')}
-   for(let n=0;n<3;n++){const y=32+n*32;for(const a of[-1,1])for(const b of[-1,1])Q(X+a*(w/2-3),y,Z+b*(d/2-3),6,29,6,wl);if(n){for(const b of[-1,1])Q(X+6,y,Z+b*(d/2-1.5),w-26,7,3,wl);Q(X+w/2-1.5,y,Z,3,7,d-14,wl);if(n<2)Q(X-w/2+1.5,y,Z+8,3,29,16,wl)}else{Q(X+8,y,Z-d/2+1.5,16,29,3,wl);Q(X+w/2-1.5,y,Z+6,3,29,18,wl)}Q(X+10,y,Z+6,12,9,5,n%2?'#7d6a55':'#6d7a70')}
-   Q(X+12,128,Z+10,16,9,4,con);for(const s of[-1,1])mkLift(scene,solids,lifts,s*cx0,s*cz,21,32,128)}}
-for(const q of[-1,1]){for(const e of[-7,7]){lamp.push([(265+e*2*q*0)*K,.2,1.4,0,.3,q*(132+e)*K],[1.4,.2,265*K,q*(132+e)*K,.3,0])}lamp.push([72*K,.2,1.4,q*72*K,.3,0])}
- /* 縁の虎縞と欄干の切れ目 */for(const s of[-1,1])for(let i=-7;i<=7;i++){if(Math.abs(i)%2)continue;deco(9,.5,1.4,i*14,L1+.1,s*109.2,haz);deco(1.4,.5,9,s*109.2,L1+.1,i*14+4,haz)}
- /* 橋: 下をくぐれる(高さ29) */
+  /* 屋上へ上がる昇降機。上がれる屋上は低めの2か所だけ */
+  for(const s of[-1,1]){mkLift(scene,solids,lifts,s*69*K,s*-184*K,20,32,64);mkLift(scene,solids,lifts,s*-2*K,s*-78*K,20,32,60)}
+  /* 入れるビル: 2階建て。角の吹き抜けに昇降機 */
+  for(const [X,Z,w,d] of[[318,262,56,56]]){const wl='#97918c',e=29,cz=Z-d/2+e/2+2,cx0=X-w/2+e/2+2;for(let n=1;n<=2;n++){const y=32+n*32-3;Q(X+e/2+1,y,Z,w-e-2,3,d,'#8f8b8a');Q(cx0-1,y,Z+e/2+1,e+2,3,d-e-2,'#8f8b8a')}
+   for(let n=0;n<2;n++){const y=32+n*32;for(const a of[-1,1])for(const b of[-1,1])Q(X+a*(w/2-3),y,Z+b*(d/2-3),6,29,6,wl);if(n)for(const b of[-1,1])Q(X+6,y,Z+b*(d/2-1.5),w-26,7,3,wl);else Q(X+w/2-1.5,y,Z+6,3,29,18,wl);Q(X+10,y,Z+6,12,9,5,n%2?'#7d6a55':'#6d7a70')}
+   for(const s of[-1,1])mkLift(scene,solids,lifts,s*cx0,s*cz,21,32,96)}}
+for(const q of[-1,1]){for(const e of[-9,9])lamp.push([1.4,.2,555*K,q*(135+e)*K,.3,0]);lamp.push([555*K,.2,1.4,0,.3,q*12*K])}
+ /* 橋: 大通りをまたぐ。下は走り抜けられる(高さ29) */
  const deck=(x,z,w,d)=>{B2(x,L1-3,z,w,3,d,'#8f8996');if(w>d)for(const q of[-1,1])D2(w,1,1,x,L1+.5,z+q*(d/2-.5),haz);else for(const q of[-1,1])D2(1,1,d,x+q*(w/2-.5),L1+.5,z,haz)};
- deck(45,-132.5,24,47);deck(-132.5,-80,47,24);deck(78,0,24,32);
- /* 水路のくびれ: 直線の射線を切るが、片側は必ず走り抜けられる */
- const pier=(x,z,w,d,h,c)=>{B2(x,0,z,w,h,d,c);D2(w+.8,1,d+.8,x,h+.2,z,haz)};
- pier(-52,-146,14,18,20,'#7f93a8');pier(92,-118,12,16,20,'#7f93a8');pier(146,-68,18,14,20,'#7f93a8');pier(118,40,16,12,20,'#7f93a8');pier(-30,-117,16,5,9,con);pier(148,10,5,16,9,con);pier(119,88,5,14,9,con);
- 
- const fall=(x,z,w,d,y=L1+1)=>{B2(x,y,z,w,3,d,'#8d8882');for(let i=0;i<5;i++){const e=(rnd()-.5);D2(.25,.25,5+rnd()*5,x+e*w,y+1.4,z+(rnd()<.5?-1:1)*(d/2+1),'#7a4a35',1,(rnd()-.5)*.6,0)}};
- fall(-94,-137,28,40,L1+6);fall(134,-104,44,22,L1+6);fall(139,26,34,32,L1+6);
+ deck(135,-215,50,22);deck(-85,-135,22,40);deck(-135,-190,50,22);
+ /* 大通りの遮蔽物: 左右交互。必ず片側が空いていて、真ん中は端まで見通せる */
+ const cov=(x,z,w,d,h,c)=>{B2(x,0,z,w,h,d,c);if(h>12)D2(w+.8,1,d+.8,x,h+.2,z,haz)};
+ cov(118,-245,10,14,20,'#7f93a8');cov(152,-180,10,16,20,'#c4574a');cov(118,-120,12,8,10,con);cov(152,-62,10,14,20,'#7a9a6a');cov(119,52,12,14,20,'#e0a03c');cov(152,98,12,8,10,con);cov(118,150,10,14,20,'#7f93a8');cov(152,205,12,14,20,'#3f7f8c');cov(119,250,12,8,10,con);
+ cov(66,17,26,9,13,'#3f7f8c');cov(200,-17,14,9,20,'#c4574a');cov(245,17,26,9,13,'#e0a03c');cov(92,-18,8,10,10,con);
+ cov(-20,-148,26,8,13,'#8d5548');cov(60,-121,14,8,20,'#7f93a8');cov(85,-150,10,8,10,con);
+ cov(30,-34,10,14,10,con);cov(172,-100,10,12,20,'#7f93a8');cov(222,-34,14,8,10,con);cov(238,-104,14,8,10,con);
+ /* 広場: 低い箱と、枯れた噴水 */
+ B2(220,16,68,26,6,26,'#8f8b88');B2(220,22,68,9,12,9,'#97918c');B2(190,16,40,16,9,5,con);B2(256,16,92,5,9,16,con);B2(262,16,44,12,20,12,'#7a9a6a');B2(184,16,100,14,9,5,con);
  /* 倒れたビル: 横倒しの胴を中から走り抜けられる */
- {const x=34,z=-169,w=84,d=24;B2(x,L1+31,z,w,3,d,'#97918c');for(const q of[-1,1])for(const a of[-34,-6,26])B2(x+a+(q>0?6:0),L1,z+q*(d/2-1),q>0?20:18,31,2,'#97918c');for(let i=0;i<9;i++)D2(4,5,.4,x-40+i*10,L1+18,z-d/2-.1,'#3a4046');B2(x-18,L1+34,z+4,14,8,8,'#857f7a');B2(x+26,L1+34,z-5,18,6,6,'#857f7a')}
- {const x=-212,z=20,w=22,d=64;B2(x,L1+31,z,w,3,d,'#8f8a90');for(const q of[-1,1])for(const a of[-24,0,24])B2(x+q*(w/2-1),L1,z+a+(q>0?5:-3),2,31,13,'#8f8a90');B2(x,L1+34,z+16,8,8,12,'#857f7a')}
- /* 屋上と高台の崩れた壁: 高台に居座ると視界が狭い */
- for(const [x,z,w,d,y] of[[240,96,40,30,58],[196,-112,24,24,52]])for(const [a,b,c,e] of[[-w/2+1.5,-d/5,3,d*.5],[w/2-1.5,d/5,3,d*.5],[w/5,-d/2+1.5,w*.5,3],[-w/5,d/2-1.5,w*.5,3]])B2(x+a,y,z+b,c,11,e,'#8f8a86');
- B2(-274,L3,-240,3,14,40,con);B2(-232,L3,-262,3,16,26,'#97918c');B2(-262,L3,-232,28,16,3,'#97918c');B2(-62,L2,-78,3,14,24,'#97918c');B2(-92,L2,-62,28,14,3,'#97918c');B2(-100,L2,-108,18,14,3,'#97918c');
- for(const a of[-120,-78,-20,18,62])B2(a,66,-203.5,22,9,2,'#8d8882');for(const a of[-140,-40,10,84])B2(a,66,-224.5,20,9,2,'#8d8882');B2(186,69,-206,3,10,30,'#8d8882');B2(232,69,-222,26,10,3,'#8d8882');B2(206,69,-184,30,10,3,'#8d8882');
- /* ---- 中央の廃ビル。1階は水路、2〜4階が床。吹き抜けと坂で上り下りできる ---- */
- const slab=(y,keep,c='#8f8b8a')=>{const n=14,q=(i)=>(i+.5-n/2)*5,u=new Uint8Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){if(u[j*n+i]||!keep(q(i),q(j)))continue;let w=1,d=1;while(i+w<n&&!u[j*n+i+w]&&keep(q(i+w),q(j)))w++;for(;j+d<n;d++){let ok=true;for(let e=0;e<w;e++)if(u[(j+d)*n+i+e]||!keep(q(i+e),q(j+d))){ok=false;break}if(!ok)break}for(let e=0;e<d;e++)u.fill(1,(j+e)*n+i,(j+e)*n+i+w);box((i+w/2-n/2)*5,y-3,(j+d/2-n/2)*5,w*5,3,d*5,c)}},
-  shaft=(x,z)=>Math.abs(x)<10&&Math.abs(z)<10,A=Math.abs,F2=64,F3=96,F4=128;
- slab(L1,(x,z)=>!shaft(x,z));
- slab(F2,(x,z)=>!shaft(x,z)&&!(z<-20&&z>-30&&x>-20&&x<25)&&!(z>20&&z<30&&x<20&&x>-25));
- slab(F3,(x,z)=>!shaft(x,z)&&!(x>20&&x<30&&z>-20&&z<25)&&!(x<-20&&x>-30&&z<20&&z>-25)&&!(x<-15&&z<-25)&&!(x>15&&z>25));
- slab(F4,(x,z)=>!shaft(x,z)&&!(x>0&&z<0)&&!(x<0&&z>0)&&!(x<-20&&z<-20)&&!(x>20&&z>20));
- for(const x of[-22,22])for(const z of[-22,22])box(x,0,z,5,29,5,'#7f7b7c');
- for(let k=0;k<16;k++){const t=-22+(k+.5)*47/16;for(const s of[-1,1]){const h=(k+1)*2;box(s*t,L1+Math.max(0,h-5),s*-24.5,47/16,Math.min(5,h),8,k%2?'#8a8686':'#94908f');box(s*24.5,F2+Math.max(0,h-5),s*(-14+(k+.5)*39/16),8,Math.min(5,h),39/16,k%2?'#8a8686':'#94908f')}}
- /* 外壁: 太い柱と壁の間に大きな開口。上の階ほど崩れている */
- const wl='#a09a96';for(const [y,sill] of[[L1,0],[F2,1],[F3,2]]){for(const s of[-1,1]){for(const [a,w] of[[-28,11],[0,12],[28,11]]){if(!(sill===2&&a===28))box(s*a,y,s*-31.5,w,29,3,wl);else box(s*a,y,s*-31.5,w,9,3,wl);if(!(sill===2&&a===0))box(s*-31.5,y,s*a,3,29,w,wl);else box(s*-31.5,y,s*a,3,12,w,wl)}if(sill)for(const a of[-14,14]){if(sill===2&&a===14)continue;box(s*a,y,s*-31.5,17,6,3,'#8c8784');box(s*-31.5,y,s*a,3,6,17,'#8c8784')}}}
- B2(-26,F4,14,3,16,18,wl);B2(-12,F4,24,16,11,3,wl);B2(-31.5,F4,20,3,24,8,wl);
- B2(14,L1,-8,10,8,4,'#7d6a55');B2(-15,F2,-4,4,9,12,'#6d7a70');B2(12,F3,-15,12,9,4,'#7d6a55');
- for(let i=0;i<26;i++){const a=rnd()*6.28,q=20+rnd()*13;deco(.25,7+rnd()*9,.25,Math.cos(a)*q,F4+4+rnd()*4,Math.sin(a)*q,'#7a4a35',1,(rnd()-.5)*.9,(rnd()-.5)*.9)}
- /* 工場: 高い屋根と点検通路。屋根の穴から出入りできる */
- for(const [x,z] of[[186,-256],[186,-186],[222,-256],[222,-186],[260,-256],[260,-186]])B2(x,L1,z,5,34,5,stl);B2(204,66,-221,42,3,76,'#8d5548');B2(248,66,-240,30,3,38,'#8d5548');B2(248,66,-196,30,3,26,'#b9785f');for(const z of[-256,-186])D2(80,2,2,223,64,z,stl);
- B2(210,L1,-232,22,12,14,'#3f7f8c');B2(246,L1,-206,12,20,12,'#7a9a6a');B2(204,L1,-198,14,9,10,'#e0a03c');B2(250,L1,-248,16,9,16,'#c4574a');B2(192,69,-236,10,9,14,dk);B2(214,69,-200,16,7,8,con);B2(258,69,-250,7,34,7,'#c4574a');D2(8,2,8,258,102,-250,con);
- /* 駅: 高架の線路と止まった電車 */
- B2(-30,63,-214,250,3,24,'#7d7889');for(const x of[-145,-100,-55,-10,35,80])for(const q of[-8,8])B2(x,L1,-214+q,5,31,4,'#8b8797');for(const q of[-1,1])D2(250,.5,1,-30,66.2,-214+q*4,'#d5d9df');
- for(const [x,c] of[[-96,'#3f7f8c'],[-58,'#3f7f8c'],[40,'#e0a03c']]){B2(x,66.6,-214,34,13,11,c);D2(31,4,11.3,x,74.5,-214,'#2f3b55');D2(34.4,1.4,11.4,x,69.6,-214,con)}
- B2(-20,66,-232,44,3,14,'#9a95a5');B2(-38,69,-237,8,8,3,con);B2(-6,69,-237,12,8,3,con);
- B2(-70,40,-240,18,12,12,'#c4574a');B2(20,40,-250,12,20,12,'#7f93a8');B2(108,L1,-172,5,24,24,'#7f93a8');B2(-160,L1,-60,5,9,18,con);B2(100,L1,-236,24,12,10,'#e0a03c');B2(140,L1,-196,8,20,8,dk);B2(-128,L1,-246,10,20,12,'#7a9a6a');
- /* 東西の街: 2層の駐車場と遮蔽物 */
- for(const x of[236,264])for(const z of[-10,30])B2(x,L2,z,5,x+z>255?18:11,5,'#8b8797');B2(252,L2,2,14,9,8,'#d9503f');B2(246,L2,24,16,9,3,con);B2(190,L1,-66,5,9,20,con);B2(214,L1,-46,20,9,5,con);B2(176,L1,-86,12,20,10,dk);B2(178,L1,50,14,9,5,con);B2(208,L1,62,10,12,24,'#3f7f8c');B2(172,L1,138,20,9,5,con);B2(232,L1,140,12,20,12,'#7f93a8');B2(262,L1,-50,8,9,16,con);
- /* 高台の遮蔽物 */
- B2(-255,L3,-255,20,9,5,con);B2(-240,L3,-240,5,9,14,con);B2(-222,L2,-228,5,9,14,con);B2(-196,L2,-228,8,9,8,'#7a9a6a');B2(-85,L2,-85,16,9,5,con);B2(-70,L2,-102,5,9,14,con);B2(-100,L2,-68,10,14,8,'#e0a03c');
- /* 台地の遮蔽物 */
- B2(-30,L1,-52,16,9,4,con);B2(52,L1,-44,4,9,14,con);B2(100,L1,-40,8,14,8,'#c4574a');B2(-96,L1,-34,8,14,8,'#3f7f8c');
- B2(-176,L1,-130,14,9,5,con);B2(-170,L1,-176,8,20,8,dk);B2(170,L1,-168,14,9,14,'#e0a03c');
+ {const x=34,z=-219,w=70,d=24;B2(x,L1+31,z,w,3,d,'#97918c');for(const q of[-1,1])for(const a of[-28,-4,22])B2(x+a+(q>0?6:0),L1,z+q*(d/2-1),q>0?16:14,31,2,'#97918c');for(let i=0;i<8;i++)D2(4,5,.4,x-32+i*9,L1+18,z-d/2-.1,'#3a4046')}
+ /* ---- 中央の塔。1階は大通りの真ん中、上は2階まで。下を4方向に通り抜けられる ---- */
+ {const A=Math.abs,F2=64,wl='#a09a96';for(const s of[-1,1]){box(s*22.5,L1-3,0,25,3,70,'#8f8b8a');box(0,L1-3,s*22.5,20,3,25,'#8f8b8a');
+   /* 2階は角を2つ落とした、見晴らし台。壁はほとんどない */box(s*22.5,F2-3,s*-10,25,3,30,'#8f8b8a');box(0,F2-3,s*22.5,20,3,25,'#8f8b8a');box(s*22.5,F2-3,s*30,25,3,10,'#8f8b8a');
+   for(const q of[-1,1])box(s*28,0,q*31,7,29,6,'#7f7b7c');box(s*31,L1,s*-31,8,29,8,wl);box(s*31,L1,s*31,8,29,8,wl);box(s*31.5,L1,0,3,9,16,wl);box(0,L1,s*31.5,16,9,3,wl);box(s*31.5,F2,s*-10,3,7,14,wl);
+   for(let k=0;k<16;k++){const h=(k+1)*2;box(s*(22-(k+.5)*40/16),L1+Math.max(0,h-5),s*15,40/16,Math.min(5,h),9,k%2?'#8a8686':'#94908f')}}}
+ for(let i=0;i<20;i++){const a=rnd()*6.28,q=22+rnd()*11;deco(.25,7+rnd()*9,.25,Math.cos(a)*q,68+rnd()*4,Math.sin(a)*q,'#7a4a35',1,(rnd()-.5)*.9,(rnd()-.5)*.9)}
+ /* 工場: 屋根の穴から出入りできる */
+ for(const [x,z] of[[186,-256],[186,-186],[222,-256],[222,-186],[260,-256],[260,-186]])B2(x,L1,z,5,34,5,stl);B2(204,66,-221,42,3,76,'#8d5548');B2(248,66,-240,30,3,38,'#8d5548');for(const z of[-256,-186])D2(80,2,2,223,64,z,stl);
+ B2(210,L1,-232,22,12,14,'#3f7f8c');B2(246,L1,-206,12,20,12,'#7a9a6a');B2(204,L1,-200,14,9,10,'#e0a03c');B2(250,L1,-248,16,9,16,'#c4574a');B2(230,L1,-140,14,9,5,con);B2(262,L1,-128,12,20,12,'#7f93a8');B2(186,L1,-122,16,9,5,con);
+ /* 街の遮蔽物 */
+ B2(-55,L1,-44,14,9,5,con);B2(-2,L1,-34,5,9,12,con);B2(-50,L1,-215,18,12,12,'#c4574a');B2(-45,L1,-172,12,9,5,con);B2(5,L1,-168,5,9,14,con);B2(-100,L1,-215,8,14,8,'#3f7f8c');B2(100,L1,-222,8,14,8,'#e0a03c');B2(0,L2,-258,16,9,5,con);B2(25,L2,-246,5,9,12,con);
+ B2(220,L1,212,20,9,5,con);B2(175,L1,214,8,20,8,dk);B2(258,L1,205,8,9,16,con);B2(190,L1,130,14,9,5,con);B2(222,L1,262,12,20,12,'#7f93a8');
  /* 端の柵 */
  for(let i=-19;i<=19;i++)for(const q of[-1,1]){const c=i%2?con:'#c4574a',z=q*275*K,ht=(a,b)=>{const u=Math.floor(clamp(a/CE+GN/2,0,GN-1)),v=Math.floor(clamp(b/CE+GN/2,0,GN-1));return HM[v*GN+u]||0};st.push([13.4*K,9,2.4,i*14*K,ht(i*14,q*270)+4.5,z,c],[2.4,9,13.4*K,z,ht(q*270,i*14)+4.5,i*14*K,c])}
  for(const q of[-1,1])solids.push({x0:-280*K,x1:280*K,z0:q*275*K-1.5,z1:q*275*K+1.5,h:41},{z0:-280*K,z1:280*K,x0:q*275*K-1.5,x1:q*275*K+1.5,h:41});
  /* 瓦礫、錆びた鉄筋、雑草、壁を伝う蔦 */
- {const hAt=(a,b)=>HM[Math.floor(b/K/CE+GN/2)*GN+Math.floor(a/K/CE+GN/2)];for(let n=0,k=0;n<2600&&k<210;n++){const x=(rnd()-.5)*740,z=(rnd()-.5)*740,y=hAt(x,z)||0;if(!(hAt(x+5,z)===y&&hAt(x-5,z)===y&&hAt(x,z+5)===y&&hAt(x,z-5)===y)||solids.some(b=>x>b.x0-3&&x<b.x1+3&&z>b.z0-3&&z<b.z1+3&&b.h>y+.5&&(b.y0||0)<y+3)||lifts.some(l=>Math.abs(x-l.x)<17&&Math.abs(z-l.z)<17))continue;k++;const t=k%3;for(let i=0;i<(t===1?7:5);i++){const a=rnd()*6.28,q=rnd()*7,s=.8+rnd()*2.6;if(t===1)st.push([.5+rnd(),1.2+rnd()*2.4,.5+rnd(),x+Math.cos(a)*q,y+.8,z+Math.sin(a)*q,['#5f6f42','#6d7a4a','#4f6040'][i%3],.15,(rnd()-.5)*.7,(rnd()-.5)*.7]);else st.push([s*1.5,s*.8,s*1.2,x+Math.cos(a)*q,y+s*.25,z+Math.sin(a)*q,['#8c8781','#77736e','#6a5f56'][i%3],.8,(rnd()-.5)*.8,(rnd()-.5)*.8])}if(t===2)st.push([.35,9,.35,x,y+2.5,z,'#7a4a35',1,rnd()-.5,1+rnd()*.4])}
+ {const hAt=(a,b)=>HM[Math.floor(b/K/CE+GN/2)*GN+Math.floor(a/K/CE+GN/2)];for(let n=0,k=0;n<2600&&k<210;n++){const x=(rnd()-.5)*740,z=(rnd()-.5)*740,y=hAt(x,z)||0;if(!(hAt(x+5,z)===y&&hAt(x-5,z)===y&&hAt(x,z+5)===y&&hAt(x,z-5)===y)||solids.some(b=>x>b.x0-3&&x<b.x1+3&&z>b.z0-3&&z<b.z1+3&&b.h>y+.5&&(b.y0||0)<y+3)||lifts.some(l=>Math.abs(x-l.x)<17&&Math.abs(z-l.z)<17)||[-8,0,8].some(a=>[-8,0,8].some(b=>UG[((z+b+400)/8|0)*100+((x+a+400)/8|0)]===2)))continue;k++;const t=k%3;for(let i=0;i<(t===1?7:5);i++){const a=rnd()*6.28,q=rnd()*7,s=.8+rnd()*2.6;if(t===1)st.push([.5+rnd(),1.2+rnd()*2.4,.5+rnd(),x+Math.cos(a)*q,y+.8,z+Math.sin(a)*q,['#5f6f42','#6d7a4a','#4f6040'][i%3],.15,(rnd()-.5)*.7,(rnd()-.5)*.7]);else st.push([s*1.5,s*.8,s*1.2,x+Math.cos(a)*q,y+s*.25,z+Math.sin(a)*q,['#8c8781','#77736e','#6a5f56'][i%3],.8,(rnd()-.5)*.8,(rnd()-.5)*.8])}if(t===2)st.push([.35,9,.35,x,y+2.5,z,'#7a4a35',1,rnd()-.5,1+rnd()*.4])}
   for(let n=0;n<230;n++){const q=rnd()<.5?-1:1,v=rnd()<.5,e=rnd()<.5?110:155,t=(rnd()-.5)*300,o=e===110?1:-1,a=v?q*(e-o*2):t,b=v?t:q*(e-o*2),a2=v?q*(e+o*2):t,b2=v?t:q*(e+o*2);if(!((hAt(a*K,b*K)||0)>=L1&&!hAt(a2*K,b2*K)))continue;const h=4+rnd()*13,w=1.5+rnd()*4,c=['#56683c','#64744a','#475a38'][n%3],p=q*e*K+q*o*.25;st.push(v?[.5,h,w,p,L1-h/2+.4,t*K,c]:[w,h,.5,t*K,L1-h/2+.4,p,c])}}
  {const g=boxes(st),P=g.attributes.position,N=g.attributes.normal,U=[];for(let i=0;i<P.count;i++){const x=Math.abs(N.getX(i)),y=Math.abs(N.getY(i)),z=Math.abs(N.getZ(i));if(y>x&&y>z)U.push(P.getX(i)/46,P.getZ(i)/46);else if(x>z)U.push(P.getZ(i)/46,P.getY(i)/46);else U.push(P.getX(i)/46,P.getY(i)/46)}g.setAttribute('uv',new T.Float32BufferAttribute(U,2));scene.add(mesh(g,new T.MeshLambertMaterial({vertexColors:true,map:DIRT})))}{const lm=new T.MeshBasicMaterial({color:'#59d8e6'}),lg=[];for(const [w,h,d,x,y,z] of lamp)lg.push([w,h,d,x,y,z,'#59d8e6']);scene.add(mesh(boxes(lg),lm,false))}
  /* 車と街灯。約2倍の大きさ */
@@ -569,7 +553,7 @@ function mkMoon(W,sol){
 
 /* 起伏は点対称。g は重力の倍率、nav は歩いて回る床の上限 */
 const MAPS={
- city:{name:'市街地',in:3.7,make:mkCity,g:1,cap:210,nav:70,start:[109,32,0],heals:[[0,0],[186,-186],[-186,186]],spots:[[-262,-225,262,225],[262,-10,-262,10],[-40,-250,40,250]],
+ city:{name:'市街地',in:3.7,make:mkCity,g:1,cap:210,nav:70,start:[186,0,300],heals:[[0,0],[126,-84,-46],[-126,84,-46]],spots:[[-186,-335,186,335],[-62,-300,62,300],[330,128,-330,-128]],
   sky:0,fog:['#aab2b4',190,1180],hemi:['#dbe6ee','#6f6a60',2],sun:['#fff0da',2.9],dir:[-.42,.72,.6],rail:p=>p.y<6},
  wild:{name:'荒野',in:3,make:mkWild,g:1,cap:210,nav:75,start:[-245,20,40],heals:[[0,0,-60],[208,-140,-60],[-208,140,-60]],spots:[[-275,-25,275,25],[225,-225,-225,225],[125,-300,-125,300]],
   sky:2,fog:['#d9bd94',260,1500],hemi:['#dfe6ea','#9a7650',1.75],sun:['#ffe6bc',3.1],dir:[-.5,.62,.6],rail:p=>Math.abs(Math.abs(p.x)-245)<27&&p.y<20.5&&p.y>15},
@@ -1703,33 +1687,42 @@ function step(dt){
  const spinning=!!me.ham&&me.ham.ph==='spin';me.lag-=dt;me.trig-=dt;
  const root0=me.chg>0,shift=!lk&&!root0&&!(MECHS[me.mech].guard&&btn.r)&&(key.ShiftLeft||key.ShiftRight);me.stun=Math.max(0,me.stun-dt);me.sw-=dt;me.thr-=dt;
  const gd=MECHS[me.mech].guard;me.guard=!!(gd&&btn.r&&!lk&&!me.mel&&shieldUp());
- me.ads=damp(me.ads,btn.r&&!gd&&!(me.disc&&me.slot<2)&&W0().type==='gun'&&!lk&&!me.rel&&me.sw<=0&&!(shift&&!me.over)?1:0,14,dt);const sk=spd()*(me.ground?1:MECHS[me.mech].air||1);let bx=mv?fx:0,bz=mv?fz:1;const dx=-sy*bz+cy*bx,dz=-cy*bz-sy*bx;
+ me.ads=damp(me.ads,btn.r&&!gd&&!(me.disc&&me.slot<2)&&W0().type==='gun'&&!lk&&!me.rel&&me.sw<=0&&!(shift&&!me.over&&me.ground)&&!me.fall&&!(me.tb>0)?1:0,14,dt);const sk=spd()*(me.ground?1:MECHS[me.mech].air||1);let bx=mv?fx:0,bz=mv?fz:1;const dx=-sy*bz+cy*bx,dz=-cy*bz-sy*bx;
 
  /* 連撃を食らっている途中なら、Shiftでブーストを使って抜け出せる */
  if(dashQ&&me.stun>0&&me.esc&&me.gauge>=TUNE.escCost&&!me.over&&!frozen()){me.stun=0;me.esc=false;me.gauge-=TUNE.escCost;const q=Math.hypot(fx,fz)>.1&&(key.KeyA||key.KeyD||key.KeyS||key.KeyW)?V(-sy*fz+cy*fx,0,-cy*fz-sy*fx):me.pos.clone().sub(ri.pos).setY(0).normalize();v.copy(q.multiplyScalar(TUNE.dash*1.15)).setY(14);dashQ=false;fovK=1.35;bump(.6);hiss('bandpass',400,2600,.35,.7);tone('square',500,1200,.15,.2)}
  let use=0;const Mair=.3;me.boost=false;me.jet=false;
  if(!me.mel){
   if(root0&&me.ground){v.x*=Math.exp(-12*dt);v.z*=Math.exp(-12*dt)}
-  const Mm=MECHS[me.mech],AF=true,lead=(fz>0||!mv)&&Math.abs(me.pitch)>(me.ground?.2:.1)&&!(me.ground&&me.pitch<0)&&AF,pu=lead?clamp(me.pitch,-1.25,1.1):0,vq=pu>0?(Mm.fly||.85):1;
-  me.adc=(me.adc||0)-dt;me.adt=(me.adt||0)-dt;
+  const Mm=MECHS[me.mech],air=!me.ground,lead=air&&(fz>0||!mv)&&Math.abs(me.pitch)>.1,pu=lead?clamp(me.pitch,-1.25,1.1):0,vq=pu>0?(Mm.fly||.85):1;
+  /* 空中のShift: 短い間だけ大きく加速するターボ。下を向いていれば急降下 */
+  me.tb=me.ground?0:Math.max(0,(me.tb||0)-dt);me.tc=(me.tc||0)-dt;if(me.ground||!shift||lk)me.fall=false;
+  if(dashQ&&air&&!lk&&!root0&&!spinning&&!me.over){dashQ=false;
+   if(me.pitch<-.6){me.fall=true;v.y=Math.min(v.y,-60);fovK=1.2;bump(.5);hiss('bandpass',2400,300,.45,.6);tone('sawtooth',300,70,.4,.2)}
+   else if(me.tc<=0&&me.gauge>TUNE.turboCost*.6){me.gauge=Math.max(1,me.gauge-TUNE.turboCost/tankOf());me.tb=TUNE.turboT;me.tc=TUNE.turboT+.25;fovK=1.32;bump(.6);hiss('bandpass',300,3000,.5,.8);tone('sine',140,45,.35,.5);const q=Math.max(Math.hypot(v.x,v.z),TUNE.boost*dspd()*1.5);v.x=dx*q;v.z=dz*q;if(v.y<0)v.y*=.2;
+    for(let i=0;i<22;i++)emit(puffs,tmp.set(p.x,p.y+9,p.z).add(rv(4)),V(-dx*80,2,-dz*80).add(rv(26)),.4+R()*.4,1.8+R(),1.4,'#ffd070','#8b867d',0,3)}
+   else tone('square',220,180,.08,.12)}
   if(dashQ&&!lk&&!root0&&!spinning&&!me.over&&me.gauge>TUNE.useDash&&!(me.hold>0)){me.gauge-=TUNE.useDash/tankOf();me.hold=.62;me.bt=0;me.crouch=Math.max(me.crouch,.5);tone('sawtooth',90,240,TUNE.wind+.05,.16);hiss('lowpass',300,900,TUNE.wind+.05,.3)}
-  me.hold-=dt;const go=(shift||me.hold>0)&&!lk&&!root0&&!spinning&&!me.over&&(AF||me.ground||lead);
-  if(go){const o=me.bt;me.boost=true;use+=TUNE.useBoost;me.bt+=dt;if(o<TUNE.wind&&me.bt>=TUNE.wind){fovK=1.15;bump(.45);hiss('bandpass',300,2200,.4,.65);tone('sine',120,50,.28,.45);for(let i=0;i<14;i++)emit(puffs,tmp.set(p.x,p.y+(me.ground?1:8),p.z).add(rv(3)),V(-dx*46,6,-dz*46).add(rv(18)),.5+R()*.4,1.5+R(),1.4,me.ground?'#c4baa8':'#ffd070','#8b867d',0,3)}}else{me.bt=0;me.hold=Math.min(me.hold,0)}const adN=me.adt>0;if(adN)me.boost=true;
+  me.hold-=dt;const go=(shift||me.hold>0)&&!lk&&!root0&&!spinning&&!me.over&&me.ground;
+  if(go){const o=me.bt;me.boost=true;use+=TUNE.useBoost;me.bt+=dt;if(o<TUNE.wind&&me.bt>=TUNE.wind){fovK=1.15;bump(.45);hiss('bandpass',300,2200,.4,.65);tone('sine',120,50,.28,.45);for(let i=0;i<14;i++)emit(puffs,tmp.set(p.x,p.y+(me.ground?1:8),p.z).add(rv(3)),V(-dx*46,6,-dz*46).add(rv(18)),.5+R()*.4,1.5+R(),1.4,me.ground?'#c4baa8':'#ffd070','#8b867d',0,3)}}else{me.bt=0;me.hold=Math.min(me.hold,0)}
   /* 溜めのあと、だんだん最高速に近づく */
   const ru=clamp((me.bt-TUNE.wind)/(Mm.accel||TUNE.accel),0,1),ramp=me.bt<TUNE.wind?0:lerp(.45,1,ru*(2-ru)),dsk=dspd();
-  me.dive=me.boost&&lead&&ramp>0;if(me.dive&&pu>0)me.ground=false;
-  const sp=me.boost&&ramp>0?TUNE.boost*dsk*ramp*(my.rig&&my.rig.run&&me.mech==='fast'?.9+.34*(my.rig.kk||0)**2:1):mv?TUNE.walk*sk*(me.guard?.6:me.wv>.28||spinning||me.lag>0?.5:(me.wep==='mini'&&me.spin>.08||me.s2&&me.s2.spin>.08)?.5:lerp(1,TUNE.adsWalk,me.ads)):0,k=adN?0:me.boost?6:me.ground?(mv?7:6):Math.hypot(v.x,v.z)>70?5:1.6;
-  if(me.dive){/* 見ている方向へ飛ぶ。上は控えめ、下は真下に近いほど速い */
-   const dn=clamp((-pu-.4)/.5,0,1),h=TUNE.boost*lerp(dsk,1,dn)*lerp(1,1.8,dn)*lerp(ramp,1,dn*.6),c=Math.cos(pu)*h,y=Math.sin(pu)*TUNE.boost*(pu>0?vq:lerp(1,1.8,dn))*lerp(ramp,1,dn*.6);v.x=damp(v.x,-sy*c,7,dt);v.z=damp(v.z,-cy*c,7,dt);v.y=damp(v.y,y,7,dt);if(pu>0)use+=TUNE.useJet*.5;if(dn&&R()<dt*50)emit(puffs,tmp.set(p.x,p.y+16,p.z).add(rv(6)),V(0,30,0),.35,.8,.6,'#fff6dc','#c9b8c0',0,1)}else{
-  v.x=damp(v.x,dx*sp,k,dt);v.z=damp(v.z,dz*sp,k,dt)}
-  const spN=!!key.Space&&!lk&&!root0;if(!spN)me.fl=false;else if(!me.ground&&!me.held)me.fl=true;if(me.ground||me.over)me.fl=false;
-  if(me.fl&&!me.dive&&!adN&&!(me.boost&&AF)){/* 上昇: 見ている向きに関係なく真上へ。WASDで横に動ける。離すと落ちる */
-   const F=Mm.fly||1,sF=TUNE.flyV*clamp(Mm.speed,.8,1.2)*lerp(1,.75,me.ads),c=1;me.jet=true;use+=TUNE.useJet;
-   v.x=damp(v.x,mv?dx*sF*c:0,3.2,dt);v.z=damp(v.z,mv?dz*sF*c:0,3.2,dt);v.y=damp(v.y,TUNE.rise*F,5,dt)}
-  else if(me.fl&&me.boost&&!me.dive){/* ダッシュしながらスペース: 曲がりながら高度を上げる */me.jet=true;use+=TUNE.useJet*.6;v.y=damp(v.y,TUNE.rise*(Mm.fly||1)*.8,5,dt)}
-  else if(spN){if(me.ground&&!me.held){v.y=TUNE.jump*MECHS[me.mech].jump;me.ground=false;me.held=true;hiss('lowpass',900,200,.3,.5)}}
-  /* 早く離すと低く、長押しで高く跳ぶ */if(!spN){if(me.held&&!me.ground&&me.air<.3&&v.y>12)v.y*=.5;me.held=false}
-  if(!me.dive&&!adN&&!(me.fl&&me.jet))v.y-=TUNE.gravity*dt*(me.boost&&!me.ground&&v.y<0?.25:1);
+  /* 空中でもう一度スペース: 見ている方向へ飛ぶ。何も押さなければ真上へ。離すと落ちる */
+  const spN=!!key.Space&&!lk&&!root0;if(!spN)me.fl=false;else if(air&&!me.held&&!me.over){if(!me.fl){me.ft=0;fovK=Math.max(fovK,1.1);bump(.3);hiss('bandpass',300,2000,.35,.5)}me.fl=true}if(me.ground||me.over||me.fall)me.fl=false;
+  const tb=me.tb>0&&!me.over&&!lk,T=tb?lerp(1.15,TUNE.turbo,Math.min(1,me.tb/(TUNE.turboT*.35))):1;me.dive=me.fall;
+  if(me.fall){/* 急降下: 向いている方へ少し流れながら、まっすぐ落ちる */
+   const c=clamp(1.35+me.pitch,.12,.75)*TUNE.fall*.75;me.boost=true;use+=TUNE.useBoost*.6;v.x=damp(v.x,-sy*c,6,dt);v.z=damp(v.z,-cy*c,6,dt);v.y=damp(v.y,-TUNE.fall,9,dt);
+   if(R()<dt*70)emit(puffs,tmp.set(p.x,p.y+16,p.z).add(rv(6)),V(0,30,0),.35,.8,.6,'#fff6dc','#c9b8c0',0,1)}
+  else if(me.fl||tb){me.ft=(me.ft||0)+dt;me.boost=true;const F=Mm.fly||1,sf=TUNE.boost*Math.min(dspd(),1.5)*T*(tb?1:lerp(.6,1,clamp(me.ft/((Mm.accel||TUNE.accel)*.7),0,1)))*(me.guard?.7:1)*lerp(1,.65,me.ads),kk=tb?10:6;
+   if(me.fl&&!mv&&!tb){me.jet=true;use+=TUNE.useJet;v.x=damp(v.x,0,3.2,dt);v.z=damp(v.z,0,3.2,dt);v.y=damp(v.y,TUNE.rise*F,5,dt)}
+   else{const pt=lead?clamp(me.pitch,-1.2,1.1):0,c=Math.cos(pt),u=Math.sin(pt)*sf*(pt>0?(Mm.fly||.85)*.85:1);if(me.fl)use+=TUNE.useBoost+(u>0?TUNE.useJet*.5*Math.min(1,u/40):0);else use+=.01;
+    v.x=damp(v.x,dx*sf*c,kk,dt);v.z=damp(v.z,dz*sf*c,kk,dt);v.y=me.fl||lead?damp(v.y,u,kk,dt):damp(v.y,0,3,dt)}
+   if(tb&&R()<dt*60)emit(puffs,tmp.set(p.x,p.y+9,p.z).add(rv(5)),V(-v.x*.3,0,-v.z*.3).add(rv(8)),.3,1.3,.8,'#ffd070','#c9b8c0',0,1)}
+  else{const V0=Math.hypot(v.x,v.z),sp=me.boost&&ramp>0?TUNE.boost*dsk*ramp*(my.rig&&my.rig.run&&me.mech==='fast'?.9+.34*(my.rig.kk||0)**2:1):mv?TUNE.walk*sk*(me.guard?.6:me.wv>.28||spinning||me.lag>0?.5:(me.wep==='mini'&&me.spin>.08||me.s2&&me.s2.spin>.08)?.5:lerp(1,TUNE.adsWalk,me.ads)):0,k=me.boost?6:me.ground?(mv?7:6):V0>120?2.6:mv&&V0>sp&&v.x*dx+v.z*dz>V0*.7?.45:1.2;/* 進む向きを保てば、跳んでも勢いは残る */
+   v.x=damp(v.x,dx*sp,k,dt);v.z=damp(v.z,dz*sp,k,dt);
+   if(spN&&me.ground&&!me.held){v.y=TUNE.jump*MECHS[me.mech].jump;me.ground=false;me.held=true;hiss('lowpass',900,200,.3,.5)}
+   v.y-=TUNE.gravity*dt}
+  /* 早く離すと低く、長押しで高く跳ぶ */if(!spN){if(me.held&&!me.ground&&me.air<.3&&v.y>12&&!tb)v.y*=.5;me.held=false}
   if(atkQ&&!lk&&(!me.guard||me.wep==='bash')&&W0().type==='melee'&&me.melCool<=0&&me.sw<=0){me.guard=false;melee()}
  }
  if(me.mel&&(atkQ||me.mel.k==='drill'&&btn.l))me.mel.next=true;dashQ=false;atkQ=false;me.melCool-=dt;
@@ -1936,7 +1929,7 @@ function camera(dt){
    2人のPCを直接つなぐ(WebRTC)。位置は各自が送り、耐久と点数は部屋主(host)だけが決める */
 const net={on:false,host:false,peer:null,conn:null,name:'相手',seq:0,last:0,tm:0},ME=()=>net.host?0:1;
 const freshRef=()=>({phase:'lobby',round:0,hp:[100,100],life:[0,0],alive:[false,false],score:[0,0],ready:[false,false],at:[[-165,0,165,0],[165,0,-165,PI]],ring:[55,0],win:-1,mech:['std','std'],max:[100,100],log:[{},{}],sh:[SHIELD,SHIELD],brk:[0,0],heal:[1,1,1],map:'',want:'city'});
-const VER=25,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
+const VER=26,frozen=()=>net.on&&!['fight','end'].includes(ref.phase);
 const shieldUp=()=>!me.tos&&(!net.on||ref.sh[ME()]>0&&!ref.brk[ME()]),theirs={mech:'std'};
 let ref=freshRef(),stunOk=[0,0],hitAt=[0,0],melOk=[0,0],clashT=0,healT=[0,0,0],phaseAt=0,timers=[];
 /* リング: 待ち時間のあと45秒で75まで、さらに30秒で0まで縮む */
@@ -2302,7 +2295,7 @@ $('gB').parentNode.querySelectorAll('path').forEach(p=>p.style.opacity=p.classLi
  {const q=wp.scope,k=q?clamp((me.ads-.45)/.4,0,1):0,o=$('scope');o.style.opacity=k;$('aim').style.opacity=1-k;if(q&&k>0){if(o.className!=='m-'+q)o.className='m-'+q;const w=o.children[q==='lens'?0:1];w.style.transform=`scale(${lerp(1.9,1,k*k*(3-2*k))}) translate(${me.recoil*(q==='lens'?0:.6)}vmin,${me.recoil*2.2}vmin)`;
   const c=cast(cam.position,camDir,900),f=castFoe(cam.position,camDir,c),m=Math.round(f.t)>=900?'---':Math.round(f.t)+'m';const am=me.rel?' 装填中':'  残'+me.mags[me.wep];if(q==='lens'){put('ld',m+am);$('ld').style.color=f.f?'#ff8a6a':''}else{const L=me.lockT>=1,g=me.lockF;put('bd',(g&&me.lockT>0?Math.round(g.pos.distanceTo(cam.position))+'m':m)+am);put('bs',L?'ロック完了':me.lockT>0?'捕捉中…':'相手を枠の中央へ');$('bp').style.width=me.lockT*100+'%';w.classList.toggle('on',L)}}}
  {const l=$('lock'),f=me.lockF;if(f&&me.lockT>0&&tmp.copy(f.pos).setY(f.pos.y+9).project(cam).z<1){const z=lerp(150,74,me.lockT);l.style.display='block';l.style.width=l.style.height=z+'px';l.style.transform=`translate(${(tmp.x*.5+.5)*innerWidth-z/2}px,${(.5-tmp.y*.5)*innerHeight-z/2}px) rotate(${(1-me.lockT)*90}deg)`;l.className=me.lockT>=1?'on':'';l.dataset.t=me.lockT>=1?me.wep==='swarm'&&me.lkS<9.8?'LOCK '+Math.ceil(me.lkS):'LOCK':''}else l.style.display='none'}
- let b=null,d=1e9;for(const f of foes)if(f.alive){const l=f.pos.distanceTo(me.pos);if(l<d){d=l;b=f}}const m=$('mark');if(b&&b.rival){/* 直接見えている時だけ名前を出す */const see=[3,10,16].some(h=>{const q=V(b.pos.x,b.pos.y+h,b.pos.z).sub(cam.position),l=q.length();return cast(cam.position,q.normalize(),l)>l-5});if(see&&!(ri.cloak>.35)&&!smoky(cam.position,b.pos))seeT=performance.now();if(performance.now()-seeT>250)b=null}
+ let b=null,d=1e9;for(const f of foes)if(f.alive){const l=f.pos.distanceTo(me.pos);if(l<d){d=l;b=f}}const m=$('mark');if(b&&b.rival)b=null;if(0){/* 名札は出さない */const see=[3,10,16].some(h=>{const q=V(b.pos.x,b.pos.y+h,b.pos.z).sub(cam.position),l=q.length();return cast(cam.position,q.normalize(),l)>l-5});if(see&&!(ri.cloak>.35)&&!smoky(cam.position,b.pos))seeT=performance.now();if(performance.now()-seeT>250)b=null}
  if(!b||wp.scope&&me.ads>.6||smoky(cam.position,b.pos)){m.style.display='none';return}
  tmp.copy(b.pos).setY(b.pos.y+20).applyMatrix4(cam.matrixWorldInverse);const behind=tmp.z>0;tmp.applyMatrix4(cam.projectionMatrix);let x=tmp.x,y=tmp.y;if(behind){x=x>0?-1:1;y=-.2}
  x=(clamp(x,-.9,.9)*.5+.5)*innerWidth;y=(.5-clamp(y,-.8,.8)*.5)*innerHeight;m.style.display='';m.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;$('mh').style.width=clamp(b.hp,0,100)+'%';$('md').textContent=(b.rival?net.name+' ':'')+Math.round(d/10)*10+'m';

@@ -1,0 +1,5312 @@
+/* ===== 新しい機体。板金の部品を骨ごとに振り分けて焼き込み、脚は地面を踏む計算で動かす ===== */
+const RIGX = {};
+const RIG = (() => {
+  const S2 = [-1, 1];
+  let sd = 7;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const tex = (f, w = 512, h = 512) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    f(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    t.wrapS = t.wrapT = T.RepeatWrapping;
+    t.anisotropy = 8;
+    return t;
+  };
+  /* パネルの継ぎ目、鋲、雨だれ、塗装の欠け */
+  const panel = tex(
+    (g, w, h) => {
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = rnd() < 0.5 ? 'rgba(40,40,46,.07)' : 'rgba(255,255,255,.5)';
+        g.fillRect(((rnd() * 8) | 0) * 128, ((rnd() * 8) | 0) * 128, 128 * (1 + ((rnd() * 2) | 0)), 128);
+      }
+      for (let i = 0; i < 150; i++) {
+        const x = rnd() * w,
+          y = rnd() * h,
+          l = 20 + rnd() * 150,
+          q = g.createLinearGradient(0, y, 0, y + l);
+        q.addColorStop(0, 'rgba(56,42,32,.34)');
+        q.addColorStop(1, 'rgba(56,42,32,0)');
+        g.fillStyle = q;
+        g.fillRect(x, y, 1 + rnd() * 4, l);
+      }
+      g.strokeStyle = 'rgba(18,20,26,.8)';
+      g.lineWidth = 2;
+      const L = (a, b, c, d) => {
+        g.beginPath();
+        g.moveTo(a, b);
+        g.lineTo(c, d);
+        g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.55)';
+        g.beginPath();
+        g.moveTo(a + 2, b + 2);
+        g.lineTo(c + 2, d + 2);
+        g.stroke();
+        g.strokeStyle = 'rgba(18,20,26,.8)';
+      };
+      for (const y of [230, 430, 620, 800]) L(0, y, w, y);
+      for (let k = 0; k < 5; k++) {
+        const y = [60, 230, 430, 620, 800][k],
+          e = [230, 430, 620, 800, 970][k];
+        for (let x = (k % 2) * 64; x < w; x += 128 + (((x / 128) | 0) % 3) * 64) L(x, y, x, e);
+      }
+      for (let i = 0; i < 22; i++) {
+        const x = rnd() * (w - 90),
+          y = 100 + rnd() * 800,
+          a = 22 + rnd() * 50,
+          b = 14 + rnd() * 34;
+        g.strokeRect(x, y, a, b);
+        if (i % 3 === 0) {
+          g.fillStyle = 'rgba(24,26,32,.75)';
+          for (let k = 0; k < 4; k++) g.fillRect(x + 4, y + 4 + (k * b) / 5, a - 8, 2);
+        }
+      }
+      g.fillStyle = 'rgba(20,22,28,.7)';
+      for (let i = 0; i < 64; i++)
+        for (const y of [238, 422, 612, 792]) {
+          g.beginPath();
+          g.arc(8 + i * 16, y, 1.5, 0, 7);
+          g.fill();
+        }
+      g.font = '700 13px sans-serif';
+      for (let i = 0; i < 12; i++) {
+        g.fillStyle = 'rgba(24,26,32,.75)';
+        g.fillText(['注意 高温', 'STEP 禁止', '整備口 A', '油圧 21MPa'][i % 4], rnd() * 900, 120 + rnd() * 780);
+      }
+      for (let i = 0; i < 260; i++) {
+        g.fillStyle = rnd() < 0.7 ? 'rgba(52,48,47,.65)' : 'rgba(255,255,255,.6)';
+        const x = rnd() * w,
+          y = rnd() * h,
+          q = 0.8 + rnd() ** 4 * 6;
+        g.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = k * 1.05,
+            t = q * (0.4 + rnd());
+          g.lineTo(x + Math.cos(a) * t * 1.7, y + Math.sin(a) * t);
+        }
+        g.fill();
+      }
+    },
+    1024,
+    1024
+  );
+  let EK = 1;
+  /* 材質は「種類と色」だけ持たせ、あとで1つにまとめる */
+  const M = (c, r = 0.5, m = 0.25, p = true) => ({ k: p ? 'paint' : 'mech', c }),
+    lit = c => ({ k: 'lit', c }),
+    dk = M('#2a2d35', 0, 0, false),
+    st = M('#8b9099', 0, 0, false),
+    ch = M('#d5d9df', 0, 0, false),
+    rb = M('#17181c', 0, 0, false),
+    gl = { k: 'glass', c: '#1d3440' };
+  const add = (p, g, m, pos = [0, 0, 0], rot = [0, 0, 0]) => {
+    const o = new T.Mesh(g, m);
+    o.position.set(...pos);
+    o.rotation.set(...rot);
+    o.castShadow = o.receiveShadow = true;
+    p.add(o);
+    return o;
+  };
+  /* 角の丸い塊(超楕円体)。e=角ばり(1で球、小さいほど箱) top/bot=上下のすぼみ sh=上を前後にずらす belly=腹のふくらみ */
+  function tri(rows, cap = true) {
+    const P = [],
+      q = (a, b, c) => P.push(...a, ...b, ...c),
+      n = rows[0].length;
+    for (let r = 0; r < rows.length - 1; r++)
+      for (let i = 0; i < n; i++) {
+        const k = (i + 1) % n,
+          a = rows[r][i],
+          b = rows[r][k],
+          c = rows[r + 1][k],
+          d = rows[r + 1][i];
+        q(a, d, c);
+        q(a, c, b);
+      }
+    if (cap)
+      for (const [w, f] of [
+        [rows[0], 1],
+        [rows[rows.length - 1], 0]
+      ])
+        for (let i = 1; i < n - 1; i++) f ? q(w[0], w[i], w[i + 1]) : q(w[0], w[i + 1], w[i]);
+    const o = [0, 0, 0];
+    rows.flat().forEach((q, _, A) => q.forEach((v, k) => (o[k] += v / A.length)));
+    for (let i = 0; i < P.length; i += 9) {
+      const A = V(...P.slice(i, i + 3)),
+        B = V(...P.slice(i + 3, i + 6)),
+        C = V(...P.slice(i + 6, i + 9)),
+        n = B.clone().sub(A).cross(C.clone().sub(A));
+      if (
+        n.dot(
+          A.clone()
+            .add(B)
+            .add(C)
+            .divideScalar(3)
+            .sub(V(...o))
+        ) < 0
+      )
+        P.splice(i + 3, 6, C.x, C.y, C.z, B.x, B.y, B.z);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    return skinG(g);
+  }
+  function skinG(g) {
+    if (g.index) g = g.toNonIndexed();
+    g.computeVertexNormals();
+    const p = g.attributes.position,
+      n = g.attributes.normal,
+      U = [],
+      C = [];
+    const ou = rnd(),
+      ov = rnd();
+    for (let i = 0; i < p.count; i += 3) {
+      const X = Math.abs(n.getX(i)),
+        Y = Math.abs(n.getY(i)),
+        Z = Math.abs(n.getZ(i)),
+        j = 0.93 + rnd() * 0.1;
+      for (let k = 0; k < 3; k++) {
+        const a = p.getX(i + k),
+          b = p.getY(i + k),
+          c = p.getZ(i + k);
+        C.push(j, j, j);
+        if (Y > X && Y > Z) U.push(a / 7 + ou, c / 7 + ov);
+        else if (X > Z) U.push(c / 7 + ou, b / 7 + ov);
+        else U.push(a / 7 + ou, b / 7 + ov);
+      }
+    }
+    g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+    g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+    return g;
+  }
+  function blob(w, h, d, { e = 0.45, top = 1, bot = 1, sh = 0, tz, bz, belly = 0, b } = {}) {
+    const B = b ?? Math.min(w, h, d) * Math.min(0.34, 0.1 + e * EK * 0.3),
+      R = [],
+      Y = belly ? [-1, -1 + (2 * B) / h, 0, 1 - (2 * B) / h, 1] : [-1, -1 + (2 * B) / h, 1 - (2 * B) / h, 1];
+    Y.forEach((y, i) => {
+      const t = y * 0.5 + 0.5,
+        m = belly && y === 0 ? belly : 0,
+        kx = bot + (top - bot) * t + m,
+        kz = (bz ?? bot) + ((tz ?? top) - (bz ?? bot)) * t + m,
+        edge = i === 0 || i === Y.length - 1 ? B * 0.8 : 0,
+        W = (w / 2) * kx - edge,
+        D = (d / 2) * kz - edge,
+        z = sh * (t - 0.5),
+        c = Math.min(B, W * 0.7, D * 0.7),
+        yy = (y * h) / 2;
+      R.push([
+        [W - c, yy, D + z],
+        [W, yy, D - c + z],
+        [W, yy, -D + c + z],
+        [W - c, yy, -D + z],
+        [-W + c, yy, -D + z],
+        [-W, yy, -D + c + z],
+        [-W, yy, D - c + z],
+        [-W + c, yy, D + z]
+      ]);
+    });
+    return tri(R);
+  }
+  /* 横から見た輪郭を左右に押し出した装甲。pts=[z,y]、tp=前後端での幅の比 */
+  function wedge(w, pts, c = 0.25, f = () => 1) {
+    const cx = pts.reduce((a, q) => a + q[0], 0) / pts.length,
+      cy = pts.reduce((a, q) => a + q[1], 0) / pts.length,
+      row = (x, k) => pts.map(([z, y]) => [x * f(z, y), cy + (y - cy) * k, cx + (z - cx) * k]);
+    const L = Math.max(...pts.map(q => Math.hypot(q[0] - cx, q[1] - cy))),
+      k = 1 - (c / L) * 1.2;
+    let R = [row(-w / 2, k), row(-w / 2 + c, 1), row(w / 2 - c, 1), row(w / 2, k)];
+    const g = tri(R),
+      p = g.attributes.position;
+    /* 向きを外側にそろえる */ const o = V(0, cy, cx);
+    for (let i = 0; i < p.count; i += 3) {
+      const a = V().fromBufferAttribute(p, i),
+        b2 = V().fromBufferAttribute(p, i + 1),
+        c2 = V().fromBufferAttribute(p, i + 2),
+        n = b2.clone().sub(a).cross(c2.clone().sub(a));
+      if (n.dot(a.clone().add(b2).add(c2).divideScalar(3).sub(o)) < 0) {
+        p.setXYZ(i + 1, c2.x, c2.y, c2.z);
+        p.setXYZ(i + 2, b2.x, b2.y, b2.z);
+      }
+    }
+    return skinG(g);
+  }
+  const cyl = (a, b, l, ax = 'y', n = 16) => {
+    const c = Math.min(0.09, l * 0.2),
+      g = new T.LatheGeometry(
+        [
+          [0, -l / 2],
+          [b - c, -l / 2],
+          [b, -l / 2 + c],
+          [a, l / 2 - c],
+          [a - c, l / 2],
+          [0, l / 2]
+        ].map(q => new T.Vector2(...q)),
+        n
+      );
+    if (ax === 'x') g.rotateZ(PI / 2);
+    if (ax === 'z') g.rotateX(PI / 2);
+    return skinG(g);
+  };
+  /* 2点を結ぶ部品。+y が p0 側、前は +z */
+  function seg(p, a, b, g, m, off = [0, 0, 0]) {
+    const A = V(...a),
+      B = V(...b),
+      o = new T.Group(),
+      y = A.clone().sub(B).normalize(),
+      x = V(0, 0, 1).cross(y).negate();
+    x.set(1, 0, 0).addScaledVector(y, -y.x).normalize();
+    const z = x.clone().cross(y);
+    o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
+    o.position.copy(A).add(B).multiplyScalar(0.5);
+    p.add(o);
+    if (g) add(o, g, m, off);
+    return o;
+  }
+  const len = (a, b) => V(...a).distanceTo(V(...b));
+  const piston = (p, a, b, r = 0.22) => {
+    const o = new T.Group();
+    o.userData.p = { a: V(...a), b: V(...b), r };
+    p.add(o);
+  };
+  const hose = (p, pts, r = 0.12, m = rb) =>
+    add(p, new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => V(...q))), 28, r, 8), m);
+  const label = (p, t, c, w, pos, rot = [0, 0, 0]) => {
+    add(p, new T.PlaneGeometry(w, w * 0.375), { k: 'txt', t, c }, pos, rot);
+  };
+  const joint = (p, pos, r, w, hub = '#e0a62e') => {
+    add(p, cyl(r, r, w, 'x'), st, pos);
+    add(p, cyl(r * 0.72, r * 0.72, w * 1.14, 'x'), dk, pos);
+    add(p, cyl(r * 0.34, r * 0.34, w * 1.24, 'x', 6), M(hub, 0.5, 0.3, false), pos);
+  };
+  const burn = M('#6a5148', 0.5, 0.7, false),
+    blu = M('#4a5572', 0.35, 0.8, false);
+  const nozzle = (p, pos, r, l, rot = [0, 0, 0], hot = '#ffb060') => {
+    const g = new T.Group();
+    g.position.set(...pos);
+    g.rotation.set(...rot);
+    g.userData.noz = { r, l };
+    p.add(g);
+    add(g, cyl(r * 0.95, r * 0.8, l * 0.7), dk, [0, l * 0.35, 0]);
+    add(g, cyl(r * 1.12, r * 1.12, l * 0.16), st, [0, l * 0.05, 0]);
+    add(g, cyl(r * 1.02, r * 1.02, l * 0.12), st, [0, l * 0.5, 0]);
+    const n = r > 0.7 ? 10 : 7;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * PI * 2,
+        o = new T.Group();
+      o.rotation.y = a;
+      g.add(o);
+      add(
+        o,
+        blob(r * 2 * Math.sin(PI / n) * 1.05, l * 0.95, r * 0.16, { b: 0.03, bot: 1.12 }),
+        i % 3 ? burn : blu,
+        [0, -l * 0.42, r * 1.02],
+        [-0.16, 0, 0]
+      );
+      if (i % 2 === 0) add(o, cyl(r * 0.07, r * 0.07, l * 0.8, 'y', 6), ch, [0, l * 0.05, r * 1.2], [-0.1, 0, 0]);
+    }
+    add(g, cyl(r * 0.45, r * 0.3, l * 0.5), rb, [0, -l * 0.1, 0]);
+    const o = add(g, new T.CircleGeometry(r * 0.86, 16), lit(hot), [0, -l * 0.12, 0], [PI / 2, 0, 0]);
+    o.castShadow = false;
+  };
+  const lens = (p, pos, r, c = '#7ff5ff', rot = [0, 0, 0]) => {
+    const g = new T.Group();
+    g.position.set(...pos);
+    g.rotation.set(...rot);
+    p.add(g);
+    add(g, cyl(r * 1.35, r * 1.35, r * 0.9, 'z'), dk);
+    add(g, cyl(r * 1.12, r * 1.12, r * 1.1, 'z'), st);
+    add(g, new T.SphereGeometry(r, 24, 14), gl, [0, 0, r * 0.12]);
+    const o = add(g, new T.CircleGeometry(r * 0.42, 20), lit(c), [0, 0, r * 1.13]);
+    return o;
+  };
+  const hand = (p, x, y, z, k = 1, m = dk) => {
+    const g = new T.Group();
+    g.position.set(x, y, z);
+    g.scale.setScalar(k);
+    p.add(g);
+    add(g, blob(1.25, 1.1, 1.1), m, [0, -0.2, 0]);
+    for (const q of [-0.42, 0, 0.42]) {
+      seg(g, [q, -0.6, 0.2], [q * 1.1, -1.35, 0.45], blob(0.34, 0.85, 0.38), m);
+      seg(g, [q * 1.1, -1.3, 0.45], [q * 1.1, -1.85, 0.15], blob(0.3, 0.66, 0.34), st);
+    }
+    const s = x > 0 ? -1 : 1;
+    seg(g, [s * 0.55, -0.3, 0.35], [s * 0.75, -1.1, 0.75], blob(0.34, 0.95, 0.36), m);
+  };
+  /* 握りこぶし。前腕の延長にまっすぐ付く。親指側が前(+z)、指は体の内側へ巻き込む */
+  const fist = (p, s, E, W2, k = 1, m = dk, m2 = st) => {
+    const A = V(...E),
+      B = V(...W2),
+      d = B.clone().sub(A).normalize(),
+      q = B.clone().addScaledVector(d, 1.5 * k),
+      g = seg(p, W2, [q.x, q.y, q.z]);
+    g.scale.setScalar(k);
+    add(g, cyl(0.5, 0.44, 0.4, 'y', 12), m2, [0, 0.72, 0]);
+    add(g, blob(0.62, 1.15, 1.3, { b: 0.16, top: 0.86 }), m, [s * 0.2, 0.05, 0]);
+    add(g, blob(0.55, 0.95, 1.15, { b: 0.14 }), m, [-s * 0.12, 0.08, -0.02]);
+    for (let i = 0; i < 4; i++) {
+      const z = 0.47 - i * 0.315,
+        l = i === 3 ? 0.88 : 1;
+      add(g, blob(0.86, 0.42 * l, 0.28, { b: 0.09 }), m2, [-s * 0.02, -0.62 * l, z]);
+      add(g, blob(0.3, 0.62 * l, 0.27, { b: 0.08 }), m, [-s * 0.47, -0.4, z]);
+      add(g, blob(0.34, 0.26, 0.26, { b: 0.07 }), m2, [-s * 0.4, -0.02, z]);
+    }
+    add(g, blob(0.34, 0.62, 0.34, { b: 0.1 }), m, [s * 0.02, 0.12, 0.72], [0.2, 0, 0]);
+    add(g, blob(0.5, 0.32, 0.3, { b: 0.09 }), m2, [-s * 0.22, -0.3, 0.72], [0, 0, s * 0.35]);
+    add(g, blob(0.12, 0.7, 0.9, { b: 0.04 }), m2, [s * 0.53, 0.05, 0]);
+  };
+  let EYEO,
+    TG = [];
+  const tag = n => TG.push([CUR.children.length, n]),
+    tagAll = r =>
+      r.children.forEach((o, i) => {
+        for (const [a, n] of TG) if (i >= a) o.userData.tag = n;
+      });
+  let CUR;
+  const B = {};
+  /* ===== 標準 ===== */
+  B.fast = P => {
+    EK = 0.6;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), M(P[0])),
+      K = M(P[1]),
+      O = M(P[2], 0, 0, false);
+    tag('leg');
+    for (const s of S2) {
+      const H = [s * 1.75, 9.6, -0.9],
+        N = [s * 2.35, 7.7, 1.9],
+        C = [s * 2.65, 3.5, -2.1],
+        F = [s * 2.7, 0.95, 0.2];
+      add(r, cyl(1.15, 1.15, 1.6, 'x'), dk, H);
+      let o = seg(r, H, N, blob(1.6, 3.8, 1.7), dk);
+      add(o, blob(2.5, 4.6, 3.3, { e: 0.7, e2: 0.6, top: 1.0, bot: 0.72 }), W, [s * 0.3, 0.25, 0.1]);
+      add(o, blob(0.5, 2.6, 1.9, { e: 0.6 }), K, [s * 1.5, 0.3, 0]);
+      label(o, '13', '#e9eef4', 1.6, [s * 1.78, 0.4, 0], [0, (s * PI) / 2, 0]);
+      joint(r, N, 0.85, 1.9, '#e4642c');
+      add(
+        r,
+        wedge(
+          1.35,
+          [
+            [0.7, -1.0],
+            [1.15, -0.2],
+            [1.0, 0.9],
+            [0.4, 1.2],
+            [0.2, -0.6]
+          ],
+          0.14
+        ),
+        W,
+        [N[0], N[1], N[2] + 0.25]
+      );
+      o = seg(r, N, C, blob(1.25, 5.6, 1.4), dk);
+      add(o, blob(2.0, 5.2, 2.3, { e: 0.7, e2: 0.6, top: 1.05, bot: 0.6 }), W, [0, 0.15, 0.25]);
+      add(o, blob(1.2, 3.3, 0.6, { e: 0.6, bot: 0.6 }), K, [0, 0.5, 1.25]);
+      nozzle(r, [s * 2.6, 5.5, -1.95], 0.66, 1.4, [0.85, 0, 0]);
+      nozzle(r, [s * 3.35, 9.3, -1.9], 0.5, 1.2, [0.9, 0, s * 0.25]);
+      piston(r, [s * 2.2, 7.2, -0.6], [s * 2.55, 4.0, -2.6], 0.2);
+      joint(r, C, 0.72, 1.6, '#e4642c');
+      o = seg(r, C, F, blob(1.15, 3.4, 1.25), dk);
+      add(o, blob(1.6, 2.7, 1.5, { top: 1.0, bot: 0.8 }), W, [0, 0.1, -0.3]);
+      piston(r, [s * 2.7, 3.3, -1.1], [s * 2.7, 1.4, 0.7], 0.17);
+      nozzle(r, [s * 2.65, 3.2, -3.15], 0.46, 1.0, [1.1, 0, 0]);
+      add(r, cyl(0.62, 0.62, 1.6, 'x'), st, F);
+      for (const q of [-1, 0, 1])
+        add(
+          r,
+          blob(0.85, 0.75, 2.7, { top: 0.6, sh: -0.3 }),
+          q ? W : K,
+          [F[0] + q * 0.72, 0.42, 1.75 - Math.abs(q) * 0.25],
+          [0, q * 0.26, 0]
+        );
+      for (const q of [-1, 0, 1]) add(r, blob(0.55, 0.42, 0.6), rb, [F[0] + q * 1.02, 0.24, 3.0 - Math.abs(q) * 0.3]);
+      add(r, blob(0.95, 0.75, 1.9, { top: 0.7 }), K, [F[0], 0.42, -0.95]);
+    }
+    tag('hips');
+    add(r, blob(3.0, 1.9, 2.6), dk, [0, 9.7, -0.8]);
+    add(r, blob(1.5, 2.0, 1.0, { bot: 0.6 }), K, [0, 9.3, 0.5], [0.2, 0, 0]);
+    tag('torso');
+    add(r, cyl(1.15, 1.25, 1.5), rb, [0, 11.0, -0.5], [0.15, 0, 0]);
+    const t = new T.Group();
+    t.position.set(0, 13.1, 0.1);
+    t.rotation.x = 0.13;
+    r.add(t);
+    tag('arm');
+    add(t, blob(3.9, 3.7, 8.0, { e: 0.55, e2: 0.5, top: 0.9, bot: 0.78 }), W);
+    add(t, blob(4.05, 1.2, 5.2, { e: 0.6 }), K, [0, -0.7, -0.6]);
+    add(t, blob(3.0, 2.5, 0.7, { e: 0.6, e2: 0.6 }), rb, [0, 0.15, 3.85]);
+    add(t, blob(2.4, 1.0, 0.4, { e: 0.7, e2: 0.7 }), gl, [0, 0.35, 4.2]);
+    const v = (EYEO = add(t, blob(2.0, 0.2, 0.12), lit('#8ff6ff'), [0, 0.35, 4.41]));
+    v.castShadow = false;
+    lens(t, [0.75, -0.6, 4.15], 0.27, '#ff9a4a');
+    label(t, '13', '#eef2f7', 1.9, [1.99, 0.45, 1.0], [0, PI / 2, 0]);
+    label(t, '13', '#eef2f7', 1.9, [-1.99, 0.45, 1.0], [0, -PI / 2, 0]);
+    for (const s of S2) {
+      const f = new T.Group();
+      f.position.set(s * 1.0, 1.7, -1.5);
+      f.rotation.set(-0.32, 0, s * -0.1);
+      t.add(f);
+      add(
+        f,
+        wedge(
+          0.5,
+          [
+            [0.6, 0],
+            [0.42, 3.3],
+            [0.05, 3.9],
+            [-0.5, 3.6],
+            [-0.75, 0]
+          ],
+          0.12
+        ),
+        W
+      );
+      add(
+        f,
+        wedge(
+          0.56,
+          [
+            [0.45, 2.3],
+            [0.38, 3.0],
+            [-0.52, 3.0],
+            [-0.6, 2.3]
+          ],
+          0.05
+        ),
+        O
+      );
+      add(f, cyl(0.17, 0.17, 0.6, 'x', 10), dk, [0, 3.35, -0.05]);
+      add(f, blob(0.85, 0.5, 1.5), dk, [0, 0.05, 0]);
+    }
+    for (const s of S2) {
+      nozzle(t, [s * 1.15, 0.35, -4.9], 1.12, 2.3, [PI / 2 + 0.1, 0, s * -0.05]);
+      nozzle(t, [s * 2.25, -1.0, -3.0], 0.62, 1.6, [PI / 2, 0, s * 0.22]);
+      nozzle(t, [s * 0.55, -1.35, -4.0], 0.48, 1.3, [PI / 2 - 0.15, 0, 0]);
+      hose(
+        t,
+        [
+          [s * 1.9, 1.6, 0.6],
+          [s * 2.35, 1.8, -1.4],
+          [s * 1.7, 1.3, -3.6]
+        ],
+        0.17,
+        burn
+      );
+      hose(
+        t,
+        [
+          [s * 1.6, 1.8, 0.2],
+          [s * 1.9, 2.2, -1.6],
+          [s * 1.1, 1.5, -3.8]
+        ],
+        0.13,
+        st
+      );
+      for (let i = 0; i < 3; i++)
+        add(
+          t,
+          cyl(0.24, 0.2, 1.1, 'y', 8),
+          i % 2 ? burn : dk,
+          [s * (1.35 - i * 0.02), 2.1, -0.4 - i * 0.75],
+          [-0.75, 0, s * -0.25]
+        );
+      add(t, blob(0.7, 1.3, 2.4), dk, [s * 2.0, 0.5, -1.9]);
+      const Sh = [s * 2.55, 13.3, 0.9],
+        E = [s * 3.35, 10.4, 0.1],
+        W2 = [s * 3.3, 7.9, 1.9];
+      add(r, cyl(0.8, 0.8, 1.5, 'x'), dk, [s * 2.2, 13.3, 0.9]);
+      add(
+        r,
+        wedge(
+          1.7,
+          [
+            [1.0, -1.9],
+            [1.7, -1.2],
+            [1.5, 0.6],
+            [0.6, 1.7],
+            [-1.0, 1.8],
+            [-1.5, 0.9],
+            [-1.3, -1.0]
+          ],
+          0.24
+        ),
+        W,
+        [s * 3.0, 13.6, 0.8],
+        [0, 0, s * -0.08]
+      );
+      add(r, blob(1.15, 0.36, 0.3, { b: 0.07 }), rb, [s * 3.0, 12.95, 2.42]);
+      for (const q of S2) add(r, new T.CircleGeometry(0.13, 10), lit('#ffb46a'), [s * 3.0 + q * 0.34, 12.95, 2.59]);
+      add(r, blob(1.1, 0.1, 1.5, { b: 0.03 }), O, [s * 2.95, 15.36, 0.6], [0, 0, s * -0.08]);
+      nozzle(r, [s * 3.2, 13.75, -1.05], 0.6, 1.2, [PI / 2 - 0.1, 0, 0]);
+      nozzle(r, [s * 3.55, 12.75, -0.9], 0.34, 0.9, [PI / 2 - 0.35, 0, 0]);
+      let o = seg(r, Sh, E, blob(0.95, 3.2, 1.05), dk);
+      add(o, blob(1.2, 1.7, 1.4, { e: 0.6 }), W, [s * 0.1, -0.5, 0]);
+      joint(r, E, 0.6, 1.3, '#e4642c');
+      o = seg(r, E, W2, blob(1.0, 3.2, 1.1), dk);
+      add(o, blob(1.55, 3.0, 1.8, { e: 0.65, top: 1.05, bot: 0.75 }), W, [0, 0, 0]);
+      fist(r, s, E, W2, 0.85);
+    }
+    tagAll(r);
+    return {
+      r,
+      H: [1.75, 9.6, -0.9],
+      N: [2.35, 7.7, 1.9],
+      C: [2.65, 3.5, -2.1],
+      A: [2.7, 0.95, 0.2],
+      W: 10.5,
+      K: 15,
+      Sh: [2.55, 13.3, 0.9],
+      E: [3.35, 10.4, 0.1],
+      w: [3.3, 7.9, 1.9]
+    };
+  };
+  /* ===== 重装 ===== */
+  /* ===== 重装 改: 細い腰に、前へせり出した大きな胴。縦長の肩と長い腕、板状の脚 ===== */
+  B.heavy = P => {
+    EK = 0.3;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), M(P[0])),
+      K = M(P[1]),
+      Ti = M('#c9c4b4'),
+      Y = M('#e0a62e', 0, 0, false),
+      slot = (p, x, y, z, n, w = 0.9, rx = 0, ry = 0) => {
+        for (let i = 0; i < n; i++) add(p, blob(w, 0.13, 0.12, { b: 0.03 }), rb, [x, y - i * 0.3, z], [rx, ry, 0]);
+      },
+      bolt = (p, x, y, z, ax = 'z', q = 0.13) => add(p, cyl(q, q, 0.14, ax, 8), st, [x, y, z]);
+    tag('leg');
+    for (const s of S2) {
+      const H = [s * 2.6, 8.5, -0.1],
+        N = [s * 3.45, 5.1, 1.2],
+        A = [s * 3.95, 1.85, -0.6];
+      add(r, cyl(1.5, 1.5, 2.4, 'x', 18), dk, [s * 2.4, 8.5, -0.1]);
+      let o = seg(r, H, N, blob(2.1, 3.4, 2.3), dk);
+      add(
+        o,
+        wedge(
+          2.9,
+          [
+            [2.0, 1.9],
+            [2.45, 1.1],
+            [2.3, -1.2],
+            [1.4, -1.8],
+            [-1.3, -1.5],
+            [-1.9, -0.3],
+            [-1.75, 1.6],
+            [-0.6, 2.2]
+          ],
+          0.3
+        ),
+        W,
+        [s * 0.5, 0.1, 0.1]
+      );
+      add(
+        o,
+        wedge(
+          0.35,
+          [
+            [1.6, 1.1],
+            [1.75, -0.7],
+            [0.8, -1.2],
+            [-1.0, -0.9],
+            [-1.3, 0.9],
+            [0, 1.5]
+          ],
+          0.12
+        ),
+        K,
+        [s * 2.05, 0.1, 0.15]
+      );
+      add(o, cyl(0.8, 0.8, 0.6, 'x', 14), dk, [s * 2.15, -0.8, -0.4]);
+      add(o, cyl(0.46, 0.46, 0.74, 'x', 6), Y, [s * 2.2, -0.8, -0.4]);
+      slot(o, s * 0.5, 1.15, 2.52, 3, 1.4, -0.05);
+      bolt(o, s * 1.5, -0.75, 2.45, 'z', 0.17);
+      bolt(o, -s * 0.45, -0.75, 2.45, 'z', 0.17);
+      piston(r, [s * 1.8, 7.9, 1.7], [s * 2.6, 5.4, 2.4], 0.3);
+      piston(r, [s * 2.7, 7.6, -1.8], [s * 3.5, 4.2, -1.2], 0.36);
+      joint(r, N, 1.25, 3.2);
+      add(
+        r,
+        wedge(
+          2.5,
+          [
+            [0.9, -1.0],
+            [1.65, -0.3],
+            [1.6, 0.9],
+            [0.8, 1.4],
+            [0.2, 0.9],
+            [0.2, -0.8]
+          ],
+          0.2
+        ),
+        K,
+        [N[0], N[1] + 0.1, N[2] + 0.45]
+      );
+      /* すね: 下へ行くほど広がる、重りのような形 */
+      o = seg(r, N, A, blob(1.9, 3.2, 2.0), dk);
+      add(
+        o,
+        wedge(
+          3.7,
+          [
+            [1.6, 1.35],
+            [2.0, 0.2],
+            [2.5, -1.5],
+            [2.2, -2.1],
+            [-1.9, -2.1],
+            [-2.3, -1.4],
+            [-1.9, 0.4],
+            [-1.5, 1.3]
+          ],
+          0.34,
+          (z, y) => (y > 0.8 ? 0.72 : y > -0.5 ? 0.86 : 1)
+        ),
+        W,
+        [0, 0, 0.1]
+      );
+      add(o, blob(0.3, 2.0, 2.2, { top: 0.7 }), K, [s * 1.75, -0.55, 0.1]);
+      label(o, '22', '#2b2a26', 1.9, [s * 1.93, -0.35, 0.1], [0, (s * PI) / 2, 0]);
+      slot(o, 0, 0.45, 2.05, 4, 1.7, 0.2);
+      for (const q of S2) add(o, cyl(0.36, 0.36, 2.2), st, [q * 0.85, -0.1, -2.1], [-0.12, 0, 0]);
+      add(o, blob(3.1, 0.4, 0.3), K, [0, -1.55, 2.58]);
+      /* 足: 幅広の2本爪とかかと */
+      add(r, cyl(1.0, 1.0, 2.6, 'x'), st, A);
+      add(r, blob(2.8, 1.3, 2.8, { top: 0.75 }), dk, [A[0], 1.0, 0.1]);
+      for (const q of S2) {
+        add(
+          r,
+          wedge(
+            1.8,
+            [
+              [-0.4, 0.05],
+              [-0.4, 1.6],
+              [1.0, 1.65],
+              [3.0, 0.75],
+              [3.3, 0.05]
+            ],
+            0.2
+          ),
+          W,
+          [A[0] + q * 1.08, 0.03, 0.7],
+          [0, q * 0.1, 0]
+        );
+        add(r, blob(1.35, 0.45, 0.9, { b: 0.08 }), rb, [A[0] + q * 1.38, 0.25, 3.75], [0, q * 0.1, 0]);
+        add(r, blob(1.2, 0.12, 0.9, { b: 0.03 }), K, [A[0] + q * 1.15, 1.55, 1.7], [0.35, q * 0.1, 0]);
+      }
+      add(
+        r,
+        wedge(
+          2.4,
+          [
+            [0.2, 0.05],
+            [0.2, 1.5],
+            [-1.0, 1.35],
+            [-2.2, 0.6],
+            [-2.4, 0.05]
+          ],
+          0.2
+        ),
+        K,
+        [A[0], 0.03, -0.8]
+      );
+      piston(r, [A[0], 3.7, -2.1], [A[0], 1.2, -2.2], 0.24);
+    }
+    /* 腰: 細くまとめて、前に垂れ板 */
+    tag('hips');
+    add(r, blob(4.0, 1.9, 2.9, { bot: 0.8 }), dk, [0, 8.6, -0.1]);
+    add(
+      r,
+      wedge(
+        2.5,
+        [
+          [1.4, 1.1],
+          [1.95, 0.4],
+          [1.4, -2.0],
+          [0.8, -2.2],
+          [0.6, 1.0]
+        ],
+        0.22,
+        (z, y) => (y < -1 ? 0.66 : 1)
+      ),
+      W,
+      [0, 8.7, 0.05]
+    );
+    add(r, blob(1.0, 0.8, 0.24), K, [0, 8.5, 1.98], [-0.2, 0, 0]);
+    add(
+      r,
+      wedge(
+        2.3,
+        [
+          [-1.2, 1.0],
+          [-1.9, 0.3],
+          [-1.5, -1.5],
+          [-0.9, -1.5]
+        ],
+        0.18
+      ),
+      K,
+      [0, 8.7, -0.1]
+    );
+    for (const s of S2)
+      add(
+        r,
+        wedge(
+          1.3,
+          [
+            [1.4, 0.9],
+            [1.7, 0.1],
+            [1.2, -0.9],
+            [-1.2, -0.9],
+            [-1.6, 0.1],
+            [-1.2, 0.9]
+          ],
+          0.18
+        ),
+        K,
+        [s * 2.0, 9.6, 0],
+        [0, 0, s * -0.3]
+      );
+    add(r, cyl(2.1, 2.3, 0.5, 'y', 18), st, [0, 9.75, 0]);
+    tag('torso');
+    for (let i = 0; i < 3; i++) add(r, cyl(1.75, 1.75, 0.32, 'y', 16), i % 2 ? st : rb, [0, 10.15 + i * 0.34, 0]);
+    for (const s of S2)
+      hose(
+        r,
+        [
+          [s * 1.6, 9.9, -1.1],
+          [s * 2.2, 10.6, -1.4],
+          [s * 1.7, 11.6, -1.4]
+        ],
+        0.2
+      );
+    const t = new T.Group();
+    t.position.set(0, 13.0, 0.2);
+    t.rotation.x = 0.06;
+    t.scale.set(0.92, 0.8, 0.88);
+    r.add(t);
+    /* 胴: 角を落とした卵形。下へすぼむ */
+    const wd = (z, y) => (y < -2.4 ? 0.78 : y < -1.2 ? 0.96 : y > 2.6 ? 0.58 : y > 1.8 ? 0.86 : 1);
+    add(
+      t,
+      wedge(
+        5.8,
+        [
+          [1.5, -2.9],
+          [3.0, -1.6],
+          [3.5, 0.3],
+          [2.8, 2.2],
+          [1.2, 3.3],
+          [-1.2, 3.4],
+          [-2.6, 2.3],
+          [-2.9, -0.4],
+          [-2.0, -2.3],
+          [-0.6, -2.9]
+        ],
+        0.8,
+        wd
+      ),
+      W
+    );
+    add(
+      t,
+      wedge(
+        4.3,
+        [
+          [1.65, -3.05],
+          [3.2, -1.75],
+          [3.0, -0.75],
+          [1.0, -1.6]
+        ],
+        0.25,
+        (z, y) => (y < -2.4 ? 0.55 : 0.9)
+      ),
+      K
+    );
+    /* 正面の装甲ハッチ: 覗き穴と単眼 */
+    add(
+      t,
+      wedge(
+        3.3,
+        [
+          [3.35, -0.75],
+          [3.85, 0.35],
+          [3.15, 2.3],
+          [2.0, 3.25],
+          [1.7, 2.9],
+          [2.6, -0.5]
+        ],
+        0.3,
+        (z, y) => (y > 2.8 ? 0.62 : y < -0.5 ? 0.72 : 1)
+      ),
+      W
+    );
+    for (const q of S2) {
+      add(
+        t,
+        wedge(
+          0.42,
+          [
+            [3.2, -0.9],
+            [3.75, 0.3],
+            [3.0, 2.4],
+            [1.6, 3.45],
+            [1.3, 3.1],
+            [2.5, -0.6]
+          ],
+          0.1
+        ),
+        dk,
+        [q * 1.95, 0, -0.1],
+        [0, 0, q * 0.05]
+      );
+      for (const [x, y, z] of [
+        [0.45, 1.75, 3.42],
+        [1.0, 1.55, 3.5]
+      ])
+        add(t, cyl(0.13, 0.13, 0.2, 'z', 10), rb, [q * x, y, z], [-0.35, 0, 0]);
+    }
+    add(t, blob(2.5, 0.62, 0.5, { b: 0.1 }), rb, [0, 0.42, 3.68], [0.05, 0, 0]);
+    EYEO = lens(t, [-0.45, 0.42, 3.78], 0.34, '#7ff5ff');
+    add(t, cyl(0.17, 0.17, 0.3, 'z', 10), dk, [0.5, 0.42, 3.95]);
+    label(t, '22', '#2b2a26', 1.3, [0.0, 2.55, 2.98], [-0.72, 0, 0]);
+    slot(t, 0, -1.15, 3.28, 3, 1.5, 0.35);
+    for (const s of S2) {
+      add(t, cyl(0.42, 0.42, 0.6, 'z', 14), dk, [s * 2.2, -1.0, 2.85], [0, s * 0.2, 0]);
+      add(t, new T.CircleGeometry(0.31, 16), lit('#fff0c8'), [s * 2.27, -1.0, 3.18], [0, s * 0.2, 0]);
+      hose(
+        t,
+        [
+          [s * 1.2, -2.3, 2.2],
+          [s * 2.4, -1.9, 2.5],
+          [s * 2.9, -0.6, 1.7]
+        ],
+        0.13,
+        st
+      );
+      slot(t, s * 2.95, 0.6, 0.2, 4, 1.3, 0, (s * PI) / 2);
+    }
+    /* 頭頂のハッチと手すり */
+    add(t, cyl(1.15, 1.3, 0.45, 'y', 12), K, [0, 3.5, -0.3]);
+    add(t, cyl(0.7, 0.7, 0.25, 'y', 6), st, [0, 3.8, -0.3]);
+    hose(
+      t,
+      [
+        [-0.9, 3.3, 1.0],
+        [-0.9, 4.0, 0.9],
+        [0.9, 4.0, 0.9],
+        [0.9, 3.3, 1.0]
+      ],
+      0.09,
+      Y
+    );
+    /* 背中: 弾倉のドラムと排気 */
+    add(t, blob(3.8, 4.2, 1.6), dk, [0, 0.1, -3.1]);
+    add(t, cyl(1.15, 1.15, 5.0, 'x', 20), K, [0, 2.75, -3.0]);
+    for (const q of [-2.2, -0.8, 0.8, 2.2]) add(t, cyl(1.25, 1.25, 0.26, 'x', 20), st, [q, 2.75, -3.0]);
+    for (const s of S2) {
+      add(t, cyl(0.72, 0.72, 0.35, 'x', 6), Y, [s * 2.55, 2.75, -3.0]);
+      nozzle(t, [s * 1.1, -1.9, -3.5], 0.85, 1.5, [0.45, 0, 0]);
+      nozzle(t, [s * 1.25, 0.6, -3.9], 0.55, 1.1, [1.0, 0, 0]);
+    }
+    for (const s of S2) {
+      const tl = [0, 0, s * 0.07];
+      /* 縦長の六角の肩。上に背の高い排気板 */
+      const h = new T.Group();
+      h.position.set(s * 4.6, 13.6, 0);
+      h.rotation.set(...tl);
+      h.scale.set(0.86, 0.72, 0.86);
+      r.add(h);
+      add(
+        h,
+        wedge(
+          2.5,
+          [
+            [1.5, -2.3],
+            [2.0, -1.2],
+            [1.9, 1.3],
+            [1.0, 2.3],
+            [-1.2, 2.3],
+            [-1.9, 1.2],
+            [-1.8, -1.4],
+            [-1.0, -2.3]
+          ],
+          0.3
+        ),
+        W
+      );
+      add(
+        h,
+        wedge(
+          0.32,
+          [
+            [1.1, -1.5],
+            [1.35, 0.8],
+            [0.6, 1.6],
+            [-1.0, 1.5],
+            [-1.25, -0.9],
+            [-0.5, -1.6]
+          ],
+          0.1
+        ),
+        K,
+        [s * 1.33, 0, 0]
+      );
+      label(h, '重装', '#e9dfc4', 1.7, [s * 1.52, 0.1, 0], [0, (s * PI) / 2, 0]);
+      add(h, blob(1.5, 0.42, 0.3, { b: 0.08 }), rb, [0, -0.5, 2.0]);
+      for (const q of S2) add(h, new T.CircleGeometry(0.14, 12), lit('#ffcf7a'), [q * 0.45, -0.5, 2.17]);
+      slot(h, 0, 0.9, 1.98, 3, 1.3, -0.05);
+      add(h, blob(2.0, 0.3, 2.6), K, [0, -2.42, 0]);
+      add(
+        h,
+        wedge(
+          0.8,
+          [
+            [0.55, 1.9],
+            [0.4, 3.5],
+            [-0.25, 4.0],
+            [-0.75, 3.7],
+            [-0.95, 1.9]
+          ],
+          0.14
+        ),
+        W,
+        [-s * 0.25, 0, -0.5]
+      );
+      add(
+        h,
+        wedge(
+          0.86,
+          [
+            [0.15, 2.5],
+            [0.08, 3.2],
+            [-0.3, 3.5],
+            [-0.4, 2.5]
+          ],
+          0.08
+        ),
+        rb,
+        [-s * 0.25, 0, -0.55]
+      );
+      add(h, blob(1.2, 0.5, 1.9), dk, [-s * 0.25, 2.4, -0.55]);
+    }
+    /* 肩と腕 */
+    tag('arm');
+    for (const s of S2) {
+      const Sh = [s * 3.8, 13.5, 0],
+        E = [s * 5.0, 9.9, -0.35],
+        W2 = [s * 5.2, 6.4, 1.35];
+      add(r, cyl(1.05, 1.05, 2.0, 'x'), dk, [s * 3.2, 13.5, 0]);
+      let o = seg(r, Sh, E, blob(1.25, 4.2, 1.4), dk);
+      add(
+        o,
+        wedge(
+          1.7,
+          [
+            [0.95, -1.7],
+            [1.05, 0.2],
+            [-0.9, 0.4],
+            [-1.0, -1.5]
+          ],
+          0.2
+        ),
+        W,
+        [s * 0.1, 0, 0]
+      );
+      piston(r, [s * 4.3, 12.0, -1.1], [s * 5.05, 8.9, -1.35], 0.2);
+      joint(r, E, 0.85, 2.1);
+      /* 前腕: 先へ太くなる重い籠手 */
+      o = seg(r, E, W2, blob(1.35, 3.6, 1.5), dk);
+      add(
+        o,
+        wedge(
+          2.4,
+          [
+            [1.2, 1.3],
+            [1.75, -0.4],
+            [1.6, -1.9],
+            [-1.3, -1.9],
+            [-1.55, -0.6],
+            [-0.9, 1.4]
+          ],
+          0.26,
+          (z, y) => (y > 1 ? 0.8 : 1)
+        ),
+        W
+      );
+      add(
+        o,
+        wedge(
+          0.35,
+          [
+            [0.9, 0.7],
+            [1.2, -1.4],
+            [-0.9, -1.4],
+            [-1.0, 0.3]
+          ],
+          0.1
+        ),
+        K,
+        [s * 1.27, -0.1, 0]
+      );
+      for (const q of S2) add(o, cyl(0.2, 0.2, 1.8), st, [q * 0.6, -0.6, -1.65]);
+      slot(o, 0, 0.3, 1.7, 4, 1.1, 0.12);
+      add(o, cyl(1.0, 1.0, 0.4, 'y', 14), st, [0, -2.0, 0]);
+      fist(r, s, E, W2, 1.35);
+    }
+    tagAll(r);
+    return {
+      r,
+      H: [2.6, 8.5, -0.1],
+      N: [3.45, 5.1, 1.2],
+      A: [3.95, 1.85, -0.6],
+      W: 10.0,
+      K: 15.6,
+      Sh: [3.8, 13.5, 0],
+      E: [5.0, 9.9, -0.35],
+      w: [5.2, 6.4, 1.35]
+    };
+  };
+  /* ===== 女性型: 白磁の外装。細い胴を、すそ広がりの大きな脚で支える ===== */
+  B.lady = P => {
+    EK = 0.75;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), M(P[0])),
+      K = M('#23262e', 0, 0, false),
+      R = M(P[1], 0, 0, false),
+      ic = '#6ff0ff';
+    /* 脚: 太ももから大きく張り出し、足先へ細く絞る */
+    tag('leg');
+    for (const s of S2) {
+      const H = [s * 1.25, 10.6, 0],
+        N = [s * 2.05, 6.6, 0.7],
+        A = [s * 2.6, 1.7, -0.25];
+      add(r, skinG(new T.IcosahedronGeometry(0.85, 1)), K, H);
+      let o = seg(r, H, N, blob(0.95, 4.2, 1), K);
+      add(o, blob(2.3, 4.1, 2.7, { top: 0.8, bot: 0.8, belly: 0.2, sh: 0.1 }), W, [s * 0.25, 0.1, 0.05]);
+      add(o, blob(0.25, 1.5, 1.3, { top: 0.8 }), K, [s * 1.5, 0.5, 0]);
+      add(r, cyl(0.62, 0.62, 1.35, 'x', 14), st, N);
+      add(r, blob(1.15, 1.2, 0.5, { top: 0.75 }), W, [N[0], N[1] + 0.1, N[2] + 0.75], [-0.1, 0, 0]);
+      o = seg(r, N, A, blob(0.85, 5, 0.9), K);
+      add(o, blob(2.0, 4.7, 2.35, { top: 0.86, bot: 0.5, bz: 0.55, belly: 0.18 }), W, [0, 0, -0.05]);
+      add(o, blob(0.9, 1.9, 0.5, { top: 0.9, bot: 0.6 }), K, [0, 0.3, -1.4]);
+      nozzle(o, [0, -0.75, -1.5], 0.36, 0.8, [0.25, 0, 0]);
+      label(o, '31', '#c22f3c', 1.0, [s * 1.13, 0.4, 0], [0, (s * PI) / 2, 0]);
+      add(r, cyl(0.42, 0.42, 0.9, 'x', 12), st, A);
+      add(r, blob(1.05, 1.5, 1.3, { top: 0.8, sh: -0.5 }), W, [A[0], 1.05, 0.25], [-0.2, 0, 0]);
+      add(r, blob(1.0, 0.55, 1.9, { top: 0.6, sh: -0.5 }), W, [A[0], 0.4, 1.35]);
+      add(r, blob(0.9, 0.25, 0.5), K, [A[0], 0.2, 2.2]);
+      add(r, blob(0.3, 1.3, 0.5, { bot: 0.6 }), K, [A[0], 0.7, -0.85], [0.15, 0, 0]);
+      add(r, cyl(0.42, 0.42, 0.35, 'x', 12), rb, [A[0], 0.42, -1.0]);
+    }
+    tag('hips');
+    add(r, blob(2.9, 1.7, 2.3, { top: 0.7, bot: 0.75, belly: 0.12 }), W, [0, 10.9, 0]);
+    add(r, blob(1.1, 1.4, 0.35, { bot: 0.5 }), K, [0, 10.6, 1.2]);
+    tag('torso');
+    for (let i = 0; i < 4; i++) add(r, cyl(0.62, 0.62, 0.28, 'y', 12), i % 2 ? st : rb, [0, 11.8 + i * 0.31, 0]);
+    for (const s of S2)
+      hose(
+        r,
+        [
+          [s * 0.75, 11.5, -0.35],
+          [s * 0.9, 12.3, -0.45],
+          [s * 0.7, 13.1, -0.3]
+        ],
+        0.09
+      );
+    tag('hips');
+    const c = add(r, cyl(0.26, 0.26, 0.3, 'z', 10), lit(ic), [0, 11.35, 1.15]);
+    tag('torso');
+    c.castShadow = false;
+    add(r, blob(2.5, 2.0, 1.9, { top: 1.0, bot: 0.58 }), W, [0, 13.9, 0]);
+    add(r, blob(1.1, 1.2, 0.35, { bot: 0.5 }), K, [0, 13.75, 0.88], [-0.06, 0, 0]);
+    for (const s of S2) add(r, blob(1.0, 0.95, 0.5, { bot: 0.7 }), W, [s * 0.65, 14.2, 0.85], [-0.1, s * 0.25, 0]);
+    add(r, blob(1.5, 1.7, 0.9), K, [0, 13.9, -1.1]);
+    /* 背中: 折りたたんだ主翼スラスター */
+    for (const s of S2) {
+      add(r, blob(0.5, 4.4, 1.5, { top: 1, bot: 0.45, sh: 0.4 }), W, [s * 1.35, 13.0, -2.0], [0.35, 0, s * 0.34]);
+      add(r, blob(0.54, 1.0, 1.3), R, [s * 1.95, 11.3, -2.65], [0.35, 0, s * 0.34]);
+      nozzle(r, [s * 0.55, 12.9, -1.75], 0.38, 0.8, [0.45, 0, 0]);
+    }
+    tag('head'); /* 頭: 兜型。面は黒いガラスで、目は光の線 */
+    add(r, cyl(0.28, 0.34, 0.8, 'y', 10), rb, [0, 15.2, 0]);
+    add(r, blob(2.0, 1.9, 2.2, { top: 0.78, bot: 0.62, belly: 0.1 }), W, [0, 16.4, -0.05]);
+    add(r, blob(1.55, 0.95, 0.7, { bot: 0.7 }), gl, [0, 16.15, 0.92], [0.08, 0, 0]);
+    for (const s of S2) {
+      add(r, cyl(0.46, 0.46, 0.35, 'x', 10), K, [s * 1.05, 16.3, -0.1]);
+      add(r, blob(0.28, 1.9, 0.8, { top: 1, bot: 0.4, sh: 0.3 }), W, [s * 1.2, 15.85, -0.55], [0.35, 0, s * 0.18]);
+    }
+    EYEO = lens(r, [0, 16.2, 1.12], 0.36, ic, [0.06, 0, 0]);
+    add(r, blob(1.2, 0.35, 2.4, { top: 0.7 }), W, [0, 17.35, -0.35], [0.12, 0, 0]);
+    add(r, blob(0.4, 0.2, 1.4, { b: 0.05 }), R, [0, 17.55, -0.1], [0.12, 0, 0]);
+    tag('arm'); /* 腕: 細い上腕と少し太い前腕、手首で反る */
+    for (const s of S2) {
+      const Sh = [s * 1.65, 14.5, 0],
+        E = [s * 2.1, 11.95, -0.2],
+        W2 = [s * 2.2, 9.45, 0.25];
+      add(r, skinG(new T.IcosahedronGeometry(0.5, 1)), K, Sh);
+      add(r, blob(1.15, 1.15, 1.35, { top: 0.75 }), W, [s * 1.9, 14.65, 0], [0, 0, s * -0.35]);
+      let o = seg(r, Sh, E, blob(0.5, 2.3, 0.55), K);
+      add(o, blob(0.72, 1.3, 0.8), W, [0, -0.25, 0]);
+      add(r, skinG(new T.IcosahedronGeometry(0.4, 1)), st, E);
+      o = seg(r, E, W2, blob(0.5, 2.3, 0.55), K);
+      add(o, blob(0.95, 2.0, 1.1, { top: 0.7, bot: 0.95, belly: 0.12 }), W);
+      add(o, blob(0.2, 1.2, 0.7), R, [s * 0.5, 0, 0]);
+      fist(r, s, E, W2, 0.56, K);
+    }
+    tagAll(r);
+    return {
+      r,
+      H: [1.25, 10.6, 0],
+      N: [2.05, 6.6, 0.7],
+      A: [2.6, 1.7, -0.25],
+      W: 11.6,
+      K: 15.1,
+      Sh: [1.65, 14.5, 0],
+      E: [2.1, 11.95, -0.2],
+      w: [2.2, 9.45, 0.25]
+    };
+  };
+  /* ===== 四脚: 車輪付きの4本脚に、操縦席と腕とミサイルの箱を載せた機体 ===== */
+  B.quad = P => {
+    EK = 0.32;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), M(P[0])),
+      K = M(P[1]),
+      O = M(P[2], 0, 0, false),
+      Y = M('#e0a62e', 0, 0, false),
+      slot = (p, x, y, z, n, w = 0.9, rx = 0, ry = 0) => {
+        for (let i = 0; i < n; i++) add(p, blob(w, 0.13, 0.12, { b: 0.03 }), rb, [x, y - i * 0.3, z], [rx, ry, 0]);
+      };
+    for (const f of [1, -1])
+      for (const s of S2) {
+        const H = [s * 2.3, 6.3, f * 1.9],
+          N = [s * 4.6, 8.2, f * 4.4],
+          A = [s * 6.0, 1.95, f * 6.3];
+        tag('leg');
+        add(r, cyl(1.05, 1.05, 1.7, 'x', 16), dk, [s * 2.4, 6.3, f * 1.9]);
+        add(r, cyl(0.5, 0.5, 2.0, 'x', 6), Y, [s * 2.5, 6.3, f * 1.9]);
+        /* 腿: 太い箱桁 */
+        let o = seg(r, H, N, blob(1.3, 3.4, 1.5), dk);
+        add(o, blob(1.9, 3.3, 2.2, { top: 0.95, bot: 1.05, b: 0.3 }), W, [s * 0.1, -0.15, 0]);
+        add(o, blob(0.25, 2.2, 1.2), K, [s * 1.1, -0.1, 0]);
+        joint(r, N, 1.05, 2.3);
+        /* すね: 外へ張った装甲板と、むき出しのシリンダー */
+        o = seg(r, N, A, blob(1.2, 6.2, 1.3), dk);
+        add(
+          o,
+          wedge(
+            2.1,
+            [
+              [1.3, 2.6],
+              [1.7, 1.2],
+              [1.35, -1.2],
+              [0.9, -1.7],
+              [-0.8, -1.7],
+              [-1.35, -1.0],
+              [-1.5, 1.4],
+              [-1.1, 2.5]
+            ],
+            0.28,
+            (z, y) => (y < -1 ? 0.8 : 1)
+          ),
+          W,
+          [s * 0.25, 0.3, 0]
+        );
+        add(o, blob(0.28, 2.8, 1.5, { bot: 0.7 }), K, [s * 1.32, 0.6, 0]);
+        add(o, blob(1.4, 0.3, 2.2), O, [s * 0.25, -1.1, 0]);
+        slot(o, s * 0.25, 2.0, f * 1.38, 4, 1.0, 0, 0);
+        for (const q of S2) add(o, cyl(0.2, 0.2, 2.6), ch, [s * -0.55, -1.4, q * 0.5]);
+        piston(r, [s * 3.0, 7.0, f * 3.2], [s * 5.2, 5.0, f * 5.6], 0.27);
+        /* 脚の噴射口: 車輪の内側を下へ吹く */
+        add(o, blob(1.3, 1.7, 0.8, { b: 0.15 }), dk, [s * 0.1, -0.3, -f * 1.5]);
+        nozzle(o, [s * 0.1, -1.45, -f * 1.75], 0.66, 1.4, [f * 0.3, 0, 0]);
+        /* 車輪の受け */
+        add(r, cyl(0.62, 0.62, 2.6, 'x'), st, A);
+        tag('wheel');
+        add(r, cyl(1.95, 1.95, 1.5, 'x', 22), rb, [A[0] + s * 0.95, A[1], A[2]]);
+        add(r, cyl(1.25, 1.25, 1.62, 'x', 12), st, [A[0] + s * 0.95, A[1], A[2]]);
+        add(r, cyl(0.55, 0.55, 1.8, 'x', 6), O, [A[0] + s * 0.95, A[1], A[2]]);
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * PI * 2;
+          add(
+            r,
+            blob(1.56, 0.26, 0.55, { b: 0.05 }),
+            dk,
+            [A[0] + s * 0.95, A[1] + Math.cos(a) * 1.93, A[2] + Math.sin(a) * 1.93],
+            [a, 0, 0]
+          );
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * PI * 2;
+          add(r, cyl(0.16, 0.16, 1.74, 'x', 6), dk, [
+            A[0] + s * 0.95,
+            A[1] + Math.cos(a) * 0.88,
+            A[2] + Math.sin(a) * 0.88
+          ]);
+        }
+      }
+    /* 車台 */
+    tag('hips');
+    add(
+      r,
+      wedge(
+        4.2,
+        [
+          [2.6, 0.9],
+          [3.3, 0.1],
+          [2.6, -1.1],
+          [-2.6, -1.1],
+          [-3.3, 0.1],
+          [-2.6, 0.9]
+        ],
+        0.35
+      ),
+      W,
+      [0, 6.5, 0]
+    );
+    add(r, blob(3.0, 0.9, 4.4), dk, [0, 5.4, 0]);
+    add(
+      r,
+      wedge(
+        2.6,
+        [
+          [3.0, 0.6],
+          [3.75, 0],
+          [3.1, -0.9],
+          [2.4, -0.9],
+          [2.2, 0.5]
+        ],
+        0.2
+      ),
+      K,
+      [0, 6.5, 0]
+    );
+    for (const q of S2) {
+      add(r, new T.CircleGeometry(0.3, 14), lit('#fff0c8'), [q * 1.6, 6.65, 3.42], [-0.5, 0, 0]);
+      hose(
+        r,
+        [
+          [q * 1.5, 7.2, -1.4],
+          [q * 1.9, 7.45, -2.3],
+          [q * 1.5, 6.7, -3.1]
+        ],
+        0.15
+      );
+    }
+    tiger(r, 3.6, [0, 5.95, 3.25], [0.35, 0, 0]);
+    add(r, cyl(2.2, 2.4, 0.55, 'y', 20), st, [0, 7.65, 0]);
+    add(r, cyl(1.8, 1.8, 0.5, 'y', 16), rb, [0, 8.1, 0]);
+    /* 胴: 分厚い円盤。縁が張り出し、下はすぼむ */
+    tag('torso');
+    const t = new T.Group();
+    t.position.set(0, 11.0, 0.2);
+    t.rotation.x = 0.05;
+    r.add(t);
+    add(t, cyl(3.0, 1.9, 0.9, 'y', 20), dk, [0, -1.75, 0]);
+    add(t, cyl(4.7, 3.1, 0.95, 'y', 22), W, [0, -0.95, 0]);
+    add(t, cyl(4.85, 4.85, 1.15, 'y', 22), W, [0, 0.1, 0]);
+    add(t, cyl(4.95, 4.95, 0.24, 'y', 22), K, [0, -0.36, 0]);
+    add(t, cyl(3.5, 4.75, 0.75, 'y', 22), W, [0, 1.05, 0]);
+    add(t, cyl(2.5, 2.7, 0.3, 'y', 20), K, [0, 1.55, -0.2]);
+    add(t, cyl(2.0, 2.35, 0.42, 'y', 20), W, [0, 1.88, -0.2]);
+    for (let i = 0; i < 16; i++) {
+      const a = ((i + 0.5) / 16) * PI * 2;
+      add(t, cyl(0.12, 0.12, 0.12, 'y', 6), st, [Math.sin(a) * 4.2, 1.3, Math.cos(a) * 4.2]);
+    }
+    label(t, '44', P[3], 1.5, [-0.9, 1.27, 4.4], [-1.33, 0, 0]);
+    add(t, blob(0.5, 0.06, 0.9, { b: 0.02 }), O, [1.5, 2.11, 0.9]);
+    /* 上のハッチと回転灯、煙突のような吸気口 */
+    add(t, cyl(0.85, 0.95, 0.5, 'y', 14), K, [1.5, 2.0, -1.6]);
+    add(t, cyl(0.55, 0.55, 0.2, 'y', 8), st, [1.5, 2.32, -1.6]);
+    add(t, cyl(0.3, 0.3, 0.5, 'y', 10), lit('#ffb347'), [-1.7, 2.1, -1.6]);
+    /* 正面: 縁を切り欠いて、横長の窓と単眼と投光器 */
+    add(
+      t,
+      wedge(
+        3.9,
+        [
+          [3.6, -1.25],
+          [4.9, -0.95],
+          [5.35, 0.1],
+          [5.0, 0.95],
+          [3.7, 1.3]
+        ],
+        0.28
+      ),
+      K
+    );
+    add(t, blob(3.3, 0.75, 0.4, { b: 0.1 }), rb, [0, 0.15, 5.15], [-0.04, 0, 0]);
+    add(t, blob(1.7, 0.42, 0.16, { b: 0.05 }), gl, [-0.65, 0.17, 5.36]);
+    EYEO = lens(t, [1.0, 0.17, 5.32], 0.34, '#ff9a4a');
+    for (const s of S2) {
+      add(t, cyl(0.4, 0.4, 0.5, 'z', 14), dk, [s * 2.45, -0.05, 4.35], [0, s * 0.42, 0]);
+      add(t, new T.CircleGeometry(0.3, 14), lit('#fff0c8'), [s * 2.56, -0.05, 4.6], [0, s * 0.42, 0]);
+      hose(
+        t,
+        [
+          [s * 1.5, -1.2, 4.6],
+          [s * 1.9, -1.9, 4.4],
+          [s * 1.3, -2.2, 2.6]
+        ],
+        0.12,
+        st
+      );
+    }
+    slot(t, 0, -0.75, 5.0, 2, 1.8, 0.35);
+    hose(
+      t,
+      [
+        [-1.5, -1.0, 5.0],
+        [-1.5, -1.6, 5.5],
+        [1.5, -1.6, 5.5],
+        [1.5, -1.0, 5.0]
+      ],
+      0.13,
+      O
+    );
+    for (const s of S2) {
+      /* 縁の横: 点検口と排気 */ add(t, blob(0.3, 0.8, 2.0, { b: 0.08 }), K, [s * 4.78, 0.12, -0.3]);
+      for (let i = 0; i < 4; i++) add(t, blob(0.14, 0.5, 0.18, { b: 0.03 }), rb, [s * 4.95, 0.12, -1.0 + i * 0.45]);
+      label(t, s > 0 ? '試製四脚' : '追尾弾', P[1], 1.7, [s * 3.62, 0.2, 3.3], [0, s * 0.82, 0]);
+      /* 真上を向いたミサイル箱: 4つの発射口と、外へ開いたふた */
+      const g = new T.Group();
+      g.position.set(s * 3.55, 2.0, -2.7);
+      g.scale.y = 0.8;
+      g.rotation.set(-0.08, 0, s * -0.07);
+      t.add(g);
+      add(
+        g,
+        wedge(
+          2.7,
+          [
+            [1.45, -2.3],
+            [1.6, 1.9],
+            [1.35, 2.2],
+            [-1.35, 2.2],
+            [-1.6, 1.9],
+            [-1.45, -1.6],
+            [-0.6, -2.3]
+          ],
+          0.24
+        ),
+        W
+      );
+      add(g, blob(2.3, 0.22, 2.4, { b: 0.05 }), dk, [0, 2.24, 0]);
+      for (const a of S2)
+        for (const b of S2) {
+          add(g, cyl(0.5, 0.5, 0.2, 'y', 14), st, [a * 0.56, 2.34, b * 0.58]);
+          add(g, cyl(0.42, 0.42, 0.24, 'y', 14), rb, [a * 0.56, 2.36, b * 0.58]);
+          add(g, cyl(0.06, 0.28, 0.5, 'y', 10), O, [a * 0.56, 2.62, b * 0.58]);
+        }
+      add(g, blob(0.18, 1.35, 2.3, { b: 0.05 }), W, [s * 1.75, 2.65, 0], [0, 0, s * -0.55]);
+      add(g, blob(2.76, 0.3, 1.6, { b: 0.05 }), O, [0, 0.9, 0]);
+      label(g, '誘導弾', P[1], 1.9, [s * 1.38, -0.3, 0], [0, (s * PI) / 2, 0]);
+      add(g, cyl(0.2, 0.2, 1.6), st, [-s * 1.45, -1.2, 0.6]);
+      if (RIGX.nobox) {
+        t.remove(g);
+        add(t, blob(2.6, 0.35, 2.6, { b: 0.08 }), dk, [s * 3.2, 1.25, -2.5]);
+      }
+      nozzle(t, [s * 1.2, -0.6, -4.9], 0.8, 1.4, [1.15, 0, 0]);
+    }
+    add(t, blob(3.4, 1.5, 1.2), dk, [0, 0.1, -4.5]);
+    add(t, cyl(0.07, 0.07, 4, 'y', 6), st, [-0.5, 3.9, -3.2]);
+    add(t, cyl(0.07, 0.07, 2.6, 'y', 6), st, [0.1, 3.2, -3.3]);
+    /* 武器台座: 円盤の中央で上下に首を振る受け */
+    add(t, cyl(1.25, 1.45, 0.5, 'y', 18), K, [0, 2.3, 0]);
+    add(t, cyl(0.95, 0.95, 0.35, 'y', 14), st, [0, 2.7, 0]);
+    for (const s of S2) {
+      add(
+        t,
+        wedge(
+          0.35,
+          [
+            [0.75, 2.6],
+            [0.55, 3.75],
+            [-0.55, 3.75],
+            [-0.75, 2.6]
+          ],
+          0.1
+        ),
+        W,
+        [s * 0.95, 0, 0]
+      );
+      add(t, cyl(0.42, 0.42, 0.3, 'x', 12), Y, [s * 1.15, 3.35, 0]);
+      hose(
+        t,
+        [
+          [s * 0.7, 2.4, -1.0],
+          [s * 0.8, 3.2, -1.3],
+          [s * 0.4, 3.3, -0.6]
+        ],
+        0.1
+      );
+    }
+    add(t, blob(1.5, 0.4, 1.0, { b: 0.08 }), dk, [0, 3.0, 0]);
+    /* 縁の両脇: 腕の代わりに装甲の張り出しと発煙弾の筒 */
+    for (const s of S2) {
+      add(
+        t,
+        wedge(
+          1.0,
+          [
+            [2.0, -0.7],
+            [2.3, 0.1],
+            [1.7, 0.85],
+            [-1.7, 0.85],
+            [-2.2, 0.1],
+            [-1.9, -0.7]
+          ],
+          0.2
+        ),
+        W,
+        [s * 5.2, 0, 0.1],
+        [0, 0, s * -0.08]
+      );
+      add(t, blob(0.2, 0.7, 2.6, { b: 0.06 }), K, [s * 5.74, 0.05, 0.1], [0, 0, s * -0.08]);
+      /* 発射筒: 4本を扇形に束ねたもの。グレネードはここから撃ち出す */
+      add(t, blob(1.15, 0.45, 2.7, { b: 0.1 }), dk, [s * 5.15, 1.0, 0.75], [0, 0, s * -0.08]);
+      for (let i = 0; i < 4; i++) {
+        const a = (i - 1.5) * 0.2,
+          z = 1.75 - i * 0.62,
+          e = [-0.72, s * (0.12 + i * 0.13), 0];
+        add(t, cyl(0.33, 0.36, 1.7, 'z', 12), W, [s * (5.2 + i * 0.05), 1.62, z], e);
+        const o = new T.Group();
+        o.position.set(s * (5.2 + i * 0.05), 1.62, z);
+        o.rotation.set(...e);
+        t.add(o);
+        add(o, cyl(0.38, 0.38, 0.2, 'z', 12), st, [0, 0, 0.8]);
+        add(o, cyl(0.26, 0.26, 0.1, 'z', 12), rb, [0, 0, 0.88]);
+        add(o, cyl(0.37, 0.37, 0.16, 'z', 12), i % 2 ? O : K, [0, 0, -0.35]);
+      }
+      /* 近距離の銃と近接武器の台 */
+      add(t, cyl(0.75, 0.95, 0.9, 'y', 14), K, [s * 2.95, 1.6, 0.9]);
+      add(t, cyl(0.5, 0.5, 0.5, 'y', 12), st, [s * 2.95, 2.2, 0.9]);
+      for (const q of S2) add(t, blob(0.22, 0.9, 0.7, { b: 0.05 }), W, [s * 2.95 + q * 0.6, 2.45, 0.9]);
+    }
+    tagAll(r);
+    return {
+      r,
+      quad: 1,
+      H: [2.3, 6.3, 1.9],
+      N: [4.6, 8.2, 4.4],
+      A: [6.0, 1.95, 6.3],
+      W: 8.2,
+      K: 12.5,
+      Sh: [4.9, 10.6, 1.2],
+      E: [6.1, 8.2, 0.6],
+      w: [6.2, 6.3, 2.9]
+    };
+  };
+  /* ===== ドローン機: 長い脚、水平に張った広い肩、小さな頭。都市迷彩で、背中の棚に自爆ドローンを積む ===== */
+  B.drone = P => {
+    EK = 0.32;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), { k: 'camo', c: P[0] }),
+      K = M(P[1]),
+      O = M(P[2], 0, 0, false),
+      slot = (p, x, y, z, n, w = 0.9, rx = 0, ry = 0) => {
+        for (let i = 0; i < n; i++) add(p, blob(w, 0.13, 0.12, { b: 0.03 }), rb, [x, y - i * 0.3, z], [rx, ry, 0]);
+      };
+    tag('leg');
+    for (const s of S2) {
+      const H = [s * 1.6, 10.7, 0],
+        N = [s * 2.1, 6.35, 0.7],
+        A = [s * 2.6, 1.5, -0.35];
+      add(r, cyl(1.0, 1.0, 1.6, 'x', 16), dk, H);
+      /* 腿: 長く、膝へ向かって少し太く */
+      let o = seg(r, H, N, blob(1.25, 4.2, 1.35), dk);
+      add(
+        o,
+        wedge(
+          1.95,
+          [
+            [1.0, 1.75],
+            [1.25, 0.4],
+            [1.15, -1.7],
+            [-0.95, -1.7],
+            [-1.15, -0.2],
+            [-0.85, 1.9],
+            [0.1, 2.2]
+          ],
+          0.32,
+          (z, y) => (y > 1.2 ? 0.8 : 1)
+        ),
+        W,
+        [s * 0.12, 0, 0.05]
+      );
+      add(o, blob(0.2, 1.9, 1.1), K, [s * 1.06, -0.1, 0]);
+      joint(r, N, 0.72, 1.75, P[2]);
+      add(
+        r,
+        wedge(
+          1.6,
+          [
+            [0.55, -1.3],
+            [1.1, -0.7],
+            [1.2, 0.8],
+            [0.65, 1.6],
+            [0.15, 1.2],
+            [0.15, -1.0]
+          ],
+          0.18
+        ),
+        W,
+        [N[0], N[1] + 0.2, N[2] + 0.25]
+      );
+      /* すね: 膝下は細く、足首へ向かって長く裾を広げる */
+      o = seg(r, N, A, blob(1.15, 4.6, 1.25), dk);
+      add(
+        o,
+        wedge(
+          2.75,
+          [
+            [1.0, 1.75],
+            [1.35, 0.9],
+            [1.3, -0.6],
+            [1.75, -2.2],
+            [1.65, -2.75],
+            [-1.65, -2.75],
+            [-1.95, -2.0],
+            [-1.75, 0.1],
+            [-1.1, 1.6]
+          ],
+          0.32,
+          (z, y) => (y > 1.2 ? 0.62 : y > 0.2 ? 0.76 : y > -1.2 ? 0.8 : 1)
+        ),
+        W,
+        [0, 0.1, 0.05]
+      );
+      add(o, blob(0.2, 1.9, 1.3, { top: 0.6 }), K, [s * 1.16, -0.9, 0]);
+      add(o, blob(2.0, 0.26, 0.24, { b: 0.05 }), K, [0, -2.0, 1.72], [-0.08, 0, 0]);
+      nozzle(o, [0, -0.5, -1.95], 0.46, 1.0, [0.45, 0, 0]);
+      label(o, '09', P[3], 1.2, [s * 1.3, -1.0, 0], [0, (s * PI) / 2, 0]);
+      /* 足: 長く平たい台形 */
+      add(r, cyl(0.7, 0.7, 1.6, 'x'), st, A);
+      add(
+        r,
+        wedge(
+          2.15,
+          [
+            [-1.7, 0.05],
+            [-1.5, 0.8],
+            [-0.2, 1.55],
+            [1.0, 1.45],
+            [2.9, 0.6],
+            [3.2, 0.05]
+          ],
+          0.22
+        ),
+        W,
+        [A[0], 0.05, 0.15]
+      );
+      add(
+        r,
+        wedge(
+          2.45,
+          [
+            [-1.9, 0],
+            [-1.85, 0.42],
+            [3.2, 0.42],
+            [3.4, 0]
+          ],
+          0.12
+        ),
+        dk,
+        [A[0], 0.0, 0.15]
+      );
+    }
+    tag('hips');
+    add(r, blob(2.8, 1.5, 2.0, { bot: 0.85 }), dk, [0, 10.55, 0]);
+    add(
+      r,
+      wedge(
+        1.35,
+        [
+          [0.9, 0.8],
+          [1.35, 0.2],
+          [0.95, -2.1],
+          [0.4, -2.1],
+          [0.3, 0.8]
+        ],
+        0.16,
+        (z, y) => (y < -1 ? 0.7 : 1)
+      ),
+      W,
+      [0, 10.6, 0.05]
+    );
+    add(r, blob(1.0, 0.36, 0.2, { b: 0.05 }), O, [0, 10.75, 1.42], [0.05, 0, 0]);
+    for (const s of S2)
+      add(
+        r,
+        wedge(
+          1.5,
+          [
+            [1.15, 0.55],
+            [1.35, -0.1],
+            [0.9, -0.75],
+            [-0.9, -0.75],
+            [-1.3, 0],
+            [-1.0, 0.6]
+          ],
+          0.18
+        ),
+        W,
+        [s * 1.35, 11.05, 0],
+        [0, 0, s * 0.16]
+      );
+    add(r, cyl(1.2, 1.3, 0.3, 'y', 16), st, [0, 11.45, 0]);
+    tag('torso');
+    for (let i = 0; i < 4; i++)
+      add(r, cyl(1.0 + i * 0.05, 1.0 + i * 0.05, 0.32, 'y', 14), i % 2 ? st : rb, [0, 11.75 + i * 0.33, 0]);
+    for (const s of S2)
+      hose(
+        r,
+        [
+          [s * 0.9, 11.5, 0.5],
+          [s * 1.4, 12.2, 0.8],
+          [s * 1.2, 13.2, 1.0]
+        ],
+        0.11
+      );
+    /* 胴: 肩へ向かって大きく広がる逆三角 */
+    const t = new T.Group();
+    t.position.set(0, 15.1, 0);
+    t.rotation.x = -0.04;
+    r.add(t);
+    add(
+      t,
+      wedge(
+        5.4,
+        [
+          [1.0, -2.5],
+          [1.75, -1.2],
+          [2.2, 0.5],
+          [1.7, 1.7],
+          [-1.2, 1.85],
+          [-1.95, 0.9],
+          [-1.6, -1.2],
+          [-0.9, -2.5]
+        ],
+        0.42,
+        (z, y) => (y < -2 ? 0.36 : y < -0.9 ? 0.6 : 1)
+      ),
+      W
+    );
+    add(
+      t,
+      wedge(
+        1.9,
+        [
+          [1.55, -1.9],
+          [2.35, -0.3],
+          [2.55, 0.9],
+          [1.8, 1.75],
+          [1.2, -1.8]
+        ],
+        0.2,
+        (z, y) => (y < -1 ? 0.55 : 1)
+      ),
+      K
+    );
+    for (const s of S2) {
+      add(
+        t,
+        wedge(
+          1.95,
+          [
+            [1.6, -0.7],
+            [2.35, 0.25],
+            [2.2, 1.15],
+            [1.5, 1.7],
+            [1.1, -0.6]
+          ],
+          0.2
+        ),
+        W,
+        [s * 1.95, 0.1, -0.02],
+        [0, s * 0.16, 0]
+      );
+      slot(t, s * 2.05, 0.35, 2.32, 3, 1.0, 0, s * 0.16);
+    }
+    label(t, '偵察', P[3], 1.3, [0, 0.55, 2.66], [-0.1, 0, 0]);
+    /* 襟: 首の周りを高く囲う */
+    for (const s of S2)
+      add(
+        t,
+        wedge(
+          0.7,
+          [
+            [1.1, 1.5],
+            [1.0, 2.5],
+            [0.2, 2.95],
+            [-1.3, 2.8],
+            [-1.5, 1.5]
+          ],
+          0.16
+        ),
+        W,
+        [s * 1.35, 0, 0],
+        [0, 0, s * -0.14]
+      );
+    add(t, blob(2.6, 0.9, 1.2), dk, [0, 1.9, -0.5]);
+    /* 頭: 小さく、襟に沈める。横長のカメラと短い受信板 */
+    tag('head');
+    const n0 = r.children.length;
+    add(r, cyl(0.5, 0.6, 0.7, 'y', 12), rb, [0, 17.3, 0.1]);
+    add(
+      r,
+      wedge(
+        1.45,
+        [
+          [0.85, -0.6],
+          [1.1, 0.1],
+          [0.7, 0.75],
+          [-0.6, 0.85],
+          [-1.0, 0.3],
+          [-0.9, -0.6]
+        ],
+        0.2
+      ),
+      W,
+      [0, 18.1, 0.15]
+    );
+    add(r, blob(1.25, 0.4, 0.3, { b: 0.07 }), rb, [0, 18.1, 1.12]);
+    EYEO = lens(r, [-0.28, 18.1, 1.2], 0.18, '#ffd34a');
+    add(r, cyl(0.1, 0.1, 0.24, 'z', 8), st, [0.28, 18.1, 1.28]);
+    add(r, blob(0.75, 0.18, 0.95, { b: 0.05 }), K, [0, 18.93, -0.05]);
+    add(r, blob(0.1, 1.1, 0.45, { top: 0.6, b: 0.03 }), O, [0.8, 18.8, -0.2], [-0.2, 0, -0.1]);
+    for (const o of r.children.slice(n0)) o.position.y -= 0.42;
+    /* 背中: 発進台と予備のドローン、噴射口 */
+    tag('torso');
+    add(r, blob(3.4, 3.6, 1.3), dk, [0, 14.9, -2.35]);
+    add(r, blob(2.6, 0.3, 2.6, { b: 0.08 }), K, [0, 16.35, -3.6], [-0.3, 0, 0]);
+    for (const s of S2) {
+      add(r, cyl(0.14, 0.14, 2.9, 'z', 8), st, [s * 1.05, 16.6, -3.6], [-0.3, 0, 0]);
+      add(r, blob(0.3, 1.6, 0.3), st, [s * 1.05, 15.6, -3.1], [0.5, 0, 0]);
+      nozzle(r, [s * 1.2, 12.9, -2.4], 0.62, 1.2, [0.45, 0, 0]);
+    }
+    {
+      const g = new T.Group();
+      g.position.set(0, 14.6, -3.6);
+      g.rotation.x = 0.3;
+      r.add(g);
+      add(g, blob(1.4, 0.7, 2.0, { b: 0.2 }), K);
+      add(g, blob(0.8, 0.28, 1.1), O, [0, 0.45, 0]);
+      for (const s of S2)
+        for (const q of S2) {
+          add(g, blob(1.6, 0.2, 0.28, { b: 0.05 }), dk, [s * 1.1, 0.1, q * 0.65], [0, s * q * 0.35, 0]);
+          add(g, cyl(0.68, 0.68, 0.13, 'y', 14), rb, [s * 1.85, 0.28, q * 0.9]);
+        }
+    }
+    add(r, cyl(0.09, 0.09, 2.4, 'y', 6), st, [-1.7, 18.2, -2.3]);
+    /* 肩: 水平に張った小ぶりの装甲。外側をわずかに上げる */
+    for (const s of S2) {
+      const g = new T.Group();
+      g.position.set(s * 3.8, 16.25, 0);
+      g.rotation.z = s * 0.05;
+      r.add(g);
+      add(
+        g,
+        wedge(
+          2.25,
+          [
+            [1.05, -1.2],
+            [1.5, -0.5],
+            [1.4, 0.6],
+            [0.8, 1.05],
+            [-0.8, 1.05],
+            [-1.4, 0.6],
+            [-1.5, -0.5],
+            [-1.05, -1.2]
+          ],
+          0.28
+        ),
+        W
+      );
+      add(g, blob(1.85, 0.24, 2.2, { b: 0.07 }), K, [0, -1.2, 0]);
+      slot(g, 0, 0.3, 1.52, 3, 1.0, 0);
+      add(g, blob(1.6, 0.09, 0.35, { b: 0.03 }), O, [0, 1.08, 0.4]);
+    }
+    /* 腕: 細い上腕と、手首へ向かって広がる長い籠手 */
+    tag('arm');
+    for (const s of S2) {
+      const Sh = [s * 3.45, 15.9, 0],
+        E = [s * 3.92, 12.55, -0.25],
+        W2 = [s * 3.96, 9.35, 0.65];
+      add(r, cyl(0.85, 0.85, 1.8, 'x'), dk, [s * 3.2, 15.9, 0]);
+      let o = seg(r, Sh, E, blob(1.0, 3.8, 1.1), dk);
+      add(o, blob(1.35, 1.3, 1.4), W, [s * 0.03, -1.0, 0]);
+      joint(r, E, 0.62, 1.45, P[2]);
+      o = seg(r, E, W2, blob(1.0, 3.5, 1.1), dk);
+      add(
+        o,
+        wedge(
+          2.2,
+          [
+            [1.1, 1.7],
+            [1.15, 0.4],
+            [1.6, -1.4],
+            [1.4, -1.85],
+            [-1.35, -1.85],
+            [-1.5, -1.2],
+            [-1.25, 0.6],
+            [-1.6, 2.1]
+          ],
+          0.28,
+          (z, y) => (y > 1 ? 0.84 : y > -0.3 ? 0.78 : 1)
+        ),
+        W
+      );
+      add(o, blob(0.22, 1.7, 1.1, { top: 0.7 }), K, [s * 0.98, -0.4, 0]);
+      add(o, blob(1.3, 0.22, 0.2, { b: 0.05 }), O, [0, -1.2, 1.42]);
+      fist(r, s, E, W2, 1.1);
+    }
+    tagAll(r);
+    return {
+      r,
+      H: [1.6, 10.7, 0],
+      N: [2.1, 6.35, 0.7],
+      A: [2.6, 1.5, -0.35],
+      W: 11.6,
+      K: 16.8,
+      Sh: [3.45, 15.9, 0],
+      E: [3.92, 12.55, -0.25],
+      w: [3.96, 9.35, 0.65]
+    };
+  };
+  /* ===== ガード: 機動警備の重装備。格子つきの面、左だけ巨大な肩、当て板だらけの脚 ===== */
+  B.guard = P => {
+    EK = 0.32;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), M(P[0])),
+      K = M(P[1]),
+      O = M(P[2], 0, 0, false),
+      slot = (p, x, y, z, n, w = 0.9, rx = 0, ry = 0) => {
+        for (let i = 0; i < n; i++) add(p, blob(w, 0.13, 0.12, { b: 0.03 }), rb, [x, y - i * 0.3, z], [rx, ry, 0]);
+      },
+      bolt = (p, x, y, z, ax = 'z', q = 0.15) => add(p, cyl(q, q, 0.14, ax, 8), st, [x, y, z]);
+    tag('leg');
+    for (const s of S2) {
+      const H = [s * 1.85, 9.5, 0],
+        N = [s * 2.45, 5.7, 0.9],
+        A = [s * 2.8, 1.6, -0.35];
+      add(r, cyl(1.15, 1.15, 1.8, 'x', 16), dk, H);
+      let o = seg(r, H, N, blob(1.55, 3.7, 1.7), dk);
+      add(
+        o,
+        wedge(
+          2.35,
+          [
+            [1.35, 1.8],
+            [1.6, 0.9],
+            [1.4, -1.35],
+            [-1.05, -1.35],
+            [-1.4, 0],
+            [-1.1, 1.8],
+            [0, 2.15]
+          ],
+          0.28
+        ),
+        K,
+        [s * 0.18, 0, 0.05]
+      );
+      add(o, blob(0.24, 2.0, 1.5), W, [s * 1.38, 0.1, 0]);
+      for (const q of S2) bolt(o, s * 1.55, 0.1 + q * 0.7, q * 0.4, 'x');
+      joint(r, N, 0.95, 2.2, P[2]);
+      /* 膝: 突進用の分厚い当て板 */
+      add(
+        r,
+        wedge(
+          2.2,
+          [
+            [0.8, -1.3],
+            [1.55, -0.9],
+            [1.7, 0.7],
+            [1.0, 1.5],
+            [0.25, 1.1],
+            [0.25, -1.0]
+          ],
+          0.2
+        ),
+        W,
+        [N[0], N[1] + 0.1, N[2] + 0.35]
+      );
+      add(r, blob(1.7, 0.34, 0.24, { b: 0.05 }), O, [N[0], N[1] - 0.35, N[2] + 2.02]);
+      o = seg(r, N, A, blob(1.5, 3.9, 1.6), dk);
+      add(
+        o,
+        wedge(
+          2.6,
+          [
+            [1.35, 1.5],
+            [1.7, 0.2],
+            [1.85, -1.7],
+            [1.4, -2.2],
+            [-1.5, -2.2],
+            [-1.8, -1.4],
+            [-1.6, 0.4],
+            [-1.1, 1.5]
+          ],
+          0.3,
+          (z, y) => (y > 1 ? 0.72 : y > -0.4 ? 0.85 : 1)
+        ),
+        K,
+        [0, 0.05, 0.05]
+      );
+      add(o, blob(2.0, 2.4, 0.34, { top: 0.8, b: 0.1 }), W, [0, -0.5, 1.78], [-0.05, 0, 0]);
+      tiger(o, 1.8, [0, -1.45, 1.99], [-0.05, 0, 0]);
+      slot(o, 0, 0.45, 1.98, 3, 1.2, -0.05);
+      label(o, '04', P[3], 1.5, [s * 1.32, -0.6, 0], [0, (s * PI) / 2, 0]);
+      for (const q of S2) add(o, cyl(0.22, 0.22, 2.4), st, [q * 0.6, 0.1, -1.75], [-0.08, 0, 0]);
+      nozzle(o, [0, -0.9, -1.95], 0.5, 1.0, [0.5, 0, 0]);
+      add(r, cyl(0.8, 0.8, 1.8, 'x'), st, A);
+      add(
+        r,
+        wedge(
+          2.4,
+          [
+            [-1.7, 0.05],
+            [-1.5, 1.0],
+            [-0.2, 1.6],
+            [1.3, 1.5],
+            [2.8, 0.85],
+            [3.0, 0.05]
+          ],
+          0.24
+        ),
+        K,
+        [A[0], 0.03, 0.2]
+      );
+      add(r, blob(2.5, 0.75, 0.5, { b: 0.12 }), W, [A[0], 0.5, 3.05]);
+      for (const z of [-1.1, 0.4, 1.8]) add(r, cyl(0.48, 0.48, 0.4, 'x', 12), rb, [A[0] + s * 1.3, 0.5, z]);
+    }
+    tag('hips');
+    add(r, blob(3.3, 1.7, 2.5, { bot: 0.85 }), dk, [0, 9.5, 0]);
+    add(
+      r,
+      wedge(
+        1.9,
+        [
+          [1.2, 0.9],
+          [1.7, 0.3],
+          [1.2, -1.8],
+          [0.6, -1.9],
+          [0.4, 0.9]
+        ],
+        0.2,
+        (z, y) => (y < -1 ? 0.7 : 1)
+      ),
+      W,
+      [0, 9.6, 0.1]
+    );
+    add(r, blob(1.1, 0.5, 0.2, { b: 0.06 }), O, [0, 9.75, 1.84]);
+    for (const s of S2) {
+      add(
+        r,
+        wedge(
+          1.5,
+          [
+            [1.3, 0.7],
+            [1.6, 0],
+            [1.2, -1.0],
+            [-1.2, -1.0],
+            [-1.6, 0],
+            [-1.2, 0.7]
+          ],
+          0.2
+        ),
+        K,
+        [s * 1.85, 10.0, 0],
+        [0, 0, s * -0.12]
+      );
+      add(r, blob(0.7, 1.1, 1.5, { b: 0.12 }), dk, [s * 2.75, 9.3, -0.6]);
+    }
+    add(r, cyl(1.7, 1.8, 0.4, 'y', 16), st, [0, 10.55, 0]);
+    tag('torso');
+    for (let i = 0; i < 3; i++) add(r, cyl(1.45, 1.45, 0.32, 'y', 14), i % 2 ? st : rb, [0, 10.85 + i * 0.32, 0]);
+    /* 胴: 前へ張り出した装甲車のような箱 */
+    const t = new T.Group();
+    t.position.set(0, 13.7, 0);
+    r.add(t);
+    add(
+      t,
+      wedge(
+        5.4,
+        [
+          [1.5, -2.3],
+          [2.7, -1.4],
+          [2.9, 0.4],
+          [2.0, 2.0],
+          [-1.5, 2.1],
+          [-2.2, 1.2],
+          [-2.1, -1.4],
+          [-1.3, -2.3]
+        ],
+        0.42,
+        (z, y) => (y < -1.8 ? 0.7 : 1)
+      ),
+      K
+    );
+    add(
+      t,
+      wedge(
+        3.6,
+        [
+          [2.5, -1.5],
+          [3.3, -1.1],
+          [3.35, 0.1],
+          [2.6, 0.75],
+          [1.9, -1.2]
+        ],
+        0.22
+      ),
+      W
+    );
+    tiger(t, 3.0, [0, -1.32, 3.16], [0.55, 0, 0]);
+    label(t, '機動警備', P[1], 2.5, [0, -0.45, 3.42]);
+    for (const s of S2) {
+      add(t, cyl(0.46, 0.46, 0.5, 'z', 14), dk, [s * 2.1, 0.45, 2.75]);
+      add(t, new T.CircleGeometry(0.35, 16), lit('#fff0c8'), [s * 2.1, 0.45, 3.02]);
+      add(t, blob(0.4, 1.3, 0.5, { b: 0.1 }), O, [s * 1.95, -1.0, 3.0]);
+      slot(t, s * 1.9, 1.35, 2.5, 2, 0.9, -0.7);
+      hose(
+        t,
+        [
+          [s * 1.3, -2.2, 1.8],
+          [s * 2.3, -1.9, 2.0],
+          [s * 2.6, -0.8, 1.6]
+        ],
+        0.13
+      );
+    }
+    add(t, blob(3.4, 2.8, 1.3), dk, [0, 0.1, -2.5]);
+    for (const s of S2) {
+      nozzle(t, [s * 1.0, -1.5, -2.8], 0.75, 1.4, [0.45, 0, 0]);
+      add(t, cyl(0.55, 0.55, 2.6, 'y', 14), W, [s * 1.0, 0.7, -3.1]);
+      add(t, cyl(0.58, 0.58, 0.3, 'y', 14), O, [s * 1.0, 1.3, -3.1]);
+    }
+    /* 襟と頭: 低い兜に、横長の目と防護格子 */
+    add(
+      t,
+      wedge(
+        3.3,
+        [
+          [1.7, 1.7],
+          [1.8, 2.5],
+          [1.1, 2.8],
+          [-1.3, 2.8],
+          [-1.5, 1.7]
+        ],
+        0.22
+      ),
+      W
+    );
+    tag('head');
+    add(r, cyl(0.75, 0.85, 0.6, 'y', 12), rb, [0, 16.5, 0.1]);
+    add(
+      r,
+      wedge(
+        2.2,
+        [
+          [1.15, -0.75],
+          [1.4, 0.1],
+          [1.0, 0.95],
+          [-0.9, 1.0],
+          [-1.4, 0.3],
+          [-1.2, -0.75]
+        ],
+        0.28
+      ),
+      K,
+      [0, 17.3, 0.1]
+    );
+    add(r, blob(1.75, 0.55, 0.35, { b: 0.08 }), rb, [0, 17.3, 1.35]);
+    EYEO = add(r, blob(1.45, 0.2, 0.12, { b: 0.04 }), lit('#7ff5ff'), [0, 17.34, 1.55]);
+    for (let i = 0; i < 4; i++) add(r, cyl(0.05, 0.05, 0.95, 'y', 6), st, [-0.6 + i * 0.4, 17.25, 1.72]);
+    for (const y of [16.85, 17.7]) add(r, cyl(0.06, 0.06, 1.7, 'x', 6), st, [0, y, 1.7]);
+    add(r, blob(2.0, 0.2, 1.0, { b: 0.05 }), dk, [0, 18.35, -0.1]);
+    add(r, cyl(0.06, 0.06, 2.2, 'y', 6), st, [-1.1, 18.9, -0.5]);
+    /* 肩: 左は大盾を支える巨大な箱、右は小さめ */
+    tag('torso');
+    {
+      const g = new T.Group();
+      g.position.set(4.75, 15.0, 0);
+      r.add(g);
+      add(
+        g,
+        wedge(
+          3.0,
+          [
+            [1.9, -1.9],
+            [2.5, -0.7],
+            [2.3, 1.2],
+            [1.4, 1.9],
+            [-1.4, 1.9],
+            [-2.3, 1.2],
+            [-2.5, -0.7],
+            [-1.9, -1.9]
+          ],
+          0.4
+        ),
+        K
+      );
+      add(
+        g,
+        wedge(
+          0.35,
+          [
+            [1.5, -1.3],
+            [1.9, -0.4],
+            [1.6, 1.1],
+            [-1.6, 1.1],
+            [-1.9, -0.4],
+            [-1.5, -1.3]
+          ],
+          0.12
+        ),
+        W,
+        [1.55, 0, 0]
+      );
+      label(g, '04', P[1], 2.3, [1.76, 0, 0], [0, PI / 2, 0]);
+      add(g, blob(2.5, 0.36, 3.9, { b: 0.1 }), O, [0, -1.85, 0]);
+      add(g, cyl(0.5, 0.5, 0.5, 'z', 14), dk, [0, 0.7, 2.25]);
+      add(g, new T.CircleGeometry(0.38, 16), lit('#fff0c8'), [0, 0.7, 2.52]);
+      slot(g, 0, -0.1, 2.42, 3, 1.7, 0.1);
+      for (const q of S2) bolt(g, 1.75, 1.0, q * 1.4, 'x', 0.2);
+    }
+    {
+      const g = new T.Group();
+      g.position.set(-4.2, 14.8, 0);
+      r.add(g);
+      add(
+        g,
+        wedge(
+          2.2,
+          [
+            [1.3, -1.3],
+            [1.75, -0.4],
+            [1.5, 0.9],
+            [0.9, 1.35],
+            [-0.9, 1.35],
+            [-1.5, 0.9],
+            [-1.75, -0.4],
+            [-1.3, -1.3]
+          ],
+          0.3
+        ),
+        K
+      );
+      add(g, blob(0.26, 1.6, 2.2, { b: 0.08 }), W, [-1.12, 0.05, 0]);
+      add(g, blob(1.9, 0.28, 2.6, { b: 0.07 }), O, [0, -1.3, 0]);
+    }
+    tag('arm');
+    for (const s of S2) {
+      const Sh = [s * 3.75, 14.4, 0],
+        E = [s * 4.55, 11.0, -0.2],
+        W2 = [s * 4.65, 7.8, 0.9];
+      add(r, cyl(0.95, 0.95, 1.8, 'x'), dk, [s * 3.2, 14.4, 0]);
+      let o = seg(r, Sh, E, blob(1.15, 3.5, 1.25), dk);
+      add(o, blob(1.5, 1.5, 1.6), K, [s * 0.05, -0.8, 0]);
+      joint(r, E, 0.72, 1.65, P[2]);
+      o = seg(r, E, W2, blob(1.2, 3.2, 1.3), dk);
+      add(
+        o,
+        wedge(
+          2.1,
+          [
+            [1.05, 1.4],
+            [1.35, 0],
+            [1.3, -1.6],
+            [-1.2, -1.6],
+            [-1.4, -0.2],
+            [-1.0, 1.5]
+          ],
+          0.28
+        ),
+        K
+      );
+      add(o, blob(0.26, 2.0, 1.6, { b: 0.08 }), W, [s * 1.1, -0.1, 0]);
+      add(o, blob(1.5, 1.6, 0.3, { b: 0.08 }), W, [0, -0.3, 1.38]);
+      add(o, blob(1.52, 0.24, 0.32, { b: 0.05 }), O, [0, -1.05, 1.4]);
+      fist(r, s, E, W2, 1.1);
+    }
+    tagAll(r);
+    return {
+      r,
+      H: [1.85, 9.5, 0],
+      N: [2.45, 5.7, 0.9],
+      A: [2.8, 1.6, -0.35],
+      W: 10.6,
+      K: 16.4,
+      Sh: [3.75, 14.4, 0],
+      E: [4.55, 11.0, -0.2],
+      w: [4.65, 7.8, 0.9]
+    };
+  };
+  /* ===== 標準 改: ドローン機と同じ骨格の比率に、元の07式の部品をそのまま着せる。胴の下に作業用の小腕を2本 ===== */
+  B.std = P => {
+    EK = 0.35;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), M(P[0])),
+      K = M(P[1]),
+      Y = M('#f0b62e'),
+      slot = (p, x, y, z, n, w = 0.9, rx = 0, ry = 0) => {
+        for (let i = 0; i < n; i++) add(p, blob(w, 0.13, 0.12, { b: 0.03 }), rb, [x, y - i * 0.3, z], [rx, ry, 0]);
+      };
+    tag('leg');
+    for (const s of S2) {
+      const H = [s * 1.55, 10.0, 0],
+        N = [s * 2.0, 5.95, 0.7],
+        A = [s * 2.45, 1.4, -0.3];
+      add(r, cyl(0.95, 0.95, 1.6, 'x', 16), st, H);
+      let o = seg(r, H, N, blob(1.15, 3.9, 1.25), dk);
+      add(o, blob(1.9, 3.2, 2.2, { top: 0.92, bot: 0.95 }), W, [s * 0.12, -0.05, 0.05]);
+      add(o, blob(0.34, 2.4, 1.7), K, [s * 1.1, 0, 0]);
+      add(o, blob(1.25, 1.2, 0.35), K, [s * 0.1, 0.75, 1.12]);
+      for (const q of S2) {
+        add(o, cyl(0.22, 0.22, 1.3), dk, [q * 0.4, -0.75, 1.08]);
+        add(o, cyl(0.12, 0.12, 1.3), ch, [q * 0.4, -1.65, 1.0]);
+      }
+      joint(r, N, 0.8, 1.8, '#f0b62e');
+      add(r, blob(1.6, 1.7, 0.62, { top: 0.72 }), K, [N[0], N[1] + 0.2, N[2] + 0.85], [-0.12, 0, 0]);
+      add(r, blob(0.95, 0.2, 0.15), Y, [N[0], N[1] + 0.1, N[2] + 1.2], [-0.12, 0, 0]);
+      /* すね: 足首へ向かって広がる。側面の溝と前面の色板は元のまま */
+      o = seg(r, N, A, blob(1.15, 4.3, 1.25), dk);
+      add(
+        o,
+        wedge(
+          2.5,
+          [
+            [1.05, 1.65],
+            [1.4, 0.5],
+            [1.55, -1.7],
+            [1.35, -2.3],
+            [-1.4, -2.3],
+            [-1.75, -1.6],
+            [-1.5, 0.2],
+            [-1.0, 1.55]
+          ],
+          0.3,
+          (z, y) => (y > 1 ? 0.74 : y > -0.6 ? 0.84 : 1)
+        ),
+        W,
+        [0, 0, 0.05]
+      );
+      add(o, blob(1.4, 2.7, 0.34, { top: 0.85 }), K, [0, -0.35, 1.55], [-0.06, 0, 0]);
+      for (let i = 0; i < 4; i++) add(o, blob(0.14, 0.16, 0.95, { b: 0.03 }), rb, [s * 1.1, 0.4 - i * 0.34, 0.1]);
+      for (const q of S2) {
+        add(o, cyl(0.24, 0.24, 1.8), st, [q * 0.42, 0.35, -1.55]);
+        add(o, cyl(0.13, 0.13, 1.5), ch, [q * 0.42, -1.0, -1.6]);
+      }
+      label(o, s < 0 ? '07-R' : '07-L', '#f1ead9', 1.15, [0, -0.95, 1.8], [-0.06, 0, 0]);
+      joint(r, A, 0.62, 1.7, '#f0b62e');
+      add(r, blob(2.0, 0.85, 2.1), dk, [A[0], 0.75, 0.1]);
+      add(
+        r,
+        wedge(
+          2.2,
+          [
+            [0.6, 0.12],
+            [0.6, 1.35],
+            [1.5, 1.2],
+            [2.9, 0.55],
+            [3.1, 0.12]
+          ],
+          0.16
+        ),
+        W,
+        [A[0], 0, 0.1]
+      );
+      add(r, blob(2.3, 0.3, 0.5), K, [A[0], 0.24, 3.0]);
+      add(r, blob(2.05, 0.8, 1.3, { top: 0.8 }), W, [A[0], 0.55, -1.35]);
+      tiger(r, 1.7, [A[0], 0.72, 2.72], [-0.9, 0, 0]);
+      for (const q of S2)
+        for (const z of [1.1, -0.9]) {
+          add(r, cyl(0.52, 0.52, 0.4, 'x', 14), rb, [A[0] + q * 1.18, 0.52, z]);
+          add(r, cyl(0.23, 0.23, 0.48, 'x', 8), z > 0 ? Y : st, [A[0] + q * 1.18, 0.52, z]);
+        }
+    }
+    tag('hips');
+    add(r, blob(2.6, 1.5, 2.0), dk, [0, 10.0, 0]);
+    add(r, blob(1.4, 2.1, 0.42, { top: 1.12 }), K, [0, 9.45, 1.25], [0.1, 0, 0]);
+    add(r, blob(0.85, 0.42, 0.2), Y, [0, 9.85, 1.54], [0.1, 0, 0]);
+    for (const s of S2) {
+      add(r, blob(1.25, 1.4, 0.36, { top: 1.1 }), W, [s * 1.45, 9.75, 1.12], [0.16, 0, s * -0.1]);
+      add(r, blob(0.36, 1.5, 1.7), W, [s * 2.2, 9.95, 0], [0, 0, s * 0.14]);
+    }
+    add(r, blob(2.4, 1.6, 0.4, { top: 1.1 }), W, [0, 9.7, -1.2], [-0.16, 0, 0]);
+    add(r, cyl(1.15, 1.25, 0.3, 'y', 16), st, [0, 10.8, 0]);
+    tag('torso');
+    for (let i = 0; i < 4; i++) add(r, cyl(1.02, 1.02, 0.28), i % 2 ? dk : rb, [0, 11.05 + i * 0.31, 0]);
+    for (const s of S2) {
+      piston(r, [s * 1.3, 12.7, 0.4], [s * 0.85, 10.6, 0.75], 0.15);
+      hose(
+        r,
+        [
+          [s * 0.8, 10.9, -0.6],
+          [s * 1.35, 11.6, -0.7],
+          [s * 1.3, 12.6, -0.5]
+        ],
+        0.11
+      );
+    }
+    /* 胴: 肩へ広がる逆三角。風防、手すり、投光器、虎縞は元の07式から */
+    add(r, blob(3.0, 1.0, 2.3, { bot: 0.75 }), dk, [0, 12.6, 0]);
+    add(
+      r,
+      wedge(
+        5.3,
+        [
+          [1.2, -2.0],
+          [1.7, -0.6],
+          [1.8, 0.9],
+          [1.4, 1.5],
+          [-1.3, 1.55],
+          [-1.7, 0.9],
+          [-1.5, -0.9],
+          [-1.0, -2.0]
+        ],
+        0.4,
+        (z, y) => (y < -1.5 ? 0.5 : y < -0.3 ? 0.74 : 1)
+      ),
+      W,
+      [0, 14.1, 0]
+    );
+    add(r, blob(4.6, 0.5, 2.3), dk, [0, 15.7, 0.05]);
+    add(r, blob(2.6, 2.7, 0.6, { top: 1.05, bot: 0.6 }), K, [0, 14.0, 1.62], [-0.1, 0, 0]);
+    add(r, blob(2.0, 0.55, 0.2), gl, [0, 14.85, 2.04], [-0.1, 0, 0]);
+    for (const s of S2) {
+      add(r, cyl(0.09, 0.09, 1.3, 'y', 6), Y, [s * 0.82, 13.7, 2.06], [-0.1, 0, 0]);
+      for (const q of [-0.55, 0.55]) add(r, cyl(0.07, 0.07, 0.25, 'z', 6), Y, [s * 0.82, 13.7 + q, 1.95 - q * 0.1]);
+      add(r, cyl(0.18, 0.18, 0.6, 'x', 8), st, [s * 0.9, 15.4, 1.6]);
+      add(r, blob(1.0, 1.5, 0.7), W, [s * 2.05, 14.35, 1.5]);
+      for (let i = 0; i < 3; i++) add(r, blob(0.66, 0.13, 0.2, { b: 0.03 }), rb, [s * 2.05, 13.95 + i * 0.32, 1.87]);
+      add(r, cyl(0.38, 0.38, 0.35, 'z', 12), dk, [s * 2.05, 15.25, 1.6]);
+      add(r, new T.CircleGeometry(0.28, 12), lit('#ffe9b8'), [s * 2.05, 15.25, 1.8]);
+    }
+    label(r, '07', '#f1ead9', 1.5, [0, 13.7, 2.0], [-0.1, 0, 0]);
+    tiger(r, 2.3, [0, 12.6, 1.2]);
+    /* 背中: 冷却板と燃料缶、噴射口、2本の筒 */
+    add(r, blob(3.2, 3.1, 1.3), dk, [0, 14.2, -2.05]);
+    for (let i = 0; i < 5; i++) add(r, blob(1.7, 0.16, 0.16, { b: 0.03 }), st, [0, 13.7 + i * 0.34, -2.74]);
+    for (const s of S2) {
+      add(r, cyl(0.64, 0.64, 1.9, 'y', 12), W, [s * 1.4, 13.1, -2.5]);
+      add(r, cyl(0.67, 0.67, 0.18, 'y', 12), Y, [s * 1.4, 13.5, -2.5]);
+      nozzle(r, [s * 1.4, 11.9, -2.55], 0.52, 0.9, [0.25, 0, 0]);
+    }
+    for (const x of [-1.25, -0.75]) {
+      add(r, cyl(0.2, 0.2, 1.9, 'y', 10), st, [x, 16.5, -2.1], [-0.12, 0, 0]);
+      add(r, cyl(0.26, 0.26, 0.6, 'y', 10), rb, [x, 17.4, -2.22], [-0.12, 0, 0]);
+    }
+    /* 作業用の小腕: 胴の下から前へ畳んだ2本。3本爪 */
+    for (const s of S2) {
+      const a = [s * 1.35, 12.55, 1.0],
+        b = [s * 2.05, 11.55, 1.75],
+        c = [s * 1.35, 10.95, 2.55];
+      add(r, cyl(0.34, 0.34, 0.5, 'x', 10), st, a);
+      let o = seg(r, a, b, blob(0.34, 1.3, 0.38), K);
+      joint(r, b, 0.27, 0.55, '#f0b62e');
+      o = seg(r, b, c, blob(0.3, 1.1, 0.34), W);
+      add(r, cyl(0.26, 0.26, 0.3, 'y', 8), dk, c);
+      const g = new T.Group();
+      g.position.set(...c);
+      g.rotation.set(0.95, 0, s * -0.5);
+      r.add(g);
+      for (let i = 0; i < 3; i++) {
+        const q = (i / 3) * PI * 2,
+          x = Math.sin(q) * 0.2,
+          z = Math.cos(q) * 0.2;
+        seg(g, [x, -0.1, z], [x * 2.1, -0.5, z * 2.1], blob(0.13, 0.46, 0.15), st);
+        seg(g, [x * 2.1, -0.48, z * 2.1], [x * 1.0, -0.95, z * 1.0], blob(0.11, 0.5, 0.12), dk);
+      }
+    }
+    /* 頭: 小さめの砲塔型と、横に動くレンズ */
+    tag('head');
+    add(r, cyl(0.62, 0.72, 0.4), dk, [0, 16.0, 0.1]);
+    add(r, blob(1.75, 0.85, 1.8, { top: 0.82 }), W, [0, 16.55, 0.05]);
+    add(r, blob(1.9, 0.4, 1.15), dk, [0, 16.45, 0.6]);
+    add(r, blob(1.5, 0.26, 1.4, { top: 0.8 }), K, [0, 17.05, 0]);
+    EYEO = lens(r, [0.36, 16.55, 1.1], 0.3);
+    EYEO.parent.userData.slide = 1;
+    add(r, cyl(0.12, 0.12, 0.2, 'z', 8), lit('#ffb84d'), [-0.52, 16.5, 1.18]);
+    for (const s of S2) add(r, blob(0.38, 0.55, 1.05), st, [s * 0.95, 16.55, 0]);
+    add(r, cyl(0.05, 0.05, 2.3, 'y', 6), st, [-0.95, 18.05, -0.4], [-0.12, 0, 0.05]);
+    tag('torso');
+    hose(
+      r,
+      [
+        [-1.75, 15.7, 0.8],
+        [-1.65, 16.8, 1.2],
+        [-1.2, 17.6, 1.45],
+        [0, 17.75, 1.55],
+        [1.2, 17.6, 1.45],
+        [1.65, 16.8, 1.2],
+        [1.75, 15.7, 0.8]
+      ],
+      0.1,
+      Y
+    );
+    /* 肩: 円盤はそのまま、水平に張る。胴に固定した板を載せる */
+    for (const s of S2) add(r, blob(1.9, 0.42, 2.5, { top: 0.82 }), K, [s * 3.65, 16.35, 0], [0, 0, s * 0.05]);
+    tag('arm');
+    for (const s of S2) {
+      const Sh = [s * 3.2, 14.85, 0],
+        E = [s * 3.68, 11.7, -0.25],
+        W2 = [s * 3.75, 8.7, 0.6];
+      add(r, cyl(0.75, 0.75, 1.4, 'x'), st, [s * 2.7, 14.85, 0]);
+      add(r, cyl(1.4, 1.4, 1.45, 'x', 18), W, [s * 3.6, 14.9, 0]);
+      add(r, cyl(1.46, 1.46, 0.32, 'x', 18), K, [s * 3.95, 14.9, 0]);
+      add(r, cyl(0.5, 0.5, 1.75, 'x', 10), dk, [s * 3.65, 14.9, 0]);
+      let o = seg(r, Sh, E, blob(0.95, 3.2, 1.0), dk);
+      add(o, blob(0.45, 1.5, 1.35), W, [s * 0.5, -0.5, 0]);
+      for (const q of S2) {
+        add(o, cyl(0.2, 0.2, 1.1), dk, [0, -0.2, q * 0.68]);
+        add(o, cyl(0.12, 0.12, 1.2), ch, [0, -1.1, q * 0.68]);
+      }
+      joint(r, E, 0.62, 1.4, '#f0b62e');
+      o = seg(r, E, W2, blob(1.0, 3.0, 1.05), dk);
+      add(
+        o,
+        wedge(
+          1.75,
+          [
+            [0.95, 1.3],
+            [1.05, 0.2],
+            [1.2, -1.2],
+            [1.0, -1.5],
+            [-1.0, -1.5],
+            [-1.2, -0.9],
+            [-1.0, 1.4]
+          ],
+          0.24,
+          (z, y) => (y > 0.8 ? 0.88 : y > -0.4 ? 0.86 : 1)
+        ),
+        W
+      );
+      add(o, blob(0.26, 1.8, 1.3), K, [s * 0.88, -0.1, 0]);
+      add(o, blob(1.0, 1.4, 0.28), dk, [0, 0.05, 1.05]);
+      for (let i = 0; i < 3; i++) add(o, blob(0.74, 0.12, 0.12, { b: 0.03 }), rb, [0, 0.4 - i * 0.34, 1.21]);
+      fist(r, s, E, W2, 0.98);
+    }
+    tagAll(r);
+    return {
+      r,
+      H: [1.55, 10.0, 0],
+      N: [2.0, 5.95, 0.7],
+      A: [2.45, 1.4, -0.3],
+      W: 10.9,
+      K: 15.8,
+      Sh: [3.2, 14.85, 0],
+      E: [3.68, 11.7, -0.25],
+      w: [3.75, 8.7, 0.6]
+    };
+  };
+  /* 2つ以上の形を1つの目にまとめる */
+  const two = (...L) => {
+    const P = [];
+    for (const [g, x, y, z, rz = 0, ry = 0] of L) {
+      const q = (g.index ? g.toNonIndexed() : g)
+        .clone()
+        .applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(0, ry, rz)).setPosition(x, y, z));
+      P.push(...q.attributes.position.array);
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    return skinG(g);
+  };
+  /* ===== エース: 小さな頭、張り出した肩、細い腰、すそが広がる長い脚 ===== */
+  B.ace = P => {
+    EK = 0.3;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), M(P[0])),
+      K = M(P[1]),
+      O = M('#d98a3c', 0, 0, false),
+      slot = (p, x, y, z, n, w = 0.9, rx = 0, ry = 0) => {
+        for (let i = 0; i < n; i++) add(p, blob(w, 0.14, 0.14, { b: 0.03 }), rb, [x, y - i * 0.32, z], [rx, ry, 0]);
+      };
+    tag('leg');
+    for (const s of S2) {
+      const H = [s * 1.5, 10.3, 0],
+        N = [s * 2.05, 6.25, 0.75],
+        A = [s * 2.6, 1.5, -0.3];
+      add(r, cyl(1.0, 1.0, 1.6, 'x', 16), dk, H);
+      /* 腿: 角ばった四角柱。外側に色の板 */
+      let o = seg(r, H, N, blob(1.2, 4.0, 1.3), dk);
+      add(
+        o,
+        wedge(
+          1.95,
+          [
+            [1.05, 1.6],
+            [1.25, 0.5],
+            [1.05, -1.35],
+            [-0.95, -1.35],
+            [-1.15, 0.3],
+            [-0.95, 1.7]
+          ],
+          0.24,
+          (z, y) => (y < -0.6 ? 0.86 : 1)
+        ),
+        W,
+        [s * 0.12, 0, 0.05]
+      );
+      add(o, blob(0.2, 1.7, 1.0, { b: 0.05 }), K, [s * 1.1, -0.1, 0]);
+      add(o, blob(1.2, 0.2, 0.16, { b: 0.04 }), rb, [s * 0.1, -0.75, 1.2]);
+      joint(r, N, 0.78, 1.75, '#d98a3c');
+      /* 膝当て: 上へとがる */
+      add(
+        r,
+        wedge(
+          1.6,
+          [
+            [0.55, -1.0],
+            [1.25, -0.55],
+            [1.35, 0.45],
+            [0.85, 1.75],
+            [0.35, 1.4],
+            [0.2, -0.8]
+          ],
+          0.18,
+          (z, y) => (y > 1 ? 0.6 : 1)
+        ),
+        W,
+        [N[0], N[1] + 0.05, N[2] + 0.2],
+        [-0.06, 0, 0]
+      );
+      add(r, blob(0.85, 0.5, 0.16, { b: 0.05 }), K, [N[0], N[1] + 0.35, N[2] + 1.5], [0.1, 0, 0]);
+      /* すね: ひざ下は細く、足首へ向けて大きく裾を広げる */
+      o = seg(r, N, A, blob(1.15, 4.5, 1.25), dk);
+      add(
+        o,
+        wedge(
+          2.7,
+          [
+            [1.0, 1.5],
+            [1.5, 0.6],
+            [1.45, -0.8],
+            [1.75, -2.35],
+            [-1.75, -2.35],
+            [-2.05, -1.3],
+            [-1.75, 0.5],
+            [-1.05, 1.5]
+          ],
+          0.3,
+          (z, y) => (y > 1 ? 0.66 : y > 0 ? 0.8 : y > -1.2 ? 0.86 : 1)
+        ),
+        W,
+        [0, 0, 0.05]
+      );
+      add(
+        o,
+        wedge(
+          1.15,
+          [
+            [1.55, 0.4],
+            [1.72, -0.8],
+            [1.98, -2.2],
+            [1.5, -2.2],
+            [1.2, 0.3]
+          ],
+          0.12,
+          (z, y) => (y < -1.5 ? 1.25 : 1)
+        ),
+        W,
+        [0, 0, 0.06]
+      );
+      add(
+        o,
+        wedge(
+          0.42,
+          [
+            [0.9, 0.5],
+            [1.1, -1.0],
+            [1.2, -2.1],
+            [-1.3, -2.1],
+            [-1.5, -1.0],
+            [-0.8, 0.4]
+          ],
+          0.1
+        ),
+        K,
+        [s * 1.2, -0.05, 0],
+        [0, 0, s * -0.05]
+      );
+      slot(o, s * 1.45, -1.0, -0.1, 3, 0.12);
+      for (let i = 0; i < 3; i++) add(o, blob(0.14, 0.14, 1.2, { b: 0.03 }), rb, [s * 1.42, -0.95 - i * 0.34, -0.1]);
+      nozzle(o, [0, -1.0, -2.0], 0.55, 1.1, [0.5, 0, 0]);
+      add(o, blob(1.7, 0.8, 0.5, { b: 0.1 }), dk, [0, -0.5, -1.65]);
+      /* 足: 角ばった大きなつま先 */
+      add(r, cyl(0.7, 0.7, 1.7, 'x'), st, A);
+      add(r, blob(1.6, 1.0, 1.8), dk, [A[0], 1.0, 0]);
+      add(
+        r,
+        wedge(
+          2.2,
+          [
+            [-0.2, 0.1],
+            [-0.2, 1.35],
+            [0.8, 1.55],
+            [2.2, 0.95],
+            [3.2, 0.5],
+            [3.3, 0.1]
+          ],
+          0.18,
+          (z, y) => (z > 2.6 ? 0.82 : 1)
+        ),
+        K,
+        [A[0], 0, 0.1]
+      );
+      add(r, blob(1.3, 0.18, 1.1, { b: 0.05 }), W, [A[0], 1.24, 1.55], [0.42, 0, 0]);
+      add(
+        r,
+        wedge(
+          2.0,
+          [
+            [0.1, 0.1],
+            [0.1, 1.2],
+            [-1.2, 1.1],
+            [-1.9, 0.5],
+            [-1.9, 0.1]
+          ],
+          0.18
+        ),
+        K,
+        [A[0], 0, -0.3]
+      );
+    }
+    /* 腰: 前後左右の板 */
+    tag('hips');
+    add(r, blob(2.5, 1.5, 1.9), dk, [0, 10.4, 0]);
+    add(
+      r,
+      wedge(
+        1.0,
+        [
+          [1.15, 0.75],
+          [1.4, 0.2],
+          [1.05, -1.5],
+          [0.5, -1.6],
+          [0.3, 0.75]
+        ],
+        0.14,
+        (z, y) => (y < -1 ? 0.75 : 1)
+      ),
+      W,
+      [0, 10.3, 0.1]
+    );
+    add(r, blob(0.6, 0.5, 0.18, { b: 0.05 }), O, [0, 10.6, 1.5]);
+    for (const s of S2) {
+      add(
+        r,
+        wedge(
+          1.35,
+          [
+            [1.0, 0.6],
+            [1.35, -0.2],
+            [1.35, -1.55],
+            [1.0, -1.6],
+            [0.75, 0.5]
+          ],
+          0.12,
+          (z, y) => (y < -1 ? 0.86 : 1)
+        ),
+        W,
+        [s * 1.3, 10.4, 0.25],
+        [-0.1, 0, s * 0.08]
+      );
+      add(r, blob(0.75, 0.55, 0.12, { b: 0.04 }), K, [s * 1.34, 9.75, 1.72], [-0.1, 0, s * 0.08]);
+      add(
+        r,
+        wedge(
+          0.4,
+          [
+            [0.85, 0.7],
+            [1.0, -0.4],
+            [0.75, -1.5],
+            [-0.75, -1.5],
+            [-1.0, -0.4],
+            [-0.85, 0.7]
+          ],
+          0.1
+        ),
+        W,
+        [s * 2.45, 10.35, 0],
+        [0, 0, s * 0.2]
+      );
+    }
+    add(
+      r,
+      wedge(
+        2.3,
+        [
+          [-0.8, 0.6],
+          [-1.5, -0.3],
+          [-1.6, -1.6],
+          [-1.2, -1.6],
+          [-0.6, 0.4]
+        ],
+        0.14
+      ),
+      W,
+      [0, 10.4, 0]
+    );
+    add(r, cyl(1.1, 1.2, 0.35, 'y', 14), st, [0, 11.25, 0]);
+    /* 腹: 細い */
+    tag('torso');
+    add(r, blob(1.9, 1.6, 1.6, { top: 1.1 }), dk, [0, 12.0, 0]);
+    add(
+      r,
+      wedge(
+        1.45,
+        [
+          [0.8, 0.75],
+          [1.15, 0.2],
+          [1.0, -0.7],
+          [0.4, -0.75],
+          [0.3, 0.7]
+        ],
+        0.12,
+        (z, y) => (y < -0.3 ? 0.8 : 1)
+      ),
+      O,
+      [0, 12.0, 0.05]
+    );
+    /* 胸: 横へ広い箱。左右に排気口、中央に操縦席の扉 */
+    add(
+      r,
+      wedge(
+        4.7,
+        [
+          [1.05, -1.35],
+          [1.75, -0.6],
+          [2.0, 0.45],
+          [1.45, 1.25],
+          [-1.3, 1.3],
+          [-1.6, 0.5],
+          [-1.35, -0.9],
+          [-0.9, -1.35]
+        ],
+        0.34,
+        (z, y) => (y < -1 ? 0.56 : y < -0.3 ? 0.84 : 1)
+      ),
+      K,
+      [0, 14.1, 0]
+    );
+    add(
+      r,
+      wedge(
+        1.55,
+        [
+          [1.5, -1.35],
+          [2.15, -0.7],
+          [2.35, 0.35],
+          [1.6, 1.0],
+          [1.0, 0.8],
+          [1.0, -1.2]
+        ],
+        0.18,
+        (z, y) => (y < -1 ? 0.7 : 1)
+      ),
+      W,
+      [0, 14.1, 0.05]
+    );
+    add(r, blob(0.8, 0.55, 0.14, { b: 0.05 }), K, [0, 13.85, 2.38], [0.15, 0, 0]);
+    for (const s of S2) {
+      add(r, blob(1.35, 0.95, 0.34, { b: 0.08 }), O, [s * 1.62, 14.35, 1.82], [-0.12, s * 0.1, 0]);
+      for (let i = 0; i < 4; i++)
+        add(
+          r,
+          blob(1.12, 0.1, 0.14, { b: 0.03 }),
+          rb,
+          [s * 1.62, 14.67 - i * 0.21, 2.02 - i * 0.01],
+          [-0.12, s * 0.1, 0]
+        );
+      add(
+        r,
+        wedge(
+          1.1,
+          [
+            [1.0, 0.0],
+            [0.95, 0.55],
+            [-1.0, 0.6],
+            [-1.1, 0.0]
+          ],
+          0.14
+        ),
+        W,
+        [s * 1.62, 15.2, 0],
+        [0, 0, s * -0.1]
+      );
+    }
+    /* 襟: 低い。首は見せない */
+    add(r, blob(1.9, 0.55, 1.7, { top: 0.85 }), dk, [0, 15.5, 0]);
+    /* 背中 */
+    add(r, blob(2.6, 2.4, 1.1), dk, [0, 14.1, -1.75]);
+    for (const s of S2) nozzle(r, [s * 0.75, 12.95, -2.0], 0.5, 1.0, [0.4, 0, 0]);
+    /* 頭: 角ばった兜、暗い面に細い双眼、片側へ寄せた刃 */
+    tag('head');
+    add(r, cyl(0.5, 0.6, 0.35, 'y', 12), rb, [0, 15.8, 0]);
+    add(
+      r,
+      wedge(
+        1.35,
+        [
+          [0.82, -0.42],
+          [0.92, 0.1],
+          [0.8, 0.55],
+          [-0.85, 0.55],
+          [-0.95, -0.1],
+          [-0.55, -0.5]
+        ],
+        0.12
+      ),
+      dk,
+      [0, 16.5, 0]
+    );
+    add(
+      r,
+      wedge(
+        1.62,
+        [
+          [0.98, 0.22],
+          [0.92, 0.5],
+          [0.35, 0.92],
+          [-0.8, 0.95],
+          [-1.2, 0.55],
+          [-1.15, -0.25],
+          [-0.35, -0.3],
+          [-0.2, 0.18]
+        ],
+        0.16
+      ),
+      W,
+      [0, 16.55, 0]
+    );
+    for (const s of S2) {
+      add(
+        r,
+        wedge(
+          0.24,
+          [
+            [0.82, 0.05],
+            [0.6, -0.55],
+            [-0.1, -0.62],
+            [-0.5, -0.2],
+            [-0.2, 0.25]
+          ],
+          0.06
+        ),
+        W,
+        [s * 0.78, 16.5, 0],
+        [0, 0, s * 0.04]
+      );
+      add(r, cyl(0.26, 0.26, 0.2, 'x', 6), K, [s * 0.92, 16.62, -0.3]);
+    }
+    add(
+      r,
+      wedge(
+        0.78,
+        [
+          [0.95, -0.02],
+          [1.04, -0.28],
+          [0.82, -0.62],
+          [0.4, -0.62],
+          [0.4, -0.02]
+        ],
+        0.12,
+        (z, y) => (y < -0.4 ? 0.7 : 1)
+      ),
+      W,
+      [0, 16.45, 0]
+    );
+    for (const y of [16.32, 16.18]) add(r, blob(0.42, 0.06, 0.1, { b: 0.02 }), rb, [0, y, 0.98]);
+    EYEO = add(
+      r,
+      two(
+        [blob(0.52, 0.17, 0.1, { b: 0.04 }), -0.36, 16.62, 0.93, 0.16, -0.15],
+        [blob(0.52, 0.17, 0.1, { b: 0.04 }), 0.36, 16.62, 0.93, -0.16, 0.15]
+      ),
+      lit('#7ff5ff')
+    );
+    add(r, blob(0.3, 0.26, 1.3, { b: 0.06 }), K, [0, 17.48, -0.2]);
+    /* 刃アンテナ: 右のこめかみから1枚だけ、斜め後ろへ */
+    add(
+      r,
+      wedge(
+        0.1,
+        [
+          [0.35, 0.0],
+          [0.3, 0.3],
+          [-1.25, 1.05],
+          [-1.6, 1.05],
+          [-0.45, 0.05]
+        ],
+        0.03
+      ),
+      O,
+      [0.86, 16.95, 0],
+      [0, 0, -0.16]
+    );
+    add(
+      r,
+      wedge(
+        0.08,
+        [
+          [0.25, 0.0],
+          [0.3, 0.22],
+          [-0.35, 0.75],
+          [-0.5, 0.75],
+          [-0.2, 0.05]
+        ],
+        0.02
+      ),
+      O,
+      [-0.88, 16.85, 0],
+      [0, 0, 0.2]
+    );
+    /* 腕 */
+    tag('arm');
+    for (const s of S2) {
+      const Sh = [s * 3.3, 14.6, 0],
+        E = [s * 4.0, 11.45, -0.25],
+        W2 = [s * 4.1, 8.55, 0.65];
+      add(r, cyl(0.75, 0.75, 1.5, 'x'), dk, [s * 3.15, 14.6, 0]);
+      /* 肩: 横へ張り出す大きな箱。上は平ら、下を斜めに落とす */
+      add(
+        r,
+        wedge(
+          2.35,
+          [
+            [1.35, -1.05],
+            [1.7, -0.25],
+            [1.55, 0.95],
+            [1.0, 1.3],
+            [-1.0, 1.3],
+            [-1.55, 0.95],
+            [-1.7, -0.25],
+            [-1.35, -1.05]
+          ],
+          0.24,
+          (z, y) => (y < -0.6 ? 0.8 : 1)
+        ),
+        W,
+        [s * 4.15, 14.95, 0],
+        [0, 0, s * 0.05]
+      );
+      add(
+        r,
+        wedge(
+          0.34,
+          [
+            [1.0, -0.75],
+            [1.3, 0.0],
+            [1.0, 0.8],
+            [-1.0, 0.8],
+            [-1.3, 0.0],
+            [-1.0, -0.75]
+          ],
+          0.1
+        ),
+        K,
+        [s * 5.4, 14.95, 0],
+        [0, 0, s * 0.05]
+      );
+      for (let i = 0; i < 3; i++) add(r, blob(1.0, 0.12, 0.12, { b: 0.03 }), rb, [s * 4.2, 15.45 - i * 0.28, 1.62]);
+      add(r, blob(1.7, 0.2, 2.3, { b: 0.05 }), O, [s * 4.1, 13.82, 0]);
+      let o = seg(r, Sh, E, blob(1.0, 3.5, 1.1), dk);
+      add(o, blob(1.35, 1.4, 1.45, { b: 0.16 }), W, [s * 0.04, -0.75, 0]);
+      joint(r, E, 0.62, 1.45, '#d98a3c');
+      o = seg(r, E, W2, blob(1.0, 3.1, 1.1), dk);
+      add(
+        o,
+        wedge(
+          1.8,
+          [
+            [0.95, 1.25],
+            [1.15, 0.4],
+            [1.2, -1.3],
+            [-1.1, -1.3],
+            [-1.25, 0.2],
+            [-0.9, 1.3]
+          ],
+          0.2,
+          (z, y) => (y > 0.8 ? 0.84 : 1)
+        ),
+        W
+      );
+      add(
+        o,
+        wedge(
+          0.3,
+          [
+            [0.75, 0.9],
+            [0.95, -1.0],
+            [-0.85, -1.0],
+            [-0.95, 0.7]
+          ],
+          0.08
+        ),
+        K,
+        [s * 0.95, -0.05, 0]
+      );
+      add(o, blob(1.5, 0.26, 1.9, { b: 0.06 }), dk, [0, -1.38, 0]);
+      fist(r, s, E, W2, 1.0);
+    }
+    tagAll(r);
+    return {
+      r,
+      H: [1.5, 10.3, 0],
+      N: [2.05, 6.25, 0.75],
+      A: [2.6, 1.5, -0.3],
+      W: 11.3,
+      K: 15.75,
+      Sh: [3.3, 14.6, 0],
+      E: [4.0, 11.45, -0.25],
+      w: [4.1, 8.55, 0.65]
+    };
+  };
+  /* ===== 重歩兵: 低い頭、太い胴、丸太のような脚。右肩はトゲ、左肩は盾 ===== */
+  B.grunt = P => {
+    EK = 0.3;
+    const r = (CUR = new T.Group()),
+      W = ((TG = []), M(P[0])),
+      K = M(P[1]),
+      Y = M('#e0a62e', 0, 0, false),
+      bolt = (p, x, y, z, ax = 'z', q = 0.15) => add(p, cyl(q, q, 0.14, ax, 8), st, [x, y, z]);
+    tag('leg');
+    for (const s of S2) {
+      const H = [s * 1.95, 9.6, 0],
+        N = [s * 2.7, 5.75, 0.7],
+        A = [s * 3.1, 1.6, -0.3];
+      add(r, cyl(1.25, 1.25, 1.9, 'x', 16), dk, H);
+      let o = seg(r, H, N, blob(1.6, 3.8, 1.7), dk);
+      add(
+        o,
+        wedge(
+          2.6,
+          [
+            [1.4, 1.7],
+            [1.7, 0.6],
+            [1.55, -1.35],
+            [-1.35, -1.35],
+            [-1.65, 0.4],
+            [-1.2, 1.8]
+          ],
+          0.36
+        ),
+        K,
+        [s * 0.2, 0, 0.05]
+      );
+      joint(r, N, 1.0, 2.3, '#e0a62e');
+      add(
+        r,
+        wedge(
+          2.1,
+          [
+            [0.7, -1.05],
+            [1.6, -0.7],
+            [1.75, 0.6],
+            [1.1, 1.3],
+            [0.3, 1.0],
+            [0.3, -0.9]
+          ],
+          0.24
+        ),
+        W,
+        [N[0], N[1] + 0.05, N[2] + 0.25]
+      );
+      for (const q of S2) bolt(r, N[0] + q * 0.6, N[1] + 0.05, N[2] + 2.02);
+      /* すね: 8角の太い筒。横に補助スラスター */
+      o = seg(r, N, A, blob(1.6, 4.0, 1.7), dk);
+      add(o, blob(3.1, 3.9, 3.4, { b: 0.7, top: 0.74, bot: 1.02 }), W, [0, -0.35, 0]);
+      add(o, blob(3.25, 0.55, 3.55, { b: 0.2 }), K, [0, -1.95, 0]);
+      add(o, blob(1.5, 1.9, 0.3, { b: 0.1, top: 0.8 }), K, [0, -0.4, 1.62], [-0.12, 0, 0]);
+      for (let i = 0; i < 3; i++)
+        add(o, blob(1.0, 0.14, 0.14, { b: 0.03 }), rb, [0, -0.0 - i * 0.34, 1.82], [-0.12, 0, 0]);
+      add(o, blob(0.9, 2.0, 1.7, { b: 0.2, top: 0.8 }), K, [s * 1.6, -0.35, -0.2]);
+      nozzle(o, [s * 1.65, -1.55, -0.3], 0.52, 1.0, [0.15, 0, s * 0.12]);
+      nozzle(o, [0, -0.95, -1.95], 0.62, 1.1, [0.45, 0, 0]);
+      /* 足: 鉄の塊 */
+      add(r, cyl(0.95, 0.95, 2.2, 'x'), st, A);
+      add(
+        r,
+        wedge(
+          2.9,
+          [
+            [-2.0, 0.05],
+            [-1.9, 1.1],
+            [-0.5, 1.7],
+            [1.3, 1.6],
+            [3.0, 0.85],
+            [3.2, 0.05]
+          ],
+          0.28
+        ),
+        K,
+        [A[0], 0, 0.1]
+      );
+      add(r, blob(3.0, 0.3, 1.2, { b: 0.08 }), rb, [A[0], 0.2, 2.6]);
+      for (const q of S2) bolt(r, A[0] + q * 0.9, 0.95, 2.75, 'z', 0.18);
+    }
+    tag('hips');
+    add(r, blob(3.5, 1.7, 2.5), dk, [0, 9.7, 0]);
+    add(
+      r,
+      wedge(
+        1.7,
+        [
+          [1.4, 0.9],
+          [1.75, 0.2],
+          [1.4, -1.5],
+          [0.7, -1.6],
+          [0.4, 0.9]
+        ],
+        0.2,
+        (z, y) => (y < -1 ? 0.75 : 1)
+      ),
+      W,
+      [0, 9.7, 0.1]
+    );
+    for (const s of S2) {
+      add(
+        r,
+        wedge(
+          1.5,
+          [
+            [1.35, 0.7],
+            [1.7, -0.2],
+            [1.5, -1.3],
+            [1.0, -1.3],
+            [0.8, 0.6]
+          ],
+          0.16
+        ),
+        K,
+        [s * 1.75, 9.8, 0.1],
+        [-0.08, 0, s * 0.1]
+      );
+      add(
+        r,
+        wedge(
+          0.6,
+          [
+            [1.2, 0.8],
+            [1.45, -0.4],
+            [1.1, -1.4],
+            [-1.1, -1.4],
+            [-1.45, -0.4],
+            [-1.2, 0.8]
+          ],
+          0.16
+        ),
+        W,
+        [s * 3.1, 9.8, 0],
+        [0, 0, s * 0.18]
+      );
+    }
+    add(
+      r,
+      wedge(
+        3.0,
+        [
+          [-1.0, 0.7],
+          [-1.7, -0.2],
+          [-1.6, -1.4],
+          [-1.1, -1.4],
+          [-0.8, 0.5]
+        ],
+        0.16
+      ),
+      K,
+      [0, 9.7, 0]
+    );
+    add(r, cyl(1.6, 1.75, 0.4, 'y', 16), st, [0, 10.7, 0]);
+    tag('torso');
+    add(r, blob(2.7, 1.5, 2.2, { top: 1.15 }), dk, [0, 11.45, 0]);
+    /* 胴: 樽のように太い。前が斜めに張り出す */
+    add(
+      r,
+      wedge(
+        5.3,
+        [
+          [1.5, -1.9],
+          [2.35, -0.9],
+          [2.45, 0.6],
+          [1.6, 1.7],
+          [-1.4, 1.75],
+          [-2.1, 0.8],
+          [-1.9, -1.1],
+          [-1.2, -1.9]
+        ],
+        0.5,
+        (z, y) => (y < -1.4 ? 0.74 : 1)
+      ),
+      W,
+      [0, 13.6, 0]
+    );
+    add(
+      r,
+      wedge(
+        2.5,
+        [
+          [2.0, -1.5],
+          [2.75, -0.8],
+          [2.85, 0.4],
+          [2.0, 1.35],
+          [1.4, 1.1],
+          [1.4, -1.4]
+        ],
+        0.24,
+        (z, y) => (y < -1 ? 0.75 : 1)
+      ),
+      K,
+      [0, 13.55, 0]
+    );
+    add(r, blob(1.4, 0.24, 0.16, { b: 0.05 }), Y, [0, 13.4, 2.86], [0.06, 0, 0]);
+    for (const s of S2) {
+      add(r, cyl(0.34, 0.34, 0.4, 'z', 12), dk, [s * 1.95, 14.0, 2.35]);
+      add(r, new T.CircleGeometry(0.25, 14), lit('#fff0c8'), [s * 1.95, 14.0, 2.57]);
+      for (let i = 0; i < 3; i++)
+        add(r, blob(0.75, 0.13, 0.14, { b: 0.03 }), rb, [s * 1.95, 13.3 - i * 0.3, 2.36 - i * 0.14], [0.25, 0, 0]);
+      /* 動力パイプ: 腹から脇腹を回って背中へ */
+      hose(
+        r,
+        [
+          [s * 0.9, 12.0, 2.0],
+          [s * 2.1, 11.4, 2.0],
+          [s * 2.95, 11.7, 0.4],
+          [s * 2.4, 12.6, -1.7]
+        ],
+        0.32,
+        K
+      );
+      for (const p of [
+        [s * 1.5, 11.6, 2.08],
+        [s * 2.65, 11.45, 1.2],
+        [s * 2.85, 11.95, -0.4]
+      ])
+        add(r, cyl(0.42, 0.42, 0.3, 'y', 10), st, p, [0.4, 0, s * 0.6]);
+    }
+    add(r, blob(3.6, 0.6, 2.6, { b: 0.18 }), K, [0, 15.35, 0]);
+    /* 背中: 大きな箱と太い噴射口 */
+    add(r, blob(3.4, 3.0, 1.6, { b: 0.25 }), K, [0, 13.9, -2.3]);
+    for (const s of S2) {
+      nozzle(r, [s * 0.95, 12.3, -2.6], 0.78, 1.3, [0.4, 0, 0]);
+      add(r, cyl(0.4, 0.4, 1.2, 'y', 10), dk, [s * 1.1, 15.6, -2.3]);
+    }
+    /* 頭: 首なしで胴に沈む。角ばった兜に、横へ動く1つ目の溝 */
+    tag('head');
+    add(r, cyl(1.0, 1.15, 0.35, 'y', 14), rb, [0, 15.65, 0.05]);
+    add(
+      r,
+      wedge(
+        2.0,
+        [
+          [1.05, -0.7],
+          [1.2, -0.35],
+          [-1.2, -0.3],
+          [-1.35, -0.75]
+        ],
+        0.14
+      ),
+      W,
+      [0, 16.4, 0.05]
+    );
+    add(r, blob(1.8, 0.62, 1.95, { b: 0.14 }), rb, [0, 16.2, 0.05]);
+    add(
+      r,
+      wedge(
+        2.15,
+        [
+          [1.4, -0.12],
+          [1.2, 0.3],
+          [0.4, 0.78],
+          [-0.8, 0.78],
+          [-1.45, 0.3],
+          [-1.5, -0.95],
+          [-0.75, -0.95],
+          [-0.55, -0.1]
+        ],
+        0.24,
+        (z, y) => (y > 0.6 ? 0.78 : 1)
+      ),
+      W,
+      [0, 16.55, 0.05]
+    );
+    for (const s of S2) {
+      add(
+        r,
+        wedge(
+          0.32,
+          [
+            [0.9, 0.0],
+            [0.9, -0.85],
+            [-0.2, -1.0],
+            [-0.9, -0.6],
+            [-0.7, 0.1]
+          ],
+          0.08
+        ),
+        K,
+        [s * 1.05, 16.5, 0.05]
+      );
+      add(r, cyl(0.26, 0.26, 0.24, 'x', 8), st, [s * 1.2, 16.2, -0.35]);
+    }
+    add(r, blob(1.0, 0.34, 0.3, { b: 0.08 }), W, [0, 15.82, 1.12]);
+    EYEO = lens(r, [0.28, 16.22, 0.92], 0.23, '#ff7a4a');
+    EYEO.parent.userData.slide = 1;
+    add(
+      r,
+      wedge(
+        0.26,
+        [
+          [0.95, 0.55],
+          [0.5, 1.05],
+          [-0.7, 1.08],
+          [-0.9, 0.7]
+        ],
+        0.06
+      ),
+      K,
+      [0, 16.4, 0.05]
+    );
+    /* 腕: 右はトゲ付きの肩、左は盾を固定した肩 */
+    tag('arm');
+    for (const s of S2) {
+      const Sh = [s * 3.5, 14.0, 0],
+        E = [s * 4.4, 10.7, -0.25],
+        W2 = [s * 4.5, 7.6, 0.8];
+      add(r, cyl(0.95, 0.95, 1.8, 'x'), dk, [s * 3.4, 14.0, 0]);
+      if (s < 0) {
+        add(
+          r,
+          wedge(
+            2.5,
+            [
+              [1.3, -1.2],
+              [1.8, -0.3],
+              [1.6, 1.0],
+              [0.8, 1.6],
+              [-0.8, 1.6],
+              [-1.6, 1.0],
+              [-1.8, -0.3],
+              [-1.3, -1.2]
+            ],
+            0.5,
+            (z, y) => (y < -0.8 ? 0.82 : 1)
+          ),
+          K,
+          [-4.5, 14.35, 0],
+          [0, 0, -0.04]
+        );
+        /* 突進用の爪: 外へ突き出す分厚いくさびを2段 */
+        for (const [y, l, w] of [
+          [14.95, 2.0, 2.2],
+          [13.95, 1.45, 1.8]
+        ]) {
+          const g = new T.Group();
+          g.position.set(-5.5, y, 0);
+          g.rotation.y = -PI / 2;
+          r.add(g);
+          add(
+            g,
+            wedge(
+              w,
+              [
+                [-0.2, 0.42],
+                [0.5, 0.45],
+                [l, -0.12],
+                [l, -0.3],
+                [0.5, -0.42],
+                [-0.2, -0.42]
+              ],
+              0.08,
+              (z, q) => (z > 1 ? 0.55 : 1)
+            ),
+            Y
+          );
+          add(g, blob(w + 0.2, 1.0, 0.5, { b: 0.1 }), dk, [0, 0, 0.05]);
+        }
+        add(
+          r,
+          wedge(
+            1.5,
+            [
+              [1.2, 0.0],
+              [1.0, 0.45],
+              [-1.0, 0.45],
+              [-1.2, 0.0]
+            ],
+            0.12
+          ),
+          W,
+          [-4.4, 15.9, 0],
+          [0, 0, 0.1]
+        );
+      } else {
+        add(r, blob(2.0, 2.2, 2.5, { b: 0.3 }), W, [4.35, 14.3, 0]);
+        const g = new T.Group();
+        g.position.set(5.75, 13.6, 0);
+        g.rotation.z = 0.08;
+        r.add(g);
+        add(
+          g,
+          wedge(
+            0.62,
+            [
+              [1.3, 2.5],
+              [2.0, 1.7],
+              [1.9, -1.9],
+              [1.1, -2.9],
+              [-1.1, -2.9],
+              [-1.9, -1.9],
+              [-2.0, 1.7],
+              [-1.3, 2.5]
+            ],
+            0.18
+          ),
+          W
+        );
+        add(
+          g,
+          wedge(
+            0.3,
+            [
+              [0.8, 1.7],
+              [1.3, 1.1],
+              [1.2, -1.3],
+              [0.6, -2.0],
+              [-0.6, -2.0],
+              [-1.2, -1.3],
+              [-1.3, 1.1],
+              [-0.8, 1.7]
+            ],
+            0.08
+          ),
+          K,
+          [0.42, 0, 0]
+        );
+        add(g, blob(0.7, 0.7, 1.0), dk, [-0.55, 0.6, 0]);
+        for (const y of [1.9, -2.2]) for (const z of [-0.8, 0.8]) bolt(g, 0.36, y, z, 'x', 0.18);
+        label(g, '盾-3', P[1], 1.5, [0.34, 2.0, 0], [0, PI / 2, 0]);
+      }
+      let o = seg(r, Sh, E, blob(1.4, 3.6, 1.5), dk);
+      add(o, blob(1.75, 1.5, 1.85, { b: 0.25 }), W, [s * 0.05, -0.85, 0]);
+      joint(r, E, 0.82, 1.9, '#e0a62e');
+      o = seg(r, E, W2, blob(1.3, 3.3, 1.4), dk);
+      add(o, blob(2.35, 2.8, 2.4, { b: 0.45, top: 0.82 }), W, [0, -0.05, 0]);
+      add(o, blob(2.5, 0.5, 2.55, { b: 0.16 }), K, [0, -1.2, 0]);
+      add(o, blob(0.3, 1.3, 1.2, { b: 0.08 }), K, [s * 1.1, 0.1, 0]);
+      add(o, cyl(0.8, 0.8, 0.35, 'y', 12), st, [0, -1.55, 0]);
+      fist(r, s, E, W2, 1.25);
+    }
+    tagAll(r);
+    return {
+      r,
+      H: [1.95, 9.6, 0],
+      N: [2.7, 5.75, 0.7],
+      A: [3.1, 1.6, -0.3],
+      W: 10.8,
+      K: 15.6,
+      Sh: [3.5, 14.0, 0],
+      E: [4.4, 10.7, -0.25],
+      w: [4.5, 7.6, 0.8]
+    };
+  };
+  /* 陣営ごとの塗装 */
+  const PAL = (RIGX.PAL = {
+    std: [
+      ['#d8cfba', '#2f807a'],
+      ['#cdbfae', '#b8502a']
+    ],
+    fast: [
+      ['#7488a0', '#39465a', '#d0602c'],
+      ['#8a5b58', '#3b2a33', '#f0b62e']
+    ],
+    heavy: [
+      ['#c98a26', '#5b4f33'],
+      ['#7c4a5e', '#3d2a3a']
+    ],
+    lady: [
+      ['#f2f1ee', '#c22f3c'],
+      ['#4a4753', '#ff6a3c']
+    ],
+    guard: [
+      ['#dcd9cd', '#1f4e5e', '#e0b02e', '#f4f1e6'],
+      ['#cbb9a4', '#6a4238', '#e8a32e', '#f6ead8']
+    ],
+    quad: [
+      ['#b9bdb6', '#454d57', '#d8622c', '#e9e4d6'],
+      ['#75594a', '#2e2a30', '#e8b02e', '#efe2c6']
+    ],
+    ace: [
+      ['#e8e4d8', '#3f6f8c'],
+      ['#cbb9a4', '#6a4238']
+    ],
+    grunt: [
+      ['#8a8468', '#4f4a38'],
+      ['#7c4a5e', '#3d2a3a']
+    ],
+    drone: [
+      ['#ffffff', '#3a3f46', '#d9812c', '#f4f2ea'],
+      ['#e0b7a0', '#372d2c', '#e0563c', '#f6e8dc']
+    ]
+  });
+  const metal = tex((g, w, h) => {
+    g.fillStyle = '#f2f2f2';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      g.strokeStyle = rnd() < 0.5 ? `rgba(30,32,38,${0.05 + rnd() * 0.14})` : `rgba(255,255,255,${0.1 + rnd() * 0.3})`;
+      g.lineWidth = 0.6 + rnd() * 1.2;
+      g.beginPath();
+      const x = rnd() * w,
+        y = rnd() * h,
+        l = 20 + rnd() * 120;
+      g.moveTo(x, y);
+      g.lineTo(x + rnd() * 10 - 5, y + l);
+      g.stroke();
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = rnd() * w,
+        y = rnd() * h,
+        q = 14 + rnd() * 50,
+        a = g.createRadialGradient(x, y, 0, x, y, q);
+      a.addColorStop(0, `rgba(${rnd() < 0.5 ? '96,62,40' : '30,30,36'},.22)`);
+      a.addColorStop(1, 'rgba(40,34,30,0)');
+      g.fillStyle = a;
+      g.fillRect(x - q, y - q, q * 2, q * 2);
+    }
+    g.strokeStyle = 'rgba(20,22,28,.55)';
+    g.lineWidth = 2;
+    for (const y of [90, 300, 410]) {
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(w, y);
+      g.stroke();
+    }
+    for (const x of [130, 390]) {
+      g.beginPath();
+      g.moveTo(x, 90);
+      g.lineTo(x, 300);
+      g.stroke();
+    }
+    for (let i = 0; i < 20; i++) {
+      g.fillStyle = 'rgba(20,22,28,.6)';
+      g.beginPath();
+      g.arc(13 + i * 26, 100, 2.4, 0, 7);
+      g.arc(13 + i * 26, 290, 2.4, 0, 7);
+      g.fill();
+    }
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = 'rgba(255,255,255,.75)';
+      g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 7, 1 + rnd() * 2);
+    }
+  });
+  /* 都市迷彩: 灰色4色の角ばった斑を、板金の汚れの下に敷く */
+  const camo = tex(
+    (g, w, h) => {
+      g.fillStyle = '#8b9096';
+      g.fillRect(0, 0, w, h);
+      const B0 = 32;
+      for (const [c, n, z] of [
+        ['#b9bdc0', 46, 5],
+        ['#5c626a', 52, 5],
+        ['#33383f', 30, 4],
+        ['#c9ccce', 20, 3]
+      ]) {
+        g.fillStyle = c;
+        for (let i = 0; i < n; i++) {
+          let x = ((rnd() * w) / B0) | 0,
+            y = ((rnd() * h) / B0) | 0;
+          for (let k = 0; k < z * 2; k++) {
+            const a = 1 + ((rnd() * 3) | 0),
+              b = 1 + ((rnd() * 2) | 0);
+            for (const ox of [0, -w]) for (const oy of [0, -h]) g.fillRect(x * B0 + ox, y * B0 + oy, a * B0, b * B0);
+            x = (x + ((rnd() * 3) | 0) - 1 + 32) % 32;
+            y = (y + ((rnd() * 3) | 0) - 1 + 32) % 32;
+          }
+        }
+      }
+      g.globalCompositeOperation = 'multiply';
+      g.drawImage(panel.image, 0, 0, w, h);
+      g.globalCompositeOperation = 'source-over';
+    },
+    1024,
+    1024
+  );
+  const mats = {
+    camo: new T.MeshStandardMaterial({
+      map: camo,
+      vertexColors: true,
+      roughness: 0.66,
+      metalness: 0.08,
+      flatShading: true
+    }),
+    paint: new T.MeshStandardMaterial({
+      map: panel,
+      vertexColors: true,
+      roughness: 0.6,
+      metalness: 0.1,
+      flatShading: true
+    }),
+    mech: new T.MeshStandardMaterial({
+      map: metal,
+      vertexColors: true,
+      roughness: 0.48,
+      metalness: 0.28,
+      flatShading: true
+    }),
+    glass: new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.12,
+      metalness: 0.4,
+      emissive: '#123c46',
+      emissiveIntensity: 0.7
+    }),
+    lit: new T.MeshBasicMaterial({ vertexColors: true })
+  };
+  const txt = (t, c) =>
+      decal('r' + t + c, 256, 96, g => {
+        g.fillStyle = c;
+        g.font = '900 ' + (t.length > 3 ? 56 : 80) + 'px "Dela Gothic One",Impact,sans-serif';
+        g.textAlign = 'center';
+        g.fillText(t, 128, 78);
+        chip(g, 256, 96, 30);
+      }),
+    tiger = () =>
+      decal('tg', 256, 24, g => {
+        g.fillStyle = '#e8b22e';
+        g.fillRect(0, 0, 256, 24);
+        g.fillStyle = '#201d20';
+        for (let i = -1; i < 9; i++) {
+          g.beginPath();
+          g.moveTo(i * 32, 24);
+          g.lineTo(i * 32 + 16, 24);
+          g.lineTo(i * 32 + 32, 0);
+          g.lineTo(i * 32 + 16, 0);
+          g.fill();
+        }
+        chip(g, 256, 24, 20);
+      });
+  /* 部品の一覧を材質ごとに1つのメッシュへ */
+  function bake(node, list, out, uk = 1) {
+    const by = {};
+    for (const [o, m] of list) {
+      const k = o.material.k;
+      if (k === 'txt' || k === 'tiger') {
+        const q = new T.Mesh(o.geometry, k === 'txt' ? txt(o.material.t, o.material.c) : tiger());
+        m.decompose(q.position, q.quaternion, q.scale);
+        q.receiveShadow = true;
+        node.add(q);
+        out.push(q);
+        continue;
+      }
+      (by[k] = by[k] || []).push([o, m]);
+    }
+    for (const k in by) {
+      const P = [],
+        N = [],
+        C = [],
+        U = [],
+        v = V(),
+        n3 = new T.Matrix3(),
+        col = new T.Color();
+      for (const [o, m] of by[k]) {
+        let g = o.geometry;
+        if (g.index) g = g.toNonIndexed();
+        if (!g.attributes.normal) g.computeVertexNormals();
+        n3.getNormalMatrix(m);
+        col.set(o.material.c);
+        const p = g.attributes.position,
+          n = g.attributes.normal,
+          c = g.attributes.color,
+          u = g.attributes.uv;
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(m);
+          P.push(v.x, v.y, v.z);
+          v.fromBufferAttribute(n, i).applyMatrix3(n3).normalize();
+          N.push(v.x, v.y, v.z);
+          const q = c ? c.getX(i) : 1;
+          C.push(col.r * q, col.g * q, col.b * q);
+          U.push(u ? u.getX(i) * uk : 0, u ? u.getY(i) * uk : 0);
+        }
+      }
+      const g = new T.BufferGeometry();
+      for (const [q, a, z] of [
+        ['position', P, 3],
+        ['normal', N, 3],
+        ['color', C, 3],
+        ['uv', U, 2]
+      ])
+        g.setAttribute(q, new T.Float32BufferAttribute(a, z));
+      const q = mesh(g, mats[k], k !== 'lit');
+      node.add(q);
+      out.push(q);
+    }
+  }
+  const RX = a => new T.Matrix4().makeRotationX(a),
+    TR = v => new T.Matrix4().makeTranslation(v.x, v.y, v.z),
+    ang = (a, b) => Math.atan2(-(b.z - a.z), -(b.y - a.y)),
+    plane = (a, b) => Math.hypot(b.y - a.y, b.z - a.z);
+  const near = (p, a, b, out) => {
+    const d = b.clone().sub(a),
+      t = p.clone().sub(a).dot(d) / d.lengthSq();
+    out.t = t;
+    return p.distanceTo(a.clone().addScaledVector(d, clamp(t, 0, 1)));
+  };
+  function build(kind, team, eyeC) {
+    const D = B[kind](PAL[kind][team]),
+      Y = new T.Matrix4().makeRotationY(PI),
+      fl = q => V(-q[0], q[1], -q[2]),
+      all = [];
+    const rest = {},
+      nodes = {},
+      J = {}; /* 左(-x)と右(+x)の関節位置。前は -z */
+    for (const s of S2) {
+      const m = q => V(s * q[0], q[1], -q[2]),
+        k = s < 0 ? 'L' : 'R';
+      J[k] = { H: m(D.H), N: m(D.N), C: D.C && m(D.C), A: m(D.A), Sh: m(D.Sh), E: m(D.E), w: m(D.w) };
+      if (D.quad) {
+        const q = a => V(s * a[0], a[1], a[2]);
+        J[s < 0 ? 'P' : 'Q'] = { H: q(D.H), N: q(D.N), A: q(D.A) };
+      }
+    }
+    const hips = new T.Group();
+    rest.hips = TR(V(0, D.H[1], 0));
+    nodes.hips = hips;
+    const mk = (n, par, m) => {
+      const g = new T.Group();
+      g.position.setFromMatrixPosition(rest[par].clone().invert().multiply(m));
+      nodes[par].add(g);
+      nodes[n] = g;
+      rest[n] = m;
+      return g;
+    };
+    mk('torso', 'hips', TR(V(0, D.W, 0)));
+    mk('head', 'torso', TR(V(0, D.K, 0)));
+    const leg = {},
+      arm = {};
+    for (const k of D.quad ? ['L', 'R', 'P', 'Q'] : ['L', 'R']) {
+      const j = J[k],
+        p1 = ang(j.H, j.N),
+        p2 = ang(j.N, j.C || j.A);
+      mk('th' + k, 'hips', TR(j.H).multiply(RX(p1)));
+      mk('kn' + k, 'th' + k, TR(j.N).multiply(RX(p2)));
+      if (j.C) mk('mt' + k, 'kn' + k, TR(j.C).multiply(RX(ang(j.C, j.A))));
+      mk('ft' + k, (j.C ? 'mt' : 'kn') + k, TR(j.A));
+      leg[k] = { th: nodes['th' + k], kn: nodes['kn' + k], mt: nodes['mt' + k], ft: nodes['ft' + k] };
+      if (k > 'L' && k < 'R') continue;
+      mk('u' + k, 'torso', TR(j.Sh).multiply(RX(ang(j.Sh, j.E))));
+      mk('f' + k, 'u' + k, TR(j.E).multiply(RX(ang(j.E, j.w))));
+      arm[k] = { u: nodes['u' + k], f: nodes['f' + k] };
+    }
+    const o1 = {},
+      pick0 = (p, tag) => {
+        const rr = D.quad && p.z > 0 && (tag === 'leg' || tag === 'wheel'),
+          k = p.x < 0 ? (rr ? 'P' : 'L') : rr ? 'Q' : 'R',
+          j = J[k];
+        if (tag === 'wheel') return 'ft' + k;
+        if (tag === 'leg') {
+          const c = [['th', j.H, j.N], ['kn', j.N, j.C || j.A], ...(j.C ? [['mt', j.C, j.A]] : [])];
+          if (!D.quad && p.y < j.A.y + 0.25) return 'ft' + k;
+          let b = '',
+            bd = 1e9;
+          for (const [n, a, q] of c) {
+            const d = near(p, a, q, o1) + (o1.t < 0 ? 0.02 : 0);
+            if (d < bd - 0.001) {
+              bd = d;
+              b = n;
+              if (n === 'th' && o1.t < 0.06) b = 'hips';
+            }
+          }
+          return b === 'hips' ? b : b + k;
+        }
+        if (tag === 'arm') {
+          const d1 = near(p, j.Sh, j.E, o1),
+            t1 = o1.t;
+          if (Math.abs(p.x) < Math.abs(j.Sh.x) - 0.35 && p.y > j.E.y) return 'torso';
+          const e = j.w.clone().add(j.w.clone().sub(j.E).multiplyScalar(0.6)),
+            d2 = near(p, j.E, e, o1);
+          return (d2 <= d1 + 0.01 || t1 > 0.97 ? 'f' : 'u') + k;
+        }
+        return tag || 'torso';
+      },
+      pick = (p, tag) => {
+        const n = pick0(p, tag),
+          k = p.x < 0 ? 'L' : 'R',
+          j = J[k];
+        return RIGX.on &&
+          n === 'torso' &&
+          (tag === 'arm' || tag === 'torso') &&
+          !D.quad &&
+          Math.abs(p.x) >= Math.abs(j.Sh.x) - 0.1 &&
+          p.y > j.Sh.y - 2.2
+          ? 'u' + k
+          : n;
+      };
+    const seg = {},
+      push = (n, o, m) => {
+        (seg[n] = seg[n] || []).push([o, m]);
+      },
+      flames = [],
+      pist = [],
+      eyes = [];
+    let slide = null;
+    D.r.applyMatrix4(Y);
+    D.r.updateMatrixWorld(true);
+    const walk = (c, tag) => {
+      const u = c.userData;
+      if (u.box) {
+        for (const q of c.children) walk(q, q.userData.tag);
+        return;
+      }
+      tag = u.tag || tag;
+      if (u.p) {
+        const A = u.p.a.clone().applyMatrix4(c.matrixWorld),
+          E = u.p.b.clone().applyMatrix4(c.matrixWorld);
+        const a = tag === 'torso' ? 'torso' : pick(A, tag),
+          b = tag === 'torso' ? 'hips' : pick(E, tag);
+        pist.push({
+          a,
+          b,
+          A: A.applyMatrix4(rest[a].clone().invert()),
+          E: E.applyMatrix4(rest[b].clone().invert()),
+          r: u.p.r
+        });
+        return;
+      }
+      const bx = new T.Box3().setFromObject(c, true).getCenter(V());
+      const n = u.noz ? pick(V().setFromMatrixPosition(c.matrixWorld), tag) : pick(bx, tag),
+        inv = rest[n].clone().invert();
+      if (u.slide) {
+        slide = { n, c, inv };
+        return;
+      }
+      c.traverse(o => {
+        if (o.userData.noz) {
+          const f = new T.Group(),
+            m = inv.clone().multiply(o.matrixWorld);
+          m.decompose(f.position, f.quaternion, f.scale);
+          f.scale.setScalar(1);
+          const { r, l } = o.userData.noz;
+          f.translateY(-l * 0.55);
+          const a = mesh(
+              new T.ConeGeometry(r * 0.78, r * 6.4, 9, 1, true).rotateX(PI).translate(0, -r * 3.2, 0),
+              FA,
+              false
+            ),
+            w = mesh(new T.ConeGeometry(r * 0.42, r * 4, 8).rotateX(PI).translate(0, -r * 2, 0), FB, false);
+          f.add(a, w);
+          if (r > 0.55) {
+            const g = glow('#ffb050', r * 5);
+            f.add(g);
+          }
+          f.userData.r = r;
+          nodes[n].add(f);
+          flames.push(f);
+        }
+        if (!o.isMesh) return;
+        const m = inv.clone().multiply(o.matrixWorld);
+        if (o === EYEO) eyes.push([n, o, m]);
+        else push(n, o, m);
+      });
+    };
+    for (const c of [...D.r.children]) walk(c, c.userData.tag);
+    let eye = null;
+    const putEye = (par, o, m) => {
+      eye = new T.Mesh(o.geometry, new T.MeshBasicMaterial({ color: eyeC }));
+      eye.userData.c = eyeC;
+      m.decompose(eye.position, eye.quaternion, eye.scale);
+      par.add(eye);
+      all.push(eye);
+    };
+    for (const [n, o, m] of eyes) putEye(nodes[n], o, m);
+    let lens = null;
+    if (slide) {
+      const { n, c, inv } = slide;
+      lens = new T.Group();
+      const m0 = inv.clone().multiply(c.matrixWorld);
+      lens.position.setFromMatrixPosition(m0);
+      nodes[n].add(lens);
+      const li = TR(lens.position).invert(),
+        L = [];
+      c.traverse(o => {
+        if (!o.isMesh) return;
+        const m = li.clone().multiply(inv).multiply(o.matrixWorld);
+        if (o === EYEO) putEye(lens, o, m);
+        else L.push([o, m]);
+      });
+      bake(lens, L, all);
+      lens.userData.x = lens.position.x;
+    }
+    const fade = [];
+    for (const n in seg) {
+      const out = [];
+      bake(nodes[n], seg[n], out);
+      all.push(...out);
+      if (n === 'torso' || n === 'uL' || n === 'uR' || n === 'head') fade.push(...out);
+    }
+    /* 関節をまたぐシリンダー: 筒は上側、棒は下側に付き、互いの方を向く */
+    for (const q of pist) {
+      const A = nodes[q.a],
+        E = nodes[q.b],
+        l = q.A.clone().applyMatrix4(rest[q.a]).distanceTo(q.E.clone().applyMatrix4(rest[q.b]));
+      q.t = new T.Group();
+      q.d = new T.Group();
+      q.t.position.copy(q.A);
+      q.d.position.copy(q.E);
+      A.add(q.t);
+      E.add(q.d);
+      q.nA = A;
+      q.nE = E;
+      const I = new T.Matrix4(),
+        b = (g, m, z) => [
+          { geometry: g, material: m },
+          I.clone()
+            .makeRotationX(PI / 2)
+            .setPosition(0, 0, z)
+        ];
+      bake(
+        q.t,
+        [
+          b(cyl(q.r, q.r, l * 0.58), dk, l * 0.29),
+          [{ geometry: cyl(q.r * 1.15, q.r * 1.15, q.r * 2.2, 'x'), material: st }, I.clone()]
+        ],
+        all
+      );
+      bake(
+        q.d,
+        [
+          b(cyl(q.r * 0.55, q.r * 0.55, l * 0.72), ch, l * 0.36),
+          [{ geometry: cyl(q.r * 1.15, q.r * 1.15, q.r * 2.2, 'x'), material: st }, I.clone()]
+        ],
+        all
+      );
+    }
+    const j = J.L;
+    const quad = D.quad
+      ? ['L', 'R', 'P', 'Q'].map((k, i) => {
+          const j = J[k],
+            l1 = plane(j.H, j.N),
+            l2 = plane(j.N, j.A),
+            t = [1, -1].map(q => Math.abs(bend(j.A.y - j.H.y, j.A.z - j.H.z, l1, l2, q)[0] - ang(j.H, j.N)));
+          return {
+            ...leg[k],
+            z: j.A.z,
+            y: j.A.y,
+            hz: j.H.z,
+            l1,
+            l2,
+            s: t[0] < t[1] ? 1 : -1,
+            q: { y: j.A.y, z: j.A.z }
+          };
+        })
+      : null;
+    const hv = {};
+    for (const k of ['L', 'R']) {
+      const q = J[k];
+      hv[k] = V(q.w.x - q.E.x, -plane(q.E, q.w) - ({ lady: 0.42, fast: 0.62 }[kind] || 0.8), 0);
+    }
+    return {
+      hv,
+      kind,
+      quad,
+      spin: 0,
+      ik: true,
+      hips,
+      L: leg.L,
+      Rr: leg.R,
+      torso: nodes.torso,
+      head: nodes.head,
+      aL: arm.L,
+      aR: arm.R,
+      flames,
+      pist,
+      eye,
+      lens,
+      all,
+      fade,
+      ax: 0.12,
+      hand: [D.w[0] - D.E[0], -plane(j.E, j.w) - 0.25],
+      hy: D.H[1],
+      ay: D.A[1],
+      hz: -D.H[2],
+      fz: -D.A[2],
+      l1: plane(j.H, j.N),
+      l2: plane(j.N, j.C || j.A),
+      l3: j.C ? plane(j.C, j.A) : 0,
+      p1: ang(j.H, j.N),
+      ph: 0,
+      f: [
+        { y: D.A[1], z: -D.A[2], p: 0 },
+        { y: D.A[1], z: -D.A[2], p: 0 }
+      ],
+      h: D.H[1]
+    };
+  }
+  const FA = addM('#ffab4a', 0.7),
+    FB = addM('#fff', 0.9);
+  /* 立ち姿: 前足、後ろ足、腰の落とし、脚の開き */
+  const STAND = {
+    std: [0.35, 0.45, -0.1, 0.13],
+    heavy: [0.5, 0.7, 0.2, 0.07],
+    fast: [0.9, 0.6, 0.3, 0.1],
+    lady: [0.75, 0.85, 0.1, 0.07],
+    drone: [0.1, 0.14, -0.2, 0.13],
+    guard: [0.5, 0.6, 0.1, 0.14],
+    ace: [0.4, 0.6, -0.05, 0.14],
+    grunt: [0.35, 0.5, 0.1, 0.13]
+  };
+  /* 腕の逆算: 手を置く場所と肘の向きから、上腕と前腕の角度を出す */
+  const X1 = V(1, 0, 0),
+    bm = (p, s) => {
+      const y = p.clone().normalize(),
+        x = s.clone().addScaledVector(y, -s.dot(y)).normalize();
+      return new T.Matrix4().makeBasis(x, y, x.clone().cross(y));
+    },
+    qm = (p1, s1, p0, s0) => new T.Quaternion().setFromRotationMatrix(bm(p1, s1).multiply(bm(p0, s0).transpose()));
+  function reach(a, h, t, pole) {
+    const e = a.f.position,
+      la = e.length(),
+      lb = h.length(),
+      D = t.clone().sub(a.u.position),
+      d = clamp(D.length(), Math.abs(la - lb) + 0.05, la + lb - 0.03),
+      n = D.normalize(),
+      c = (la * la + d * d - lb * lb) / (2 * d),
+      b = Math.sqrt(Math.max(0, la * la - c * c)),
+      o = pole.clone().addScaledVector(n, -pole.dot(n)).normalize(),
+      E = n.clone().multiplyScalar(c).addScaledVector(o, b),
+      F = n.clone().multiplyScalar(d).sub(E),
+      N = E.clone().cross(F);
+    if (N.lengthSq() < 1e-4) N.copy(X1);
+    const qu = qm(E, N, e, X1),
+      qf = qm(F, N, h, X1);
+    return [qu, qu.clone().invert().multiply(qf)];
+  }
+  /* 銃の構え。g=銃の位置、r/l=右手と左手(銃から見て右・上・後ろ)、t=胴の開き */
+  const HOLD = {
+    pistol: { g: [0.1, 1.15, -4.0], r: [0, -1.15, 0.25], l: [-0.42, -1.35, 0.05], t: -0.12, b: 0 },
+    revolver: { g: [0.1, 1.15, -3.8], r: [0, -1.1, 0.6], l: [-0.42, -1.3, 0.4], t: -0.12, b: 0 },
+    rifle: { g: [1.0, 0.5, -2.5], r: [0, -1.3, 0.85], l: [-0.1, -0.8, -1.95], t: -0.5, b: 4.2 },
+    bounce: { g: [1.0, 0.4, -2.3], r: [0, -0.7, 0.7], l: [-0.1, -0.7, -2.0], t: -0.5, b: 3.1 },
+    shotgun: { g: [1.0, 0.45, -2.4], r: [0, -0.75, 0.9], l: [-0.1, -0.8, -1.9], t: -0.5, b: 3.2 },
+    sniper: { g: [1.0, 0.65, -3.4], r: [0, -0.85, 1.2], l: [-0.1, -0.85, -0.9], t: -0.5, b: 4.6 },
+    bazooka: { g: [1.95, 1.75, -1.2], r: [-0.15, -1.45, -0.9], l: [-0.7, -1.2, -2.3], t: -0.35, b: 3.4 },
+    charge: { g: [1.35, -0.9, -1.9], r: [0.2, -0.2, 1.0], l: [-1.0, -0.5, -1.5], t: -0.5, b: 3.6 },
+    uzi: { g: [1.0, 0.75, -3.5], r: [0, -0.75, -0.1], l: null, t: 0, b: 0 }
+  };
+  for (const [k, b, l] of [
+    ['mg', 4.1, [-0.1, -0.75, -3.0]],
+    ['smg', 3.3, [-0.1, -0.8, -1.7]],
+    ['burst', 3.6, [-0.1, -0.85, -2.4]],
+    ['dmr', 4.3, [-0.1, -0.85, -3.2]],
+    ['lmg', 4.2, [-0.1, -0.95, -3.2]],
+    ['auto', 3.3, [-0.1, -0.95, -3.0]],
+    ['beam', 4.2, [-0.1, -0.95, -2.6]]
+  ])
+    HOLD[k] = { g: [1.0, 0.5, k === 'smg' ? -3.0 : -2.5], r: [0, -1.25, 0.9], l, t: -0.5, b };
+  /* 休めの姿勢。d=銃口の向き、u=銃の上面の向き(体から見て右・上・後ろ)、one=右手だけで持つ */
+  const REST = {
+    port: { d: [-0.6, 0.76, -0.22], u: [0.76, 0.6, 0] },
+    low: { d: [-0.35, -0.8, -0.5], u: [0, 0.5, -0.85] },
+    side: { d: [0.06, -1, -0.14], u: [0, -0.14, -1], one: 1 },
+    shoulder: { d: [0.16, 0.82, 0.56], u: [0, -0.54, 0.84], one: 1 }
+  };
+  const CF = { std: 2.5, fast: 4.4, lady: 1.15, drone: 2.7, guard: 3.3 },
+    LONG = ['rifle', 'bounce', 'shotgun', 'sniper', 'charge', 'mg', 'burst', 'dmr', 'lmg', 'auto', 'beam'];
+  const restOf = (k, w) =>
+    w === 'uzi'
+      ? 'side'
+      : w === 'bazooka'
+        ? 'shoulder'
+        : k === 'fast'
+          ? 'side'
+          : k === 'guard'
+            ? LONG.includes(w)
+              ? 'port'
+              : 'side'
+            : !LONG.includes(w)
+              ? 'low'
+              : k === 'lady'
+                ? w === 'sniper'
+                  ? 'shoulder'
+                  : 'low'
+                : 'port';
+  const look = (d, u) => {
+    const z = V(...d)
+        .normalize()
+        .negate(),
+      y = V(...u);
+    y.addScaledVector(z, -y.dot(z)).normalize();
+    return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(y.clone().cross(z), y, z));
+  };
+  for (const k in REST) REST[k].q = look(REST[k].d, REST[k].u);
+  const wc = V(),
+    wd = V(),
+    qA = new T.Quaternion(),
+    qT = new T.Quaternion(),
+    qY = new T.Quaternion(),
+    qR = new T.Quaternion().setFromAxisAngle(X1, PI / 2),
+    eA = new T.Euler();
+  /* 武器を好きな位置と向きに置く。a=付いている腕、p=胴から見た位置、q=胴から見た向き */
+  const put = (a, o, p, q, w) => {
+    const M4 = new T.Matrix4()
+        .compose(a.u.position, a.u.quaternion, V(1, 1, 1))
+        .multiply(new T.Matrix4().compose(a.f.position, a.f.quaternion, V(1, 1, 1)))
+        .invert(),
+      z = p.clone().applyMatrix4(M4),
+      h = new T.Quaternion().setFromRotationMatrix(M4).multiply(q).multiply(qR);
+    o.position.copy(o.userData.p0).lerp(z, w);
+    o.quaternion.identity().slerp(h, w);
+  };
+  function hold(B, me, dt, on, busyL, mine) {
+    const g = B.rig,
+      k = g.kind,
+      H = HOLD[me.wep],
+      G = B.guns[me.wep],
+      w = (g.ik = damp(g.ik || 0, on && H ? 1 : 0, on ? 13 : 16, dt));
+    if (g.hw && (g.hw !== me.wep || w < 0.02))
+      for (const o of B.guns[g.hw].o) {
+        o.position.copy(o.userData.p0);
+        o.quaternion.identity();
+      }
+    g.hw = H && w >= 0.02 ? me.wep : null;
+    if (!g.hw) return;
+    const sx = g.aR.u.position.x,
+      cy = g.aR.u.position.y,
+      len = g.aR.f.position.length() + g.hv.R.length(),
+      lad = k === 'lady',
+      big = lad ? 1 : len / 5.2,
+      cf = g.cf || CF[k] || 2.5,
+      sc = G.o[0].scale.x,
+      two = H.l && !busyL,
+      rn = restOf(k, me.wep),
+      R = REST[rn];
+    /* 撃っていない時は休める。撃つ・覗く時はすぐ構える */
+    const act = me.recoil > 0.07 || me.ads > 0.1 || me.guard || (mine && btnL());
+    g.rd = act ? 1.8 : Math.max(0, (g.rd || 0) - dt);
+    g.lo = damp(g.lo === undefined ? 1 : g.lo, g.rd > 0 ? 0 : 1, act ? 32 : 5, dt);
+    const lo = g.lo,
+      rl = (g.rl = damp(g.rl || 0, me.rel > 0 ? 1 : 0, 10, dt)),
+      sw = clamp((me.sw || 0) * 3, 0, 1),
+      up = 1 - lo;
+    /* 狙う位置。幅の広い機体は、長い銃を脇で抱える */
+    const A = lad
+      ? H.g
+      : H.b
+        ? [sx * 0.8, -1.4, -Math.max(2.5, H.b - 0.6) * Math.max(1, sc)]
+        : H.l
+          ? [k === 'guard' ? sx * 0.8 : sx * 0.28, 0.2, -3.9 * big]
+          : [sx * 0.85, -0.2, -3.4 * big];
+    const P0 = k === 'fast' ? [H.b ? A[0] : H.l ? sx * 0.5 : A[0], -2.5, A[2]] : A;
+    const P1 =
+      rn === 'port'
+        ? [0.6 * big, -2.0 * big, -(cf + 1.1)]
+        : rn === 'low'
+          ? [0.35 * big, -2.1 * big, -(cf + 1.3)]
+          : rn === 'side'
+            ? [sx + 0.55, -len * 0.84, -0.55]
+            : [sx * (lad ? 1.35 : 0.95), lad ? 0.35 : 0.2, -(cf - 0.2)];
+    g.torso.rotation.y += (two ? (lad ? H.t : H.b ? -0.6 : -0.15) : H.b ? 0.12 : 0) * w * (R.one ? up : 1 - lo * 0.65);
+    g.torso.updateWorldMatrix(true, false);
+    g.torso.getWorldQuaternion(qT).invert();
+    qY.setFromEuler(eA.set(0, me.face, 0));
+    qA.setFromEuler(eA.set(clamp(me.pitch, -1, 0.9) - rl * 0.3 - sw * 0.5 + me.recoil * 0.05, me.face, 0, 'YXZ'));
+    g.torso.localToWorld(wc.set(0, lad ? 2.75 : cy - 0.15, 0));
+    const qg = s =>
+        qA
+          .clone()
+          .slerp(qY.clone().multiply(s < 0 ? look([-R.d[0], R.d[1], R.d[2]], [-R.u[0], R.u[1], R.u[2]]) : R.q), lo),
+      pos = s =>
+        V(P0[0] * s, P0[1], P0[2] + me.recoil * 0.3)
+          .applyQuaternion(qA)
+          .lerp(V(P1[0] * s, P1[1], P1[2]).applyQuaternion(qY), lo)
+          .add(wc),
+      loc = v => g.torso.worldToLocal(v),
+      off = (x, y, z, q) => V(x * sc, y * sc, z * sc).applyQuaternion(q);
+    const side = (a, h, s, u) => {
+      const o = G.o[u] || G.o[0],
+        q = qg(s),
+        p = pos(s),
+        t = loc(p.clone().add(off(H.r[0] * s, H.r[1], H.r[2], q))),
+        [qu, qf] = reach(a, h, t, V(s * (two ? 0.55 : 0.35), -1, 0.25 + lo * 0.35));
+      a.u.quaternion.slerp(qu, w);
+      a.f.quaternion.slerp(qf, w);
+      put(a, o, loc(p), qT.clone().multiply(q), w);
+    };
+    side(g.aR, g.hv.R, 1, 0);
+    if (busyL) return;
+    if (!H.l) {
+      side(g.aL, g.hv.L, -1, 1);
+      return;
+    }
+    const wl = w * (R.one ? clamp(up * 1.3, 0, 1) : 1);
+    if (wl < 0.01) return;
+    const q = qg(1),
+      t = loc(pos(1).add(off(H.l[0], H.l[1], H.l[2], q)));
+    if (rl > 0.01)
+      t.lerp(
+        loc(
+          V(-0.6 * big, -2.2 * big, -(cf + 0.6))
+            .applyQuaternion(qY)
+            .add(wc)
+        ),
+        rl * (0.5 + 0.5 * Math.sin(clamp(me.rel * 2.2, 0, PI / 2)))
+      );
+    const [qu, qf] = reach(g.aL, g.hv.L, t, V(-0.6, -1, 0.15));
+    g.aL.u.quaternion.slerp(qu, wl);
+    g.aL.f.quaternion.slerp(qf, wl);
+  }
+  /* 忠誠のひざまずき: 左の前腕を左膝に横たえ、右こぶしを胸に当てる */
+  function kneel(B, me, w) {
+    const g = B.rig;
+    g.hips.updateWorldMatrix(true, true);
+    g.L.kn.getWorldPosition(wd);
+    qY.setFromEuler(eA.set(0, me.face, 0));
+    g.torso.getWorldQuaternion(qT).invert();
+    const dir = (x, y, z) => V(x, y, z).applyQuaternion(qY),
+      pl = (x, y, z) => dir(x, y, z).applyQuaternion(qT),
+      set = (a, h, t, p) => {
+        const [qu, qf] = reach(a, h, t, p);
+        a.u.quaternion.slerp(qu, w);
+        a.f.quaternion.slerp(qf, w);
+      };
+    set(g.aL, g.hv.L, g.torso.worldToLocal(wd.clone().add(dir(2.5, 1.75, -0.7))), pl(-1, 0.05, -0.35));
+    set(g.aR, g.hv.R, V(-0.35, 3.1, -3.15), V(1, -0.75, -0.1));
+  }
+  /* 四脚の武器台座: 選んだ武器を全部載せておく。使っている物だけ少しせり上がって、狙う方へ上下する */
+  function mount(B, me, L, dt) {
+    const g = B.rig;
+    g.torso.updateWorldMatrix(true, false);
+    g.torso.getWorldQuaternion(qT).invert();
+    const se = g.se || (g.se = {}),
+      [far, near, mel] = L;
+    const lay = (k, x, y, z, gap) => {
+      const G = B.guns[k];
+      if (!G) return;
+      const on = me.wep === k,
+        w = (se[k] = damp(se[k] || 0, on ? 1 : 0, 12, dt));
+      qA.setFromEuler(eA.set((clamp(me.pitch, -0.9, 1) + (on ? me.recoil * 0.04 : 0)) * w, me.face, 0, 'YXZ'));
+      const q = qT.clone().multiply(qA);
+      G.o.forEach((o, i) => {
+        o.visible = true;
+        put(
+          i ? g.aL : g.aR,
+          o,
+          V(x + (i ? gap : 0), y + w * 0.45, z).add(V(0, 0, on ? me.recoil * 0.35 : 0).applyQuaternion(q)),
+          q,
+          1
+        );
+      });
+    };
+    lay(far, 0, 6.6, -0.3, 0);
+    lay(
+      near,
+      near === 'uzi' ? 2.3 : ['pistol', 'revolver', 'smg', 'shotgun'].includes(near) ? 2.95 : 3.1,
+      5.9,
+      -0.9,
+      1.5
+    );
+    lay(mel, -3.05, 5.9, -0.6, 0);
+    B.ball.visible = false;
+  }
+  /* 重装の隠し腕: 腹から生える細い2本 */
+  function subs(team) {
+    const [a, b] = PAL.heavy[team],
+      W = M(a),
+      K = M(b),
+      Y = M('#e0a62e', 0, 0, false);
+    EK = 0.3;
+    const take = (r, n) => {
+      r.updateMatrixWorld(true);
+      const L = [];
+      r.traverse(o => {
+        if (o.isMesh) L.push([o, o.matrixWorld.clone()]);
+      });
+      bake(n, L, []);
+    };
+    return S2.map(s => {
+      const u = new T.Group(),
+        f = new T.Group(),
+        p = new T.Group(),
+        q = new T.Group();
+      add(p, cyl(0.62, 0.62, 1.0, 'x', 14), st, [0, 0, 0]);
+      add(p, cyl(0.28, 0.28, 1.15, 'x', 6), Y, [0, 0, 0]);
+      add(p, blob(0.75, 2.6, 0.85), dk, [0, -1.3, 0]);
+      add(p, blob(1.0, 1.6, 1.15, { b: 0.16 }), K, [0, -1.15, 0]);
+      for (const z of S2) add(p, cyl(0.12, 0.12, 2.1), ch, [-s * 0.42, -1.4, z * 0.35]);
+      add(q, cyl(0.5, 0.5, 0.95, 'x', 14), st, [0, 0, 0]);
+      add(q, cyl(0.23, 0.23, 1.1, 'x', 6), Y, [0, 0, 0]);
+      add(q, blob(0.75, 2.5, 0.8), dk, [0, -1.25, 0]);
+      add(q, blob(1.15, 1.9, 1.25, { top: 0.85, b: 0.18 }), W, [0, -1.2, 0]);
+      add(q, blob(0.2, 1.2, 0.8, { b: 0.05 }), K, [s * 0.6, -1.2, 0]);
+      const g = new T.Group();
+      q.add(g);
+      g.rotation.y = PI;
+      fist(g, -s, [0, -1.0, 0], [0, -2.5, 0], 0.82);
+      take(p, u);
+      take(q, f);
+      f.position.set(0, -2.6, 0);
+      u.add(f);
+      return { u, f };
+    });
+  }
+  /* 重装の4本腕: 右手はいつもミニガン、左手に遠・中距離の銃、隠し腕に近距離の銃とグレネード */
+  function four(B, me, L, dt, ml, up, pt) {
+    const g = B.rig,
+      [far, near, mel] = L;
+    if (B.fk !== far + near || (B.guns[near] && B.guns[near].o[0].parent === g.aL.f)) {
+      B.fk = far + near;
+      for (const q in B.guns) {
+        if (q === 'mini' || q === 'swarm') continue;
+        B.guns[q].o.forEach((o, i) => {
+          if (q === near) {
+            (q === 'uzi' && i ? B.sub[0] : B.sub[1]).f.add(o);
+            o.position.set(0, -2.9, -0.35);
+            o.scale.setScalar(['uzi', 'shotgun', 'pistol', 'revolver', 'smg'].includes(q) ? 0.92 : 0.74);
+          } else {
+            if (o.parent === B.sub[0].f || o.parent === B.sub[1].f) {
+              (i && q !== 'uzi' ? g.aR : g.aL).f.add(o);
+              o.scale.setScalar(1.22);
+              o.position.set(-Math.abs(g.hand[0]), g.hand[1] - 0.35, 0);
+            }
+          }
+          o.userData.p0 = o.position.clone();
+        });
+      }
+    }
+    const w = me.wep,
+      left = w === mel && B.guns[mel] ? mel : far,
+      vis = (k, v) => {
+        if (B.guns[k]) for (const o of B.guns[k].o) o.visible = v;
+      };
+    vis('mini', true);
+    vis(far, left === far);
+    if (B.guns[mel]) vis(mel, left === mel);
+    vis(near, true);
+    const q1 = (g.q1 = damp(g.q1 || 0, w === 'mini' ? 1 : 0, 11, dt)),
+      q2 = (g.q2 = damp(g.q2 || 0, w === left ? 1 : 0, 11, dt)),
+      q3 = (g.q3 = damp(g.q3 || 0, w === near || w === 'nade' ? 1 : 0, 10, dt)),
+      kk = me.recoil,
+      rl = (g.rl = damp(g.rl || 0, me.rel > 0 ? 1 : 0, 10, dt)),
+      aim = PI / 2 - up + pt * 0.35;
+    if (!ml) {
+      const a = g.aR,
+        b = g.aL;
+      a.u.rotation.x = lerp(0.1, up + pt * 0.35, q1);
+      a.f.rotation.x = lerp(0.72, aim + (w === 'mini' ? kk * 0.12 : 0) - rl * 0.6, q1);
+      a.u.rotation.z = 0.12;
+      if (!(me.thr > 0)) {
+        b.u.rotation.x = lerp(0.1, up + pt * 0.35, q2);
+        b.f.rotation.x = lerp(left === 'sniper' ? 1.25 : 0.6, aim + (w === left ? kk * 0.3 : 0) - rl * 0.8, q2);
+        b.u.rotation.z = -0.12;
+        const hs = me.ham && me.ham.ph;
+        if (w === 'pile' && me.charging) {
+          b.u.rotation.x = -0.75;
+          b.f.rotation.x = 2.1;
+        } else if (w === 'hammer' && hs) {
+          b.u.rotation.x = hs === 'spin' ? 2.7 : 1.3;
+          b.f.rotation.x = hs === 'spin' ? 0.3 : 0.2;
+        }
+      }
+    }
+    B.sub.forEach((o, i) => {
+      const s = i ? 1 : -1,
+        n = q3 * (w === 'nade' && i ? 0 : 1);
+      o.u.rotation.x = lerp(0.62, 1.02 + pt * 0.35, n);
+      o.f.rotation.x = lerp(
+        0.35,
+        PI / 2 - 1.02 + pt * 0.6 + (w === near ? kk * 0.2 : 0) - (w === near ? rl * 0.7 : 0),
+        n
+      );
+      o.u.rotation.z = s * lerp(0.42, 0.22, n);
+      o.f.rotation.z = -s * lerp(0.5, 0.2, n);
+    });
+  }
+  let btnL = () => false;
+  /* 脚。足の置き場所を先に決めて、膝とかかとを逆算する */
+  const bend = (ty, tz, a, b, s) => {
+    const D = clamp(Math.hypot(ty, tz), Math.abs(a - b) + 0.02, a + b - 0.02),
+      at = Math.atan2(-tz, -ty),
+      q = Math.acos(clamp((a * a + D * D - b * b) / (2 * a * D), -1, 1)),
+      t = at + s * q,
+      ky = -Math.cos(t) * a,
+      kz = -Math.sin(t) * a,
+      e = D / (Math.hypot(ty, tz) || 1);
+    return [t, Math.atan2(-(tz * e - kz), -(ty * e - ky))];
+  };
+  const wa = V(),
+    wb = V();
+  const qF = new T.Quaternion(),
+    qG = new T.Quaternion(),
+    eF = new T.Euler();
+  /* 四脚: 車輪で走る。速いほど脚を前後に開いて車体を沈める */
+  /* 足元の坂: 前後左右の地面の高さから、傾き(sx,sz)と高さのずれ(sy)を出す */
+  const gAt = (me, x, z, F) => {
+    const c = Math.cos(F),
+      s = Math.sin(F),
+      p = me.pos;
+    return clamp(floorAt(p.x + c * x + s * z, p.z - s * x + c * z, p.y + 1.5, 0) - p.y, -5.5, 5.5);
+  };
+  function tilt(g, me, r, k, dt) {
+    let a = 0,
+      b = 0,
+      m = 0;
+    if (me !== hm && me.ground) {
+      const F = me.face,
+        f = gAt(me, 0, -r, F),
+        q = gAt(me, 0, r, F),
+        w = gAt(me, r, 0, F),
+        l = gAt(me, -r, 0, F);
+      a = Math.atan2(f - q, 2 * r) * k;
+      b = Math.atan2(w - l, 2 * r) * k;
+      m = Math.max(0, (f + q + w + l) / 4);
+    }
+    g.sx = damp(g.sx || 0, clamp(a, -0.6, 0.6), 8, dt);
+    g.sz = damp(g.sz || 0, clamp(b, -0.6, 0.6), 8, dt);
+    g.sy = damp(g.sy || 0, m, 9, dt);
+  }
+  function wheels(B, me, dt, back, sp) {
+    const g = B.rig,
+      gr = me.ground,
+      ds = gr && me.boost ? 1 : 0;
+    g.run = false;
+    g.d4 = damp(g.d4 || 0, ds, 5, dt);
+    g.ja = gr ? 0 : (g.ja || 0) + dt;
+    const e = g.d4 * (g.dk ?? 1),
+      drop = 0.2 + e * 1.5 + Math.min(1.2, me.crouch) * 1.9,
+      nz = gr ? Math.sin(time * 31) * 0.05 * clamp(sp / 60, 0, 1) : 0;
+    const on = gr && me !== hm,
+      G = [0, 0, 0, 0];
+    if (on)
+      g.quad.forEach((L, i) => {
+        if (L.fx === undefined) {
+          L.ft.updateWorldMatrix(true, false);
+          L.fx = g.hips.worldToLocal(L.ft.getWorldPosition(new T.Vector3())).x;
+        }
+        const m = g.hips.matrix.elements,
+          X = L.fx,
+          Y = L.ly ?? -g.h,
+          Z = L.q.z,
+          x = m[0] * X + m[4] * Y + m[8] * Z,
+          z = m[2] * X + m[6] * Y + m[10] * Z,
+          F = me.face;
+        /* 前のコマで足が実際にあった場所の地面。車輪の幅で一番高い所に乗る */ G[i] = Math.max(
+          gAt(me, x, z, F),
+          gAt(me, x, z - 1.3, F) - 0.5,
+          gAt(me, x, z + 1.3, F) - 0.5
+        );
+      });
+    {
+      const F0 = me.legYaw || 0,
+        a = Math.atan2((G[0] + G[1] - G[2] - G[3]) / 2, Math.abs(g.quad[0].z - g.quad[2].z)),
+        b = Math.atan2((G[1] + G[3] - G[0] - G[2]) / 2, 12),
+        c = Math.cos(F0),
+        s = Math.sin(F0);
+      g.sx = damp(g.sx || 0, clamp(a * c + b * s, -0.5, 0.5) * 0.8, 8, dt);
+      g.sz = damp(g.sz || 0, clamp(b * c - a * s, -0.5, 0.5) * 0.8, 8, dt);
+    }
+    g.gm = damp(g.gm || 0, (G[0] + G[1] + G[2] + G[3]) / 4, 12, dt);
+    g.h = damp(g.h, g.hy - drop + nz + g.gm, gr ? 16 : 9, dt);
+    g.hips.position.y = g.h;
+    if (gr) g.spin -= (sp / 1.95) * dt * (back ? -1 : 1);
+    g.hips.updateMatrix();
+    const e2 = g.hips.matrix.elements;
+    g.quad.forEach((L, i) => {
+      const f = i < 2 ? -1 : 1,
+        q = L.q,
+        tz = L.z + f * (gr ? e * 1.5 : -1.3),
+        ty = gr ? L.y + G[i] + (i % 2 ? 1 : -1) * nz : g.h - lerp(8.3, 6.5, clamp(g.ja * 2.4, 0, 1));
+      q.z = damp(q.z, tz, 9, dt);
+      q.y = damp(q.y, ty, gr ? 26 : 8, dt);
+      /* 胴が傾いていても、車輪は狙った高さに置く */ L.ly =
+        (q.y - g.h - e2[1] * (L.fx ?? (i % 2 ? 1 : -1) * 6) - e2[9] * q.z) / e2[5];
+      const a = bend(L.ly, q.z - L.hz, L.l1, L.l2, L.s);
+      L.th.rotation.x = a[0];
+      L.kn.rotation.x = a[1] - a[0];
+      L.ft.rotation.x = g.spin;
+    });
+  }
+  function legs(B, me, dt, mv, back, sp, ml, onStep) {
+    if (B.rig.quad) return wheels(B, me, dt, back, sp);
+    const g = B.rig,
+      k = g.kind,
+      R1 = g.l1 + g.l2 + g.l3,
+      big = g.hy / 9;
+    let drop = 0.25,
+      T0 = [],
+      fast = 30,
+      ab = 0;
+    const ground = me.ground,
+      dash = ground && (me.boost || (ml && sp > 40)) && sp > 16,
+      run = dash && (k === 'fast' || k === 'lady');
+    g.run = run;
+    g.wk = 0;
+    if (run) {
+      /* 大跳躍の走り: 高速機は1秒に1歩。宙ではゆっくり脚を運び、着く直前に振り下ろして、一瞬で強く蹴り抜く */
+      const F = k === 'fast',
+        cy = F ? 0.5 : 0.62,
+        o = g.ph,
+        be = F ? 0.055 : 0.075,
+        HP = (F ? 3.8 : 2.4) * big,
+        TL = F ? 2.9 : 2.2;
+      g.ph = (g.ph + dt * cy * (back ? -1 : 1) + 10) % 1;
+      const fs = (g.ph * 2) % 1,
+        fl = clamp((fs - be * 2) / (1 - be * 2), 0, 1),
+        hop = Math.pow(Math.sin(Math.PI * fl), 0.8) * HP,
+        fr = F ? 1 : 0.72,
+        KF = [
+          [0, 8, 0, -1.2],
+          [0.05, 12, 2.4, -1.6],
+          [0.27, 11.4, 3.4, -1.6],
+          [0.52, 3.4, 5.0, -1.3],
+          [0.76, -6.2, 5.4, -0.7],
+          [0.93, -9.6, 4.0, -0.2],
+          [1, -6.4, 0, -0.5]
+        ],
+        toe = (z, y, q) => T0.push({ z: z + TL * (Math.cos(q) - 1), y: y + TL * Math.sin(-q), p: q });
+      let snap = 0;
+      for (let i = 0; i < 2; i++) {
+        const u = (g.ph + i * 0.5) % 1,
+          u0 = (o + i * 0.5) % 1;
+        if (u < be) {
+          const e = u / be;
+          snap = 1;
+          toe(lerp(-6.4, 8, e) * fr * big, 0, lerp(-0.5, -1.2, e * e));
+        } else {
+          const s = (u - be) / (1 - be);
+          if (s < 0.09 || s > 0.9) snap = 1;
+          let n = 1;
+          while (n < 6 && s > KF[n][0]) n++;
+          const a = KF[n - 1],
+            b = KF[n],
+            e = clamp((s - a[0]) / (b[0] - a[0]), 0, 1),
+            q = n === 6 ? e * e : e * e * (3 - 2 * e);
+          toe(lerp(a[1], b[1], lerp(e, q, 0.5)) * fr * big, lerp(a[2], b[2], q) * fr * big + hop, lerp(a[3], b[3], q));
+        }
+        if (Math.abs(u - u0) > 0.5) {
+          g.kk = 1;
+          onStep();
+        }
+      }
+      fast = snap ? 80 : 20;
+      g.kk = Math.max(0, (g.kk || 0) - dt * 2.2);
+      const dip = fs < be * 2 ? Math.sin(Math.PI * Math.min(1, (fs / (be * 2)) * 0.9 + 0.1)) : 0;
+      drop = (F ? 1.2 : 1.1) * big + dip * 0.9 * big - hop;
+    } else if (ground && !ml && !me.boost && sp > 4) {
+      /* 歩き: 接地中の足は、機体が進む速さとぴったり同じ速さで後ろへ動く(滑らない) */
+      const A = clamp(sp * 0.17, 1.7, k === 'fast' ? 6.2 : 5.0) * big,
+        be = 0.47,
+        TL = k === 'heavy' ? 2.6 : k === 'fast' ? 2.8 : 2.3,
+        fr = (sp * be) / (2 * A),
+        o = g.ph,
+        Z = 0.6 * big,
+        toe = (z, y, q) => {
+          z += Z;
+          q < 0
+            ? T0.push({ z: z + TL * (Math.cos(q) - 1), y: y + TL * Math.sin(-q), p: q })
+            : T0.push({ z, y: y + 1.1 * Math.sin(q), p: q });
+        };
+      g.ph = (g.ph + dt * fr * (back ? -1 : 1) + 10) % 1;
+      fast = 70;
+      me.walk = (g.ph - 0.25) * Math.PI * 2;
+      for (let i = 0; i < 2; i++) {
+        const u = (g.ph + i * 0.5) % 1,
+          u0 = (o + i * 0.5) % 1;
+        if (u < be) {
+          const e = u / be;
+          toe(lerp(-A, A, e), 0, e < 0.18 ? lerp(0.24, 0, e / 0.18) : e > 0.68 ? lerp(0, -0.62, (e - 0.68) / 0.32) : 0);
+        } else {
+          const s = (u - be) / (1 - be),
+            e = (1 - Math.cos(Math.PI * s)) / 2;
+          toe(
+            lerp(A, -A, lerp(s, e, 0.8)),
+            Math.sin(Math.PI * Math.pow(s, 0.85)) * 2.3 * big,
+            lerp(-0.62, 0.24, Math.min(1, e * 1.3))
+          );
+        }
+        if (Math.abs(u - u0) > 0.5) onStep();
+      }
+      drop = (k === 'fast' ? 0.7 : 0.72) * big + 0.5 * big * Math.abs(Math.cos(g.ph * Math.PI * 2));
+    } else if (dash) {
+      T0 = [
+        { z: -2.5 * big, y: 0, p: 0 },
+        { z: 1.9 * big, y: 0, p: 0 }
+      ];
+      drop = 2.0 * big;
+    } else if (ground) {
+      const st = STAND[k] || [0.6, 0.7, 0.15, 0.1];
+      T0 = ml
+        ? [
+            { z: -2.6 * big, y: 0, p: 0 },
+            { z: 2.2 * big, y: 0, p: -0.1 }
+          ]
+        : [
+            { z: -st[0] * big, y: 0, p: 0 },
+            { z: st[1] * big, y: 0, p: 0 }
+          ];
+      drop = ml ? 1.5 * big : st[2] * big;
+      if (!ml && sp <= 4) ab = st[3];
+      fast = 16;
+      if (me.drn && k === 'drone') {
+        /* 操縦中: 片膝をつく */ T0 = [
+          { z: -4.3, y: 0, p: 0 },
+          { z: 4.5, y: 0.6, p: -1.15 }
+        ];
+        drop = 5.2;
+        ab = 0.07;
+        fast = 9;
+      }
+    } else {
+      fast = 10;
+    }
+    drop += Math.min(1.2, me.crouch) * 2.9 * big;
+    drop += (g.ab || 0) ** 2 * 0.5 * R1;
+    const hh = Math.max(g.hy - drop, R1 * 0.45);
+    g.h = damp(g.h, hh + Math.sin(time * 2) * 0.05, ground ? (run ? 45 : 24) : 12, dt);
+    g.hips.position.y = g.h;
+    if (!ground) {
+      const w = Math.sin(time * 2.2) * 0.25,
+        up = me.jet || me.boost;
+      T0 = [
+        { z: -1.7 * big + w, y: g.h - g.ay - R1 * 0.7, p: -0.35 },
+        { z: (up ? 3.2 : 2.2) * big - w, y: g.h - g.ay - R1 * (up ? 0.8 : 0.88), p: -0.75 }
+      ];
+    }
+    const th = g.hips.rotation.x,
+      c = Math.cos(th),
+      s = Math.sin(th);
+    g.ab = damp(g.ab || 0, ab, 9, dt);
+    for (let i = 0; i < 2; i++) {
+      const q = g.f[i],
+        t = T0[i],
+        L = i ? g.Rr : g.L,
+        n = k === 'fast';
+      q.z = damp(q.z, t.z + (ground && !run ? g.fz : 0), fast, dt);
+      q.y = damp(q.y, t.y + g.ay, fast, dt);
+      q.p = damp(q.p, t.p, fast * 0.7, dt);
+      /* 腰の傾きを戻した座標で、股関節から足首まで */
+      const y0 = q.y - g.h,
+        z0 = q.z,
+        ty = y0 * c + z0 * s,
+        tz = -y0 * s + z0 * c - g.hz;
+      let a, b, d;
+      if (n) {
+        const at = Math.atan2(-tz, -ty);
+        a = g.p1 + (run ? clamp(at * (at < 0 ? 1.1 : 0.6), -1.35, 0.6) : clamp(at * (at < 0 ? 0.9 : 0.6), -0.9, 0.55));
+        const ky = ty + Math.cos(a) * g.l1,
+          kz = tz + Math.sin(a) * g.l1;
+        [b, d] = bend(ky, kz, g.l2, g.l3, -1);
+      } else [a, b] = bend(ty, tz, g.l1, g.l2, 1);
+      L.th.rotation.x = a;
+      L.kn.rotation.x = b - a;
+      if (n) {
+        L.mt.rotation.x = d - b;
+        b = d;
+      }
+      L.ft.rotation.x = -b - th + q.p;
+      const e = (i ? 1 : -1) * g.ab;
+      L.th.rotation.z = e;
+      if (g.ab > 0.01) {
+        /* 開いた脚でも足裏は地面と平行に */ const h = g.hips.quaternion;
+        qF.copy(h).multiply(L.th.quaternion).multiply(L.kn.quaternion);
+        if (n) qF.multiply(L.mt.quaternion);
+        qF.invert();
+        qG.setFromEuler(eF.set(q.p, g.hips.rotation.y - e * 1.3, 0, 'YXZ'));
+        L.ft.quaternion.copy(qF.multiply(qG));
+      } else {
+        L.ft.rotation.y = L.ft.rotation.z = 0;
+      }
+    }
+  }
+  function pist(g) {
+    g.hips.updateWorldMatrix(true, true);
+    for (const p of g.pist) {
+      p.nE.localToWorld(wa.copy(p.E));
+      p.nA.localToWorld(wb.copy(p.A));
+      p.t.lookAt(wa);
+      p.d.lookAt(wb);
+    }
+  }
+  /* 重装のミニガン。砲身は -y 向き */
+  function mini() {
+    const a = new T.Group(),
+      b = new T.Group(),
+      L = [],
+      Q = [],
+      I = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z),
+      p = (l, g, m, x, y, z) => l.push([{ geometry: g, material: m }, I(x, y, z)]);
+    EK = 0.35;
+    p(L, blob(2.3, 3.1, 2.4), dk, 0, 0.5, 0);
+    p(L, blob(1.5, 1.6, 0.7), M('#5b4f33'), 0, 0.6, 1.35);
+    p(L, blob(2.6, 0.5, 2.7), st, 0, -0.8, 0);
+    p(L, cyl(0.16, 0.16, 2.2, 'y', 8), st, 0, 0.6, -1.75);
+    p(L, cyl(0.16, 0.16, 1, 'z', 8), st, 0, 1.6, -1.4);
+    p(L, cyl(0.16, 0.16, 1, 'z', 8), st, 0, -0.4, -1.4);
+    bake(a, L, []);
+    p(Q, cyl(1.05, 1.15, 0.9), st, 0, 0, 0);
+    for (let i = 0; i < 6; i++) {
+      const t = (i / 6) * PI * 2;
+      p(Q, cyl(0.23, 0.23, 5.4, 'y', 10), st, Math.cos(t) * 0.64, -2.9, Math.sin(t) * 0.64);
+      p(Q, cyl(0.13, 0.13, 0.1, 'y', 8), rb, Math.cos(t) * 0.64, -5.64, Math.sin(t) * 0.64);
+    }
+    for (const y of [-1.4, -3.2, -5.0]) p(Q, cyl(0.98, 0.98, 0.26), dk, 0, y, 0);
+    bake(b, Q, []);
+    return { a, b };
+  }
+
+  /* ===== 武器。銃口は -y、上面は -z、弾倉は +z ===== */
+  function arms(team) {
+    const Kc = M(RIGX.gc ? RIGX.gc[1] : team ? '#a84a2a' : '#2f807a'),
+      W = M(RIGX.gc ? RIGX.gc[0] : team ? '#c9bba8' : '#d2c8b4'),
+      Y = M('#d9a02e', 0, 0, false),
+      gm = M('#3b404a', 0, 0, false),
+      bl = M('#24272e', 0, 0, false),
+      ol = M('#5d6248'),
+      rs = M('#7a4a35', 0, 0, false),
+      br = M('#b98a3c', 0, 0, false),
+      out = {};
+    EK = 0.35;
+    const mk = (k, f) => {
+      const G = new T.Group(),
+        L = [],
+        C = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) =>
+          L.push([
+            { geometry: g, material: m },
+            new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(1, 1, 1))
+          ]),
+        sub = ff => {
+          const s = new T.Group(),
+            l = [];
+          ff((g, m, x, y, z, rx = 0, ry = 0, rz = 0) =>
+            l.push([
+              { geometry: g, material: m },
+              new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), V(1, 1, 1))
+            ])
+          );
+          bake(s, l, [], 2.2);
+          G.add(s);
+          return s;
+        };
+      G.userData.x = f(C, sub);
+      bake(G, L, [], 2.2);
+      out[k] = G;
+    };
+    const tx = (C, t, c, w, x, y, z) => {
+        for (const s of S2)
+          C(new T.PlaneGeometry(w, w * 0.375), { k: 'txt', t, c }, s * x, y, z, 0, (s * PI) / 2, (-PI / 2) * s);
+      },
+      vent = (C, x, y, z, n, st2 = 0.32, m = bl) => {
+        for (let i = 0; i < n; i++) for (const s of S2) C(blob(0.08, 0.16, 0.8, { b: 0.02 }), m, s * x, y - i * st2, z);
+      };
+    mk('rifle', C => {
+      C(blob(1.15, 4.2, 1.7), Kc, 0, -0.4, 0);
+      C(blob(1.25, 1.5, 1.2), gm, 0, 1.1, 0.1);
+      C(blob(0.8, 2.6, 1.3, { top: 0.8 }), W, 0, 2.9, 0.25);
+      C(blob(0.95, 0.35, 1.6), bl, 0, 4.25, 0.35);
+      C(blob(1.0, 3.6, 1.25), gm, 0, -4.1, -0.05);
+      vent(C, 0.52, -3.0, -0.05, 8);
+      C(cyl(0.2, 0.2, 3.4, 'y', 10), st, 0, -7.0, -0.15);
+      C(cyl(0.36, 0.32, 1.1, 'y', 8), bl, 0, -8.7, -0.15);
+      C(cyl(0.14, 0.14, 3.6, 'y', 8), st, 0, -4.4, 0.62);
+      C(blob(0.7, 1.5, 2.4, { sh: 0.5 }), bl, 0, -0.9, 1.75, -0.18);
+      C(blob(0.74, 0.3, 2.0), Y, 0, -0.55, 1.7, -0.18);
+      C(blob(0.55, 0.9, 1.5), bl, 0, 0.9, 1.4, 0.3);
+      C(blob(0.45, 4.4, 0.28), bl, 0, -1.4, -0.98);
+      C(blob(0.75, 2.0, 0.8), gm, 0, -0.3, -1.5);
+      C(cyl(0.34, 0.4, 0.4, 'y', 10), bl, 0, -1.45, -1.5);
+      C(cyl(0.28, 0.28, 0.1, 'y', 10), { k: 'glass', c: '#2f6a72' }, 0, -1.68, -1.5);
+      C(blob(0.5, 0.9, 0.5), bl, 0, -5.6, 0.8);
+      tx(C, '35mm', '#e9e0c8', 1.5, 0.6, -0.2, -0.1);
+    });
+    mk('mg', C => {
+      C(blob(1.25, 4.4, 1.7), Kc, 0, -0.5, 0);
+      C(blob(1.0, 3.2, 0.5), gm, 0, -0.7, -1.0);
+      C(blob(0.8, 2.5, 1.3, { top: 0.8 }), W, 0, 2.8, 0.25);
+      C(blob(0.95, 0.35, 1.6), bl, 0, 4.15, 0.35);
+      C(blob(1.75, 2.0, 1.9), ol, 0, -1.3, 1.85);
+      C(blob(1.82, 0.3, 1.96), gm, 0, -0.7, 1.85);
+      C(blob(0.55, 0.9, 1.5), bl, 0, 0.95, 1.4, 0.3);
+      C(cyl(0.46, 0.46, 2.6, 'y', 14), gm, 0, -3.9, -0.1);
+      vent(C, 0.4, -3.1, -0.1, 6);
+      C(cyl(0.23, 0.23, 3.6, 'y', 10), st, 0, -6.2, -0.1);
+      C(cyl(0.4, 0.34, 0.9, 'y', 8), bl, 0, -7.9, -0.1);
+      C(blob(0.3, 0.5, 0.5), Y, 0, -5.2, -0.6);
+      for (const s of S2) C(cyl(0.1, 0.1, 2.2, 'y', 6), st, s * 0.45, -4.4, 0.75, -0.1, 0, s * 0.1);
+      tx(C, 'MG-60', '#e9e0c8', 1.7, 0.65, -0.3, -0.1);
+    });
+    mk('smg', C => {
+      C(blob(1.05, 3.4, 1.5), W, 0, -0.8, 0);
+      C(blob(1.1, 1.1, 1.56), Kc, 0, 0.4, 0);
+      C(blob(0.55, 0.85, 2.7), bl, 0, -1.7, 1.7, 0.1);
+      C(blob(0.6, 0.3, 0.9), Y, 0, -1.7, 2.5, 0.1);
+      C(blob(0.5, 0.9, 1.5), bl, 0, 0.95, 1.3, 0.3);
+      C(cyl(0.36, 0.36, 1.5, 'y', 12), gm, 0, -3.0, -0.05);
+      C(cyl(0.18, 0.18, 1.2, 'y', 8), st, 0, -4.0, -0.05);
+      for (const s of S2) C(cyl(0.1, 0.1, 2.4, 'y', 6), st, s * 0.4, 2.0, -0.2);
+      C(blob(1.0, 0.3, 1.3), bl, 0, 3.2, 0.1);
+      C(blob(0.35, 1.9, 0.3), bl, 0, -1.0, -0.88);
+      C(blob(0.24, 0.3, 0.4), { k: 'lit', c: '#ff5a3a' }, 0, -2.0, -0.95);
+      tx(C, 'SMG', '#3a3d44', 1.2, 0.55, -0.6, -0.1);
+    });
+    mk('burst', C => {
+      C(blob(1.1, 5.4, 1.7), W, 0, 0.4, 0);
+      C(blob(1.16, 1.6, 1.76), Kc, 0, 2.3, 0.02);
+      C(blob(0.95, 0.35, 1.8), bl, 0, 3.4, 0.1);
+      C(blob(0.6, 0.95, 1.9), bl, 0, 2.3, 1.6, -0.12);
+      C(blob(0.55, 0.9, 1.4), bl, 0, 0.9, 1.4, 0.3);
+      C(blob(0.9, 2.2, 1.2), gm, 0, -3.1, 0);
+      vent(C, 0.46, -2.5, 0, 4);
+      C(blob(0.34, 3.4, 0.3), gm, 0, -0.2, -1.45);
+      for (const y of [1.3, -1.7]) C(blob(0.3, 0.35, 0.7), gm, 0, y, -1.1);
+      for (let i = 0; i < 3; i++)
+        C(cyl(0.17, 0.17, 2.6, 'y', 8), st, Math.sin(i * 2.094) * 0.24, -5.2, Math.cos(i * 2.094) * 0.24 - 0.05);
+      C(cyl(0.5, 0.44, 0.7, 'y', 10), Y, 0, -6.5, -0.05);
+      tx(C, 'III', '#3a3d44', 1.4, 0.57, 0.6, -0.1);
+    });
+    mk('dmr', C => {
+      C(blob(1.0, 4.4, 1.5), ol, 0, -0.5, 0);
+      C(blob(0.8, 2.8, 1.25, { top: 0.85 }), rs, 0, 3.0, 0.25);
+      C(blob(0.95, 0.3, 1.55), bl, 0, 4.45, 0.35);
+      C(blob(0.55, 0.9, 1.4), rs, 0, 0.95, 1.35, 0.3);
+      C(blob(0.95, 3.0, 1.1), rs, 0, -4.0, 0.1);
+      vent(C, 0.48, -3.2, 0, 5);
+      C(cyl(0.2, 0.24, 4.6, 'y', 10), st, 0, -7.4, -0.1);
+      C(cyl(0.34, 0.34, 1.3, 'y', 10), bl, 0, -10.1, -0.1);
+      C(blob(0.5, 1.1, 1.5), bl, 0, -1.3, 1.4);
+      C(cyl(0.34, 0.34, 2.2, 'y', 12), bl, 0, -0.8, -1.4);
+      C(cyl(0.48, 0.4, 0.6, 'y', 12), bl, 0, -2.0, -1.4);
+      C(cyl(0.38, 0.38, 0.1, 'y', 12), { k: 'glass', c: '#2f6a72' }, 0, -2.32, -1.4);
+      for (const y of [-0.2, -1.4]) C(blob(0.4, 0.28, 0.7), st, 0, y, -1.0);
+      tx(C, 'DM-10', '#e6dfc4', 1.6, 0.52, -0.3, 0);
+    });
+    mk('lmg', C => {
+      C(blob(1.5, 5.0, 1.9), gm, 0, -0.6, 0);
+      C(blob(1.56, 1.5, 1.96), Kc, 0, -2.0, 0);
+      C(blob(0.9, 2.4, 1.4, { top: 0.85 }), bl, 0, 2.9, 0.25);
+      C(blob(1.05, 0.35, 1.7), bl, 0, 4.2, 0.35);
+      C(blob(2.3, 2.4, 2.2), ol, 0, -1.0, 2.15);
+      C(blob(2.36, 0.3, 2.26), Y, 0, -0.2, 2.15);
+      for (let i = 0; i < 5; i++)
+        C(cyl(0.14, 0.14, 0.9, 'y', 6), br, 0.9 + Math.sin(i * 0.5) * 0.12, -1.1, 0.2 + i * 0.28, 0, 0, 0.5);
+      C(blob(0.55, 0.9, 1.5), bl, 0, 1.0, 1.45, 0.3);
+      C(cyl(0.58, 0.58, 3.6, 'y', 14), bl, 0, -4.9, -0.1);
+      for (let i = 0; i < 6; i++) C(cyl(0.66, 0.66, 0.18, 'y', 14), gm, 0, -3.6 - i * 0.52, -0.1);
+      C(cyl(0.28, 0.28, 2.4, 'y', 10), st, 0, -7.6, -0.1);
+      C(cyl(0.5, 0.38, 1.0, 'y', 10), bl, 0, -9.0, -0.1);
+      C(cyl(0.13, 0.13, 1.8, 'y', 8), st, 0, -2.4, -1.6);
+      for (const y of [-1.6, -3.2]) C(blob(0.2, 0.2, 0.8), st, 0, y, -1.3);
+      for (const s of S2) C(cyl(0.12, 0.12, 2.8, 'y', 6), st, s * 0.55, -6.6, 0.9, -0.25, 0, s * 0.16);
+      tx(C, '100', '#e9e0c8', 1.5, 1.17, -1.0, 2.1);
+    });
+    mk('auto', C => {
+      C(blob(1.4, 3.8, 1.9), Kc, 0, -0.4, 0);
+      C(blob(0.95, 2.2, 1.4, { top: 0.85 }), bl, 0, 2.4, 0.25);
+      C(cyl(1.35, 1.35, 1.5, 'x', 18), gm, 0, -1.5, 1.9);
+      C(cyl(1.0, 1.0, 1.6, 'x', 18), W, 0, -1.5, 1.9);
+      C(cyl(0.35, 0.35, 1.7, 'x', 6), Y, 0, -1.5, 1.9);
+      C(blob(0.55, 0.9, 1.4), bl, 0, 0.95, 1.4, 0.3);
+      C(cyl(0.62, 0.62, 3.4, 'y', 14), gm, 0, -4.0, -0.1);
+      for (let i = 0; i < 4; i++) C(blob(1.35, 0.24, 1.35, { b: 0.05 }), bl, 0, -3.0 - i * 0.6, -0.1);
+      C(cyl(0.72, 0.66, 0.7, 'y', 14), st, 0, -5.9, -0.1);
+      C(cyl(0.48, 0.48, 0.08, 'y', 14), bl, 0, -6.27, -0.1);
+      C(blob(0.35, 3.2, 0.3), bl, 0, -1.2, -1.05);
+      tx(C, 'AUTO', '#e9e0c8', 1.6, 0.73, -0.2, -0.2);
+    });
+    mk('beam', C => {
+      C(blob(1.25, 4.8, 1.6), W, 0, -0.4, 0);
+      C(blob(1.32, 1.2, 1.7), Kc, 0, 1.2, 0);
+      C(blob(0.9, 2.2, 1.2, { top: 0.7 }), W, 0, 3.1, 0.2);
+      C(blob(0.55, 0.9, 1.4), bl, 0, 0.95, 1.4, 0.3);
+      C(cyl(0.5, 0.5, 2.2, 'y', 14), { k: 'lit', c: '#ff9ad8' }, 0, -1.2, 1.15);
+      for (let i = 0; i < 4; i++) C(cyl(0.62, 0.62, 0.16, 'y', 14), gm, 0, -0.35 - i * 0.58, 1.15);
+      C(blob(0.9, 0.4, 1.4), gm, 0, -2.9, 0);
+      for (const s of S2) {
+        C(blob(0.36, 4.4, 1.2, { bot: 0.55 }), W, s * 0.5, -5.2, -0.05);
+        C(blob(0.1, 3.6, 0.5, { bot: 0.6 }), { k: 'lit', c: '#ff9ad8' }, s * 0.29, -5.0, -0.05);
+      }
+      C(cyl(0.22, 0.22, 3.0, 'y', 10), bl, 0, -4.4, -0.05);
+      C(blob(0.4, 2.0, 0.5), bl, 0, -0.6, -1.0);
+      C(cyl(0.24, 0.24, 0.1, 'y', 10), { k: 'glass', c: '#7a2f6a' }, 0, -1.65, -1.05);
+      for (let i = 0; i < 3; i++) C(blob(1.36, 0.12, 0.9, { b: 0.03 }), rb, 0, 0.2 - i * 0.3, -0.35);
+      tx(C, '光', '#3a3d44', 1.4, 0.66, -1.4, -0.1);
+    });
+    mk('uzi', C => {
+      C(blob(0.95, 3.0, 1.35), gm, 0, -0.9, 0);
+      C(blob(1.02, 0.9, 1.42), Kc, 0, 0.1, 0);
+      C(blob(0.7, 0.4, 1.0), bl, 0, 0.85, 0);
+      C(cyl(0.22, 0.22, 1.2, 'y', 8), st, 0, -2.8, -0.1);
+      C(cyl(0.34, 0.34, 0.7, 'y', 8), bl, 0, -3.4, -0.1);
+      C(blob(0.55, 0.75, 2.7), bl, 0, -0.6, 1.6);
+      C(blob(0.6, 0.8, 0.3), Y, 0, -0.6, 2.9);
+      C(blob(0.3, 1.8, 0.2), bl, 0, -1.0, -0.78);
+      C(blob(0.2, 0.3, 0.35), Y, 0, -2.1, -0.85);
+      C(cyl(0.09, 0.09, 1.3, 'x', 6), st, 0, -1.5, -0.35);
+      vent(C, 0.48, -1.6, 0.1, 3);
+    });
+    mk('shotgun', C => {
+      C(blob(1.7, 3.4, 2.0), Kc, 0, -0.4, 0);
+      C(blob(1.8, 1.0, 2.1), gm, 0, -2.3, 0);
+      for (const s of S2) {
+        C(cyl(0.44, 0.44, 4.0, 'y', 14), st, s * 0.5, -4.4, -0.3);
+        C(cyl(0.5, 0.5, 0.4, 'y', 14), bl, s * 0.5, -6.2, -0.3);
+        C(cyl(0.34, 0.34, 0.1, 'y', 12), bl, s * 0.5, -6.44, -0.3);
+      }
+      C(blob(1.7, 1.9, 1.1), W, 0, -4.0, 0.65);
+      for (let i = 0; i < 4; i++) C(blob(1.8, 0.16, 1.0, { b: 0.04 }), bl, 0, -3.4 - i * 0.36, 0.72);
+      C(cyl(0.3, 0.3, 3.2, 'y', 10), gm, 0, -4.4, 0.45);
+      C(blob(1.1, 2.2, 1.5, { top: 0.85 }), bl, 0, 2.1, 0.3);
+      for (let i = 0; i < 4; i++) C(cyl(0.2, 0.2, 0.8, 'z', 8), M('#a83a2c', 0, 0, false), 1.0, -1.3 + i * 0.55, 0);
+      C(blob(0.3, 3.6, 0.25), bl, 0, -4.2, -0.85);
+      tx(C, '12G', '#e9e0c8', 1.4, 0.88, -0.6, -0.35);
+    });
+    mk('sniper', C => {
+      C(blob(1.05, 5.6, 1.6), ol, 0, -1.2, 0);
+      C(blob(1.12, 1.4, 1.7), gm, 0, -3.4, 0);
+      C(cyl(0.34, 0.42, 3.6, 'y', 12), gm, 0, -5.8, -0.15);
+      C(cyl(0.24, 0.24, 6.4, 'y', 10), st, 0, -9.8, -0.15);
+      C(blob(0.95, 1.4, 0.75), bl, 0, -13.1, -0.15);
+      for (const y of [-12.8, -13.3]) C(blob(1.0, 0.18, 0.35, { b: 0.03 }), rb, 0, y, -0.15);
+      C(cyl(0.42, 0.42, 3.0, 'y', 14), bl, 0, -1.6, -1.55);
+      C(cyl(0.6, 0.5, 0.8, 'y', 14), bl, 0, -3.3, -1.55);
+      C(cyl(0.5, 0.5, 0.1, 'y', 14), { k: 'glass', c: '#3a2c6a' }, 0, -3.72, -1.55);
+      C(cyl(0.5, 0.45, 0.6, 'y', 14), bl, 0, 0.1, -1.55);
+      for (const y of [-0.8, -2.4]) C(blob(0.5, 0.3, 0.8), st, 0, y, -1.1);
+      C(blob(0.9, 3.0, 1.2, { top: 1.1 }), ol, 0, 3.0, 0.25);
+      C(blob(0.8, 1.4, 0.5), gm, 0, 2.8, -0.6);
+      C(blob(1.0, 0.35, 1.7), bl, 0, 4.6, 0.3);
+      C(blob(0.6, 1.3, 1.4), bl, 0, -1.4, 1.4);
+      for (const s of S2) {
+        C(cyl(0.12, 0.12, 3.0, 'y', 8), st, s * 0.55, -5.2, 0.7, -0.15, 0, s * 0.12);
+      }
+      C(cyl(0.12, 0.12, 1.1, 'x', 8), st, 0.8, -0.2, -0.3);
+      tx(C, '07-SR', '#e6dfc4', 1.7, 0.55, -0.8, 0);
+    });
+    mk('bazooka', C => {
+      C(cyl(1.15, 1.15, 8.4, 'y', 18), ol, 0, -1.4, -0.6);
+      C(cyl(1.5, 1.2, 1.3, 'y', 18), gm, 0, -6.2, -0.6);
+      C(cyl(1.05, 1.05, 0.1, 'y', 18), rb, 0, -6.9, -0.6);
+      C(cyl(1.2, 1.6, 1.5, 'y', 18), gm, 0, 3.3, -0.6);
+      C(cyl(1.1, 1.1, 0.1, 'y', 18), rb, 0, 4.1, -0.6);
+      for (const y of [-4.2, -1.2, 1.6]) C(cyl(1.26, 1.26, 0.3, 'y', 18), y === -1.2 ? Y : bl, 0, y, -0.6);
+      C(blob(0.9, 1.4, 1.3), gm, 0, -1.0, 1.0);
+      C(blob(0.5, 0.8, 1.3), bl, 0, 0.4, 1.3, 0.25);
+      C(blob(0.9, 2.0, 1.0), gm, 1.3, -2.6, -1.2);
+      C(cyl(0.32, 0.32, 0.1, 'y', 10), { k: 'glass', c: '#2f6a72' }, 1.3, -3.65, -1.2);
+      C(cyl(0.7, 0.2, 1.3, 'y', 12), M('#a83a2c', 0, 0, false), 0, -7.2, -0.6);
+      C(new T.PlaneGeometry(2.2, 0.2), { k: 'tiger' }, 0, -3.0, -1.76, 0, PI, 0);
+      tx(C, '対艦', '#e6dfc4', 1.9, 1.17, 0.2, -0.6);
+    });
+    mk('charge', C => {
+      C(blob(2.0, 5.2, 2.3), Kc, 0, -0.6, 0);
+      C(blob(2.7, 1.8, 2.9), gm, 0, -3.2, 0);
+      for (const s of S2) {
+        C(blob(0.6, 4.8, 2.2, { bot: 0.6 }), W, s * 0.95, -6.6, 0);
+        C(blob(0.2, 4.0, 1.2, { bot: 0.6 }), bl, s * 0.62, -6.5, 0);
+        for (let i = 0; i < 5; i++) C(blob(0.75, 0.22, 1.7, { b: 0.04 }), br, s * 0.92, -4.9 - i * 0.75, -0.05);
+        hoseG(
+          C,
+          [
+            [s * 1.1, 1.4, 0.4],
+            [s * 1.7, 0.2, 0.9],
+            [s * 1.4, -1.8, 1.0],
+            [s * 1.0, -3.0, 0.9]
+          ],
+          0.16,
+          rb
+        );
+      }
+      C(cyl(0.5, 0.5, 2.6, 'y', 12), { k: 'lit', c: '#57d6e6' }, 0, -1.2, -1.25);
+      for (let i = 0; i < 4; i++) C(cyl(0.62, 0.62, 0.14, 'y', 12), bl, 0, -0.3 - i * 0.6, -1.25);
+      C(blob(1.6, 2.2, 2.6), bl, 0, 2.6, 0.2);
+      for (let i = 0; i < 4; i++) C(blob(1.7, 0.14, 0.2, { b: 0.03 }), st, 0, 1.9 + i * 0.42, -1.12);
+      tx(C, '高圧', '#e9e0c8', 1.7, 1.03, -0.4, 0.3);
+    });
+    mk('pile', (C, sub) => {
+      C(blob(2.7, 5.4, 3.0), Kc, 0, 1.0, 0.3);
+      C(blob(2.9, 1.0, 3.2), gm, 0, -1.9, 0.3);
+      C(cyl(0.95, 1.05, 1.8, 'y', 14), bl, 0, -3.0, 0.3);
+      C(blob(2.8, 0.6, 3.1), Y, 0, 3.0, 0.3);
+      C(cyl(0.75, 0.75, 3.0, 'y', 14), br, 0, 2.6, -1.5);
+      for (let i = 0; i < 4; i++) C(cyl(0.8, 0.8, 0.16, 'y', 14), bl, 0, 1.5 + i * 0.7, -1.5);
+      for (const s of S2) {
+        C(cyl(0.3, 0.3, 3.6, 'y', 10), gm, s * 1.6, 0.2, 0.9);
+        C(cyl(0.17, 0.17, 2.6, 'y', 8), ch, s * 1.6, -2.6, 0.9);
+        hoseG(
+          C,
+          [
+            [s * 0.7, 3.6, -1.2],
+            [s * 1.7, 3.2, -0.6],
+            [s * 1.7, 1.6, -0.4]
+          ],
+          0.18,
+          rs
+        );
+        for (let i = 0; i < 3; i++)
+          C(cyl(0.24, 0.2, 1.1, 'z', 8), i % 2 ? rs : bl, s * 0.95, 0.2 + i * 0.85, -1.55, -0.5);
+      }
+      tx(C, '杭', '#e9e0c8', 2.2, 1.38, 1.0, 0.4);
+      /* 杭と、外したとき開く排気板 */ const sp = sub(D => {
+          D(cyl(0.62, 0.62, 5.2, 'y', 12), ch, 0, -4.4, 0.3);
+          D(cyl(0.7, 0.7, 0.4, 'y', 12), st, 0, -5.4, 0.3);
+          D(cyl(0.72, 0.06, 2.0, 'y', 8), gm, 0, -7.9, 0.3);
+          D(cyl(0.76, 0.76, 0.35, 'y', 12), Y, 0, -6.8, 0.3);
+        }),
+        fl = S2.map(s => {
+          const f = sub(D => {
+            D(blob(0.24, 3.2, 2.0), W, 0, 0, 0);
+            for (let i = 0; i < 4; i++) D(blob(0.3, 0.16, 1.5, { b: 0.03 }), bl, s * 0.04, 0.9 - i * 0.6, 0);
+          });
+          f.position.set(s * 1.42, 1.0, 0.3);
+          return f;
+        });
+      return { sp, fl };
+    });
+    mk('hammer', C => {
+      C(blob(1.1, 3.2, 1.2), gm, 0, -0.6, 0);
+      for (let i = 0; i < 5; i++) C(blob(1.2, 0.2, 1.3, { b: 0.05 }), bl, 0, 0.5 - i * 0.5, 0);
+      C(cyl(0.9, 0.9, 0.9, 'y', 14), Kc, 0, -2.3, 0);
+      C(cyl(0.55, 0.55, 1.0, 'x', 12), st, 0, -2.9, 0);
+      C(blob(1.0, 0.7, 1.0), Y, 0, 1.3, 0);
+    });
+    mk('revolver', C => {
+      C(blob(0.95, 3.0, 1.35), W, 0, -0.3, -0.1);
+      C(cyl(0.95, 0.95, 1.9, 'y', 6), gm, 0, -1.7, 0.05);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * PI * 2;
+        C(cyl(0.22, 0.22, 1.96, 'y', 8), br, Math.sin(a) * 0.6, -1.7, 0.05 + Math.cos(a) * 0.6);
+      }
+      C(blob(0.8, 4.6, 1.1), gm, 0, -4.6, -0.35);
+      C(cyl(0.28, 0.28, 4.7, 'y', 10), bl, 0, -4.65, -0.55);
+      C(cyl(0.2, 0.2, 3.2, 'y', 8), st, 0, -4.0, 0.3);
+      C(blob(0.25, 3.6, 0.3), bl, 0, -4.4, -1.05);
+      for (let i = 0; i < 4; i++) C(blob(0.86, 0.3, 0.3, { b: 0.04 }), rb, 0, -3.4 - i * 0.75, -0.7);
+      C(blob(0.75, 1.0, 2.4, { top: 0.9 }), rs, 0, 0.9, 1.25, 0.35);
+      C(blob(0.4, 0.8, 0.7), bl, 0, 1.2, -0.7, -0.5);
+      tx(C, '.90', '#3a3d44', 1.2, 0.5, -0.1, -0.15);
+    });
+    mk('pistol', C => {
+      C(blob(0.95, 4.0, 1.15), W, 0, -1.3, -0.3);
+      C(blob(1.0, 1.4, 0.8), gm, 0, -2.5, 0.35);
+      C(cyl(0.26, 0.26, 0.8, 'y', 10), bl, 0, -3.6, -0.35);
+      C(blob(0.8, 1.2, 2.2), bl, 0, 0.2, 1.1, 0.2);
+      for (let i = 0; i < 5; i++) C(blob(1.0, 0.14, 0.8, { b: 0.03 }), bl, 0, 0.4 - i * 0.24, -0.45);
+      C(blob(0.3, 0.35, 0.25), Y, 0, -3.0, -0.95);
+      C(blob(0.5, 1.2, 0.6), gm, 0, -2.4, 0.95);
+      C(cyl(0.2, 0.2, 0.1, 'y', 8), { k: 'lit', c: '#ff5a3a' }, 0, -3.05, 0.95);
+      tx(C, '04', '#3a3d44', 1.1, 0.5, -1.2, -0.3);
+    });
+    mk('bounce', C => {
+      C(blob(1.2, 4.0, 1.6), Kc, 0, -1.0, 0);
+      C(blob(1.3, 1.0, 1.7), gm, 0, -2.9, 0);
+      C(cyl(1.25, 1.25, 1.0, 'x', 16), gm, 0, -1.4, 1.55);
+      C(cyl(0.9, 0.9, 1.1, 'x', 16), W, 0, -1.4, 1.55);
+      C(cyl(0.4, 0.4, 1.24, 'x', 6), Y, 0, -1.4, 1.55);
+      C(cyl(0.4, 0.4, 3.2, 'y', 12), st, 0, -4.7, -0.25);
+      for (let i = 0; i < 5; i++) C(cyl(0.58, 0.58, 0.17, 'y', 12), bl, 0, -3.6 - i * 0.44, -0.25);
+      C(cyl(0.56, 0.46, 0.9, 'y', 12), bl, 0, -6.4, -0.25);
+      C(cyl(0.2, 0.2, 2.6, 'y', 8), ch, 0, -4.0, 0.5);
+      C(blob(0.55, 1.4, 0.6), bl, 0, -0.8, -1.05);
+      C(blob(0.85, 1.8, 1.2, { top: 0.85 }), W, 0, 1.6, 0.2);
+      hoseG(
+        C,
+        [
+          [0.55, 0.4, 0.9],
+          [0.95, -0.6, 1.6],
+          [0.6, -1.2, 2.0]
+        ],
+        0.11,
+        rs
+      );
+      tx(C, '跳', '#e9e0c8', 1.4, 0.62, -0.6, -0.2);
+    });
+    mk('drone', C => {
+      C(blob(1.7, 3.6, 0.95, { top: 0.8, b: 0.22 }), W, 0, 0, 0);
+      C(blob(1.1, 1.8, 0.5), Kc, 0, 0.4, -0.6);
+      C(cyl(0.62, 0.16, 1.7, 'y', 10), M('#a83a2c', 0, 0, false), 0, -2.5, 0.05);
+      C(cyl(0.66, 0.66, 0.3, 'y', 10), Y, 0, -1.75, 0.05);
+      C(cyl(0.34, 0.34, 0.3, 'y', 12), bl, 0, -1.6, -0.62);
+      C(cyl(0.24, 0.24, 0.1, 'y', 12), { k: 'lit', c: '#ff4a2a' }, 0, -1.78, -0.62);
+      C(blob(0.8, 1.2, 0.5), bl, 0, 0.6, 0.7);
+      for (const s of S2)
+        for (const q of S2) {
+          C(blob(1.9, 0.26, 0.3, { b: 0.06 }), gm, s * 1.4, q * 0.95 + 0.1, -0.05, 0, 0, s * q * 0.35);
+          C(cyl(0.95, 0.95, 0.16, 'z', 18), bl, s * 2.3, q * 1.35 + 0.1, -0.35);
+          C(cyl(1.02, 1.02, 0.08, 'z', 18), Kc, s * 2.3, q * 1.35 + 0.1, -0.22);
+          C(cyl(0.2, 0.2, 0.5, 'z', 8), st, s * 2.3, q * 1.35 + 0.1, -0.25);
+        }
+      for (const s of S2) C(cyl(0.09, 0.09, 1.6, 'y', 6), st, s * 0.6, 0.2, 1.1);
+    });
+    /* グレネード4種。上が +y */
+    const lever = (C, y, c) => {
+      C(cyl(0.34, 0.42, 0.5, 'y', 10), st, 0, y, 0);
+      C(blob(0.42, 0.3, 0.5, { b: 0.06 }), gm, 0, y + 0.35, 0.05);
+      C(blob(0.34, 1.5, 0.1, { b: 0.03 }), st, 0, y - 0.4, 0.78, -0.16);
+      C(new T.TorusGeometry(0.3, 0.06, 6, 14), Y, 0.55, y + 0.3, 0, 0, PI / 2, 0);
+      C(cyl(0.05, 0.05, 0.7, 'x', 6), Y, 0.2, y + 0.3, 0);
+      if (c) C(cyl(0.36, 0.36, 0.12, 'y', 10), c, 0, y - 0.28, 0);
+    };
+    mk('n_shell', C => {
+      C(cyl(0.78, 0.72, 2.9, 'y', 16), br, 0, 0, 0);
+      C(cyl(0.95, 0.95, 0.22, 'y', 16), br, 0, 1.45, 0);
+      C(cyl(0.62, 0.62, 0.1, 'y', 14), rb, 0, -1.47, 0);
+      C(cyl(0.3, 0.3, 0.12, 'y', 10), st, 0, 1.55, 0);
+      C(cyl(0.8, 0.8, 0.3, 'y', 16), M('#a5382a'), 0, 0.6, 0);
+    });
+    mk('n_frag', C => {
+      const b = M('#56613a'),
+        h = M('#434d2d');
+      C(blob(1.55, 1.9, 1.55, { top: 0.72, bot: 0.7, belly: 0.12, b: 0.3 }), b, 0, 0, 0);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * PI * 2;
+        for (let k = 0; k < 3; k++)
+          C(
+            blob(0.42, 0.42, 0.2, { b: 0.06 }),
+            h,
+            Math.sin(a) * (k === 1 ? 0.86 : 0.76),
+            0.55 - k * 0.55,
+            Math.cos(a) * (k === 1 ? 0.86 : 0.76),
+            0,
+            a,
+            0
+          );
+      }
+      C(cyl(0.62, 0.62, 0.16, 'y', 12), Y, 0, 0.92, 0);
+      lever(C, 1.22);
+    });
+    mk('n_emp', C => {
+      const y2 = M('#d8b62c');
+      C(cyl(0.72, 0.72, 2.1, 'y', 16), gm, 0, 0, 0);
+      for (let i = 0; i < 4; i++) C(new T.TorusGeometry(0.78, 0.12, 8, 20), br, 0, -0.6 + i * 0.4, 0, PI / 2, 0, 0);
+      C(cyl(0.5, 0.5, 1.7, 'y', 12), { k: 'lit', c: '#fff08a' }, 0, 0, 0);
+      for (const e of [-1.05, 1.0]) C(cyl(0.86, 0.86, 0.3, 'y', 16), y2, 0, e, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * PI * 2 + 0.4;
+        C(blob(0.16, 1.9, 0.16, { b: 0.04 }), st, Math.sin(a) * 0.92, 0, Math.cos(a) * 0.92, 0, a, 0);
+      }
+      lever(C, 1.4);
+    });
+    mk('n_smoke', C => {
+      const g1 = M('#c3c7c6');
+      C(cyl(0.74, 0.74, 2.3, 'y', 18), g1, 0, -0.05, 0);
+      C(cyl(0.76, 0.76, 0.34, 'y', 18), M('#6f7c86'), 0, 0.55, 0);
+      C(cyl(0.8, 0.8, 0.16, 'y', 18), st, 0, 1.08, 0);
+      C(cyl(0.8, 0.8, 0.16, 'y', 18), st, 0, -1.16, 0);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * PI * 2;
+        C(cyl(0.12, 0.12, 0.1, 'y', 8), rb, Math.sin(a) * 0.5, 1.17, Math.cos(a) * 0.5);
+      }
+      for (const s of S2)
+        C(
+          new T.PlaneGeometry(1.5, 0.56),
+          { k: 'txt', t: '発煙', c: '#2d3338' },
+          0,
+          -0.3,
+          s * 0.77,
+          0,
+          s < 0 ? PI : 0,
+          0
+        );
+      lever(C, 1.4);
+    });
+    mk('n_therm', C => {
+      const rd = M('#a5382a');
+      C(cyl(0.78, 0.78, 2.0, 'y', 8), rd, 0, 0, 0);
+      C(cyl(0.82, 0.82, 0.24, 'y', 8), bl, 0, 0.75, 0);
+      C(cyl(0.86, 0.7, 0.3, 'y', 8), gm, 0, -1.1, 0);
+      for (let i = 0; i < 8; i++) {
+        const a = ((i + 0.5) / 8) * PI * 2;
+        C(blob(0.14, 0.8, 0.12, { b: 0.03 }), rb, Math.sin(a) * 0.76, -0.45, Math.cos(a) * 0.76, 0, a, 0);
+      }
+      for (const s of S2)
+        C(
+          new T.PlaneGeometry(1.4, 0.52),
+          { k: 'txt', t: '焼夷', c: '#f2e6cf' },
+          0,
+          0.3,
+          s * 0.76,
+          0,
+          s < 0 ? PI : 0,
+          0
+        );
+      C(cyl(0.5, 0.5, 0.1, 'y', 12), { k: 'lit', c: '#ff7a3a' }, 0, -1.27, 0);
+      lever(C, 1.3, Y);
+    });
+    mk('hilt', C => {
+      C(cyl(0.5, 0.5, 2.0, 'y', 10), bl, 0, 0.3, 0);
+      for (let i = 0; i < 4; i++) C(cyl(0.58, 0.58, 0.16, 'y', 10), gm, 0, 0.9 - i * 0.4, 0);
+      C(blob(2.2, 0.6, 1.2), Kc, 0, -0.9, 0);
+      C(cyl(0.62, 0.8, 0.7, 'y', 10), st, 0, -1.3, 0);
+      C(cyl(0.3, 0.3, 0.2, 'z', 8), { k: 'lit', c: '#ff9a5c' }, 0, -0.9, -0.65);
+    });
+    mk('iron', C => {
+      C(skinG(new T.IcosahedronGeometry(3.1, 1)), gm, 0, 0, 0);
+      C(cyl(3.2, 3.2, 0.7, 'y', 14), rs, 0, 0, 0);
+      for (const [x, y, z] of [
+        [1, 0, 0],
+        [-1, 0, 0],
+        [0, 1, 0],
+        [0, -1, 0],
+        [0, 0, 1],
+        [0, 0, -1],
+        [0.6, 0.6, 0.6],
+        [-0.6, 0.6, 0.6],
+        [0.6, -0.6, 0.6],
+        [-0.6, -0.6, 0.6],
+        [0.6, 0.6, -0.6],
+        [-0.6, 0.6, -0.6],
+        [0.6, -0.6, -0.6],
+        [-0.6, -0.6, -0.6]
+      ]) {
+        const d = V(x, y, z).normalize(),
+          q = new T.Euler().setFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d));
+        C(cyl(0.12, 0.85, 2.2, 'y', 6), st, d.x * 3.7, d.y * 3.7, d.z * 3.7, q.x, q.y, q.z);
+        C(cyl(1.0, 1.0, 0.4, 'y', 6), Y, d.x * 2.9, d.y * 2.9, d.z * 2.9, q.x, q.y, q.z);
+      }
+    });
+    return out;
+  }
+  const hoseG = (C, pts, r, m) =>
+    C(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q => V(...q))), 16, r, 7), m, 0, 0, 0);
+
+  return {
+    tilt,
+    HOLD,
+    X: {
+      fist,
+      blob,
+      cyl,
+      wedge,
+      M,
+      bake,
+      dk,
+      st,
+      ch,
+      rb,
+      mats,
+      nozzle,
+      add,
+      lens,
+      hand,
+      hose,
+      label,
+      joint,
+      I: (x, y, z) => new T.Matrix4().makeTranslation(x, y, z)
+    },
+    build,
+    legs,
+    pist,
+    mini,
+    arms,
+    hold,
+    mount,
+    kneel,
+    subs,
+    four,
+    aim(f) {
+      btnL = f;
+    },
+    kinds: Object.keys(B)
+  };
+})();

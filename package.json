@@ -1,0 +1,18 @@
+{
+  "name": "hako-robo",
+  "private": true,
+  "description": "箱ロボ市街戦。遊ぶだけなら npm は不要。動作確認(npm test)のための設定",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node tools/test.mjs",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"tools/*.mjs\""
+  },
+  "prettier": { "printWidth": 120, "singleQuote": true, "arrowParens": "avoid", "trailingComma": "none" },
+  "devDependencies": {
+    "peer": "^1.0.2",
+    "peerjs": "1.5.4",
+    "playwright": "^1.50.0",
+    "prettier": "^3.0.0",
+    "three": "0.160.0"
+  }
+}

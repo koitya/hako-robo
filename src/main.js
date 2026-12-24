@@ -1,0 +1,177 @@
+function tick(dt) {
+  if (hangar()) {
+    hangarTick(dt);
+    return;
+  }
+  if (playing || net.on) me.started = true;
+  if (scr === 'none') (my.eye.userData.m0 || my.eye.material).color.set(my.eye.userData.c);
+  const sim = playing || net.on;
+  let r = dt;
+  if (stop > 0) {
+    const u = Math.min(stop, r);
+    stop -= u;
+    r = r - u + u * 0.04;
+  }
+  if (sim) for (let n = Math.ceil(r / 0.0167 - 0.01), i = 0; i < n; i++) step(r / n);
+  else if (!me.started) {
+    time += dt;
+    pose(my, me, dt, false, 0, 0);
+    for (const f of foes) {
+      f.o.position.copy(f.pos);
+      f.o.scale.setScalar(1);
+    }
+  }
+  camera(dt);
+  cam.updateMatrixWorld();
+  if (playing) hud();
+}
+let grab = null;
+const O2 = new T.Vector2(),
+  Z2 = new T.Vector2();
+function draw() {
+  if (hangar()) {
+    ren.render(hg, hcam);
+    return;
+  }
+  ren.render(scene, cam);
+  if (!((my.sk === CLOAK && my.root.visible) || (op.sk === CLOAK && op.root.visible))) return;
+  /* 迷彩中の機体だけ、描き終わった画面を写してから重ねて描く */
+  ren.getDrawingBufferSize(O2);
+  if (!grab || grab.image.width !== O2.x || grab.image.height !== O2.y) {
+    if (grab) grab.dispose();
+    grab = new T.FramebufferTexture(O2.x, O2.y);
+    grab.minFilter = grab.magFilter = T.LinearFilter;
+    CLOAK.uniforms.b.value = grab;
+    CLOAK.uniforms.r.value.copy(O2);
+  }
+  ren.copyFramebufferToTexture(Z2, grab);
+  const bg = scene.background;
+  scene.background = null;
+  ren.autoClear = false;
+  ren.shadowMap.autoUpdate = false;
+  cam.layers.set(1);
+  ren.render(scene, cam);
+  cam.layers.set(0);
+  ren.autoClear = true;
+  ren.shadowMap.autoUpdate = true;
+  scene.background = bg;
+}
+let last = performance.now(),
+  auto = true;
+const loop = t => {
+  if (!auto) return;
+  requestAnimationFrame(loop);
+  const dt = clamp((t - last) / 1000, 0, 0.05);
+  last = t;
+  if (playing || net.on || !me.started || hangar()) {
+    tick(dt);
+    draw();
+  }
+};
+requestAnimationFrame(loop);
+/* 開発用: コンソールから調整できる */
+window.game = {
+  theirs,
+  CUS,
+  CUI,
+  lobV,
+  get aimN() {
+    return aimN;
+  },
+  setMap,
+  groundH,
+  buildMap,
+  MAPS,
+  chooseMap,
+  get mapId() {
+    return mapId;
+  },
+  get spots() {
+    return spots;
+  },
+  navInit,
+  navTo,
+  navNext,
+  navNode,
+  NG,
+  WORLD,
+  COM,
+  comStart,
+  shells,
+  net,
+  ri,
+  get ref() {
+    return ref;
+  },
+  PH,
+  dirs,
+  stats,
+  hm,
+  hcam,
+  skin,
+  CLOAK,
+  SKILL,
+  quick,
+  claim,
+  judge,
+  share,
+  show,
+  decide,
+  get scr() {
+    return scr;
+  },
+  get hT() {
+    return hT;
+  },
+  get hFlash() {
+    return hFlash;
+  },
+  MEL,
+  MECHS,
+  PICKS,
+  ref2() {
+    return ref;
+  },
+  beams,
+  kit,
+  applyKit,
+  shots,
+  HEALS,
+  cast,
+  floorAt,
+  TUNE,
+  WEAPONS,
+  NADES,
+  nades,
+  clouds,
+  fires,
+  toss,
+  pick,
+  my,
+  op,
+  V,
+  smoky,
+  ringNow,
+  round,
+  aimN(v) {
+    aimN = v;
+  },
+  me,
+  foes,
+  key,
+  btn,
+  tick,
+  draw,
+  cam,
+  begin,
+  solids,
+  manual() {
+    auto = false;
+  },
+  melee() {
+    atkQ = true;
+  },
+  dash() {
+    dashQ = true;
+  }
+};

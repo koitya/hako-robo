@@ -1,0 +1,216 @@
+/* 当たり判定 */
+function rayBox(o, d, b, max) {
+  let t0 = 0,
+    t1 = max;
+  for (const [p, v, a, c] of [
+    [o.x, d.x, b.x0, b.x1],
+    [o.y, d.y, b.y0 || 0, b.h],
+    [o.z, d.z, b.z0, b.z1]
+  ]) {
+    if (Math.abs(v) < 1e-6) {
+      if (p < a || p > c) return -1;
+      continue;
+    }
+    let u = (a - p) / v,
+      w = (c - p) / v;
+    if (u > w) [u, w] = [w, u];
+    t0 = Math.max(t0, u);
+    t1 = Math.min(t1, w);
+    if (t0 > t1) return -1;
+  }
+  return t0;
+}
+function cast(o, d, max) {
+  let t = max,
+    f = null;
+  if (GH.on) t = castG(o, d, t);
+  else if (d.y < 0) {
+    const g = -o.y / d.y;
+    if (g > 0 && g < t) t = g;
+  }
+  for (const b of solids) {
+    const h = rayBox(o, d, b, t);
+    if (h >= 0 && h < t) t = h;
+  }
+  return t;
+}
+const fbox = (f, w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : f.mech === 'quad' ? 7.6 : 6) => ({
+  x0: f.pos.x - w,
+  x1: f.pos.x + w,
+  y0: f.pos.y,
+  h:
+    f.pos.y +
+    (isC(f.mech)
+      ? MECHS[f.mech].bh
+      : f.mech === 'quad'
+        ? 18.5
+        : f.mech === 'heavy'
+          ? 20
+          : f.mech === 'drone'
+            ? f.drn
+              ? 13
+              : 19
+            : f.mech === 'std'
+              ? 17.5
+              : 16.5),
+  z0: f.pos.z - 5,
+  z1: f.pos.z + 5
+});
+function castMe(o, d, max) {
+  const h = me.dead ? -1 : rayBox(o, d, fbox(me), max);
+  return h >= 0 ? { t: h, f: me } : { t: max, f: null };
+}
+function castFoe(o, d, max) {
+  let t = max,
+    f = null;
+  for (const e of foes)
+    if (e.alive) {
+      const h = rayBox(o, d, fbox(e), t);
+      if (h >= 0 && h < t) {
+        t = h;
+        f = e;
+      }
+    }
+  return { t, f };
+}
+const over = (b, p, q) => p.x > b.x0 - q && p.x < b.x1 + q && p.z > b.z0 - q && p.z < b.z1 + q;
+function floorAt(x, z, y, q = 4) {
+  let h = groundH(x, z, y);
+  for (const b of solids)
+    if (x > b.x0 - q && x < b.x1 + q && z > b.z0 - q && z < b.z1 + q && b.h <= y + 2.5 && b.h > h) h = b.h;
+  return h;
+}
+const blocks = (b, p, q, ht) => p.y < b.h - 2.5 && p.y + ht > (b.y0 || 0) + (b.y0 ? 0 : -1) && over(b, p, q);
+/* すでにめり込んでいたら、一番近い面へ押し出す(遠い面へ飛ばさない) */
+function unstick(p, q, ht) {
+  for (const b of solids)
+    if (blocks(b, p, q, ht)) {
+      const a = p.x - b.x0 + q,
+        c = b.x1 + q - p.x,
+        d = p.z - b.z0 + q,
+        e = b.z1 + q - p.z,
+        m = Math.min(a, c, d, e),
+        dn = b.y0 ? p.y + ht - b.y0 : 99,
+        up = b.h - p.y;
+      /* 頭や足が少し当たっただけなら上下に逃がす */ if (dn < 4.5 && dn < m && p.y >= dn) {
+        p.y -= dn + 0.01;
+        continue;
+      }
+      if (up < 4.5 && up < m) {
+        p.y = b.h;
+        continue;
+      }
+      if (m === a) p.x -= a + 0.01;
+      else if (m === c) p.x += c + 0.01;
+      else if (m === d) p.z -= d + 0.01;
+      else p.z += e + 0.01;
+    }
+}
+function walls(p, ax, q = 4, ht = 17) {
+  let hit = false;
+  for (const b of solids)
+    if (blocks(b, p, q, ht)) {
+      const lo = b[ax + '0'] - q,
+        hi = b[ax + '1'] + q,
+        l = p[ax] - lo,
+        h = hi - p[ax];
+      if (Math.min(l, h) > 7) continue;
+      p[ax] = l < h ? lo - 0.01 : hi + 0.01;
+      hit = true;
+    }
+  return hit;
+}
+function cliff(p, ox, oz, v) {
+  if (!GH.on) return false;
+  const g = groundH(p.x, p.z, p.y),
+    d = Math.hypot(p.x - ox, p.z - oz);
+  if (d < 1e-4 || g < p.y + 0.25 || g - groundH(ox, oz, p.y) < 1.7 * d) return false;
+  const t = (x, z) => {
+    const h = groundH(x, z, p.y);
+    return h < p.y + 0.25 || h - groundH(ox, oz, p.y) < 1.7 * Math.hypot(x - ox, z - oz);
+  };
+  if (Math.abs(p.x - ox) > 1e-4 && t(p.x, oz)) {
+    p.z = oz;
+    v.z *= 0.2;
+  } else if (Math.abs(p.z - oz) > 1e-4 && t(ox, p.z)) {
+    p.x = ox;
+    v.x *= 0.2;
+  } else {
+    p.x = ox;
+    p.z = oz;
+    v.x *= 0.2;
+    v.z *= 0.2;
+  }
+  return true;
+}
+/* エレベーター: 誰かが乗ると上がり、降りて少し経つと戻る */
+function stepLifts(dt) {
+  const L = WORLD[mapId].lifts;
+  if (!L) return;
+  const A = [me, ...(net.on ? [ri] : [])];
+  for (const l of L) {
+    const b = l.b,
+      on = A.some(
+        q =>
+          !q.dead &&
+          q.alive !== false &&
+          q.pos.x > b.x0 - 2 &&
+          q.pos.x < b.x1 + 2 &&
+          q.pos.z > b.z0 - 2 &&
+          q.pos.z < b.z1 + 2 &&
+          q.pos.y > l.y - 3.5 &&
+          q.pos.y < l.y + 4
+      ),
+      und = A.some(
+        q =>
+          !q.dead &&
+          q.pos.x > b.x0 - 5 &&
+          q.pos.x < b.x1 + 5 &&
+          q.pos.z > b.z0 - 5 &&
+          q.pos.z < b.z1 + 5 &&
+          q.pos.y < l.y - 4 &&
+          q.pos.y > l.y - 26
+      );
+    l.t = on ? 1.6 : l.t - dt;
+    l.w = on ? (l.w || 0) + dt : 0;
+    const up = l.t > 0 && (l.w > 0.25 || l.y > l.lo + 1),
+      o = l.y;
+    l.y = clamp(l.y + (up ? 46 : -60) * dt, l.lo, l.hi);
+    if (o === l.lo && l.y > o)
+      from(V(l.x, l.y, l.z), 220, n => {
+        tone('sine', 90, 210, 0.5, 0.35 * n);
+        hiss('bandpass', 300, 900, 0.5, 0.2 * n);
+      });
+    /* 真下で待つ人がいる時は、すり抜けて降りてくる */ const gh = und && !up && l.y > l.lo + 0.1;
+    b.h = gh ? -900 : l.y;
+    b.y0 = gh ? -902 : l.y - 2;
+    if (b.y0 === 0) b.y0 = 0.01;
+    l.o.position.y = l.y;
+    for (const q of [me, COM.on ? COM : null])
+      if (q) {
+        const p = q === me ? me.pos : COM.p,
+          g = q === me ? me.ground : COM.g;
+        if (p && g && p.x > b.x0 - 4 && p.x < b.x1 + 4 && p.z > b.z0 - 4 && p.z < b.z1 + 4 && Math.abs(p.y - o) < 1.6)
+          p.y = l.y;
+      }
+  }
+}
+const resetLifts = () => {
+  const L = WORLD[mapId] && WORLD[mapId].lifts;
+  if (L)
+    for (const l of L) {
+      l.y = l.lo;
+      l.t = 0;
+      l.w = 0;
+      l.b.h = l.y;
+      l.b.y0 = l.y - 2 || 0.01;
+      l.o.position.y = l.y;
+    }
+};
+onMap.push(resetLifts);
+/* 天井: 頭が当たる高さ */
+function ceilAt(p, y, q, ht) {
+  let c = 1e9;
+  for (const b of solids) if (b.y0 && b.y0 >= y + ht - 0.6 && b.y0 < c && over(b, p, q)) c = b.y0;
+  return c;
+}

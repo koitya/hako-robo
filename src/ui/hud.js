@@ -1,0 +1,281 @@
+RIG.aim(() => !!btn.l);
+applyKit();
+drawPick();
+armInfo();
+const put = (i, t) => {
+  if ($(i).textContent !== t) $(i).textContent = t;
+};
+let seeT = -9999;
+function hud() {
+  $('gB').style.strokeDashoffset = 100 - me.gauge;
+  $('gB').style.stroke = me.over ? '#ff5a3c' : '#ffcf4a';
+  $('ouch').style.opacity = ouch;
+  $('hit').style.opacity = hitT > 0 ? 1 : 0;
+  $('cross').setAttribute('transform', `scale(${1.35 - me.ads * 0.7 + me.recoil * 0.35})`);
+  const wp = W0(),
+    gun = wp.type === 'gun';
+  {
+    const u = me.wep === 'uzi',
+      k = me.ads * me.ads * (3 - 2 * me.ads),
+      o = lerp(40, 0, k),
+      c = k > 0.92 ? '#8ff0e4' : '#fff6e6',
+      j = me.recoil * 5;
+    $('cross').style.display = u ? 'none' : '';
+    $('cross2').style.display = u ? '' : 'none';
+    if (u) {
+      $('cross2').style.stroke = $('cross2').style.color = c;
+      $('cL').setAttribute('transform', `translate(${-o} ${-j * (my.alt ? 1 : 0)})`);
+      $('cR').setAttribute('transform', `translate(${o} ${-j * (my.alt ? 0 : 1)})`);
+    }
+  }
+  {
+    const m = wp.mag,
+      left = m ? me.mags[me.wep] : 0,
+      M = MEL[me.mel ? me.mel.k : me.wep];
+    let t,
+      x = '',
+      g = 1,
+      c = '#8ff0e4',
+      st = '';
+    if (m && me.hc > 0) {
+      t = Math.round(me.hc * 100) + '%';
+      g = me.hc;
+      c = g >= 1 ? '#fff' : '#7fe9ff';
+    } else if (m && me.chg) {
+      t = Math.round((me.chg / wp.time) * 100) + '%';
+      g = me.chg / wp.time;
+      c = g >= 1 ? '#fff' : '#ffcf4a';
+    } else if (m && me.rel) {
+      t = '装填中';
+      g = 1 - me.rel / wp.reload;
+      c = '#ffffff99';
+    } else if (m) {
+      t = left;
+      x = '/ ∞';
+      g = left / m;
+      st = g <= 0.1 || (m < 8 && left <= 1 && m > 1) ? 'crit' : g <= 0.25 ? 'low' : '';
+      c = st === 'crit' ? '#ff5a3c' : st ? '#ffcf4a' : c;
+    } else if (wp.type === 'drone') {
+      const d = me.drn;
+      t = d ? d.t.toFixed(1) : me.dcd > 0 ? me.dcd.toFixed(1) : '発進';
+      g = d ? d.t / wp.time : clamp(1 - (me.dcd || 0) / wp.cd, 0, 1);
+      c = d ? '#ffcf4a' : g >= 1 ? c : '#ffffff99';
+    } else if (wp.type === 'nade') {
+      t = me.nn;
+      x = '個';
+      g = me.nn / NADES[me.nk].n;
+    } else if (wp.type === 'pile') {
+      const q = me.pc / wp.time;
+      t = me.mel ? '—' : me.pc ? Math.round(q * 100) + '%' : me.melCool > 0 ? me.melCool.toFixed(1) : '溜める';
+      g = me.pc ? q : clamp(1 - me.melCool / MEL.pile.cool, 0, 1);
+      c = me.pc ? (q >= 1 ? '#ff5a3c' : '#ffcf4a') : g >= 1 ? '#8ff0e4' : '#ffffff99';
+    } else if (wp.type === 'hammer') {
+      const q = me.ham && me.ham.ph === 'spin' ? clamp(me.ham.t / 2, 0, 1) : 0;
+      t = me.ham ? (q ? Math.round(q * 100) + '%' : '—') : '投げれる';
+      g = me.ham ? q : 0;
+      c = q >= 1 ? '#ff5a3c' : '#ffcf4a';
+    } else {
+      const cd = me.melCool / (M ? M.cool : 1);
+      t = me.mel ? (M.hits.length > 1 ? me.mel.i + 1 + '連' : '—') : me.melCool > 0 ? me.melCool.toFixed(1) : '使える';
+      g = clamp(1 - cd, 0, 1);
+      c = g >= 1 ? '#8ff0e4' : '#ffffff99';
+    }
+    put('am', String(t));
+    put('ax', x);
+    const w = String(t).length > 3 || (typeof t === 'string' && !m) ? 'w' : '';
+    if ($('am').className !== w) $('am').className = w;
+    if ($('arms').className !== st) $('arms').className = st;
+    $('gA').style.strokeDashoffset = 100 - g * 100;
+    $('gA').style.stroke = c;
+    put(
+      'gT',
+      (m && !me.rel) || wp.type === 'nade' || (wp.type === 'hammer' && me.ham) || (wp.type === 'pile' && me.pc)
+        ? String(t)
+        : ''
+    );
+    $('gT').style.fill = c;
+  }
+  $('gB')
+    .parentNode.querySelectorAll('path')
+    .forEach(p => (p.style.opacity = p.classList.contains('ra') ? 1 : 1 - me.ads * 0.65));
+  me.slots.forEach((k, i) => {
+    const o = $('sl' + i),
+      c = (i === me.slot ? 'on ' : '') + (k === 'nade' && !me.nn ? 'no' : '');
+    if (me.cs) {
+      const S = me.s2 && i === 1 ? me.s2 : null,
+        sh = i === 1 && k === 'none' && MECHS.cus.guard,
+        hide = (k === 'none' && !sh) || (i === 3 && me.slots.indexOf(k) < 2),
+        q = S ? (S.rel ? '装填中' : '残り' + S.mag) : '',
+        t = 'c' + k + me.nk + q + hide + sh;
+      if (o.dataset.k !== t) {
+        o.dataset.k = t;
+        o.style.display = hide ? 'none' : '';
+        o.dataset.n = i === 2 ? 'C' : i + 1;
+        o.innerHTML = `${sh ? ICON.shield : ICON[k]}<span>${sh ? 'シールド' : k === 'none' ? '' : k === 'nade' ? NADES[me.nk].name : WEAPONS[k].name} ${q}</span>`;
+      }
+      const z = (i === me.slot || (S && me.slot === 0) ? 'on ' : '') + (k === 'nade' && !me.nn ? 'no' : '');
+      if (o.className !== z) o.className = z;
+      return;
+    }
+    if (o.dataset.k !== k + me.nk) {
+      o.dataset.k = k + me.nk;
+      o.style.display = '';
+      o.dataset.n = i + 1;
+      o.innerHTML = `${ICON[k]}<span>${k === 'nade' ? NADES[me.nk].name : WEAPONS[k].name}</span>`;
+    }
+    if (o.className !== c) o.className = c;
+  });
+  put(
+    'skl',
+    me.cs
+      ? MECHS.cus.guard
+        ? '右クリック 盾を構える'
+        : ''
+      : MECHS[me.mech].guard
+        ? me.tos
+          ? '盾を投げている'
+          : me.wv > 0.28
+            ? '衝撃波 ' + Math.round(clamp((me.wv - 0.28) / 0.92, 0, 1) * 100) + '%'
+            : me.cd > 0
+              ? 'C あと' + me.cd.toFixed(1) + '秒'
+              : 'C 盾投げ / 長押し 衝撃波'
+        : ''
+  );
+  {
+    const o = $('ckg'),
+      on = !!MECHS[me.mech].cloak && !me.dead;
+    o.hidden = !on;
+    if (on) {
+      const e = me.ce === undefined ? 1 : me.ce,
+        c = me.hid ? 'on' : e > 0.25 ? '' : 'no',
+        t = me.hid
+          ? '迷彩中 攻撃できない(Cで解除) あと' + (e * MECHS[me.mech].cloak).toFixed(1) + '秒'
+          : e >= 1
+            ? 'C 光学迷彩 使える'
+            : e > 0.25
+              ? 'C 光学迷彩 使える ' + Math.round(e * 100) + '%'
+              : '光学迷彩 充電中 ' + Math.round(e * 100) + '%';
+      if (o.className !== c) o.className = c;
+      if (o.firstChild.textContent !== t) o.firstChild.textContent = t;
+      o.querySelector('u').style.width = e * 100 + '%';
+    }
+  }
+  {
+    const d = me.drn,
+      f = $('fpv');
+    f.hidden = !d;
+    if (d) {
+      put('fp1', '電池 ' + Math.max(0, d.t).toFixed(1) + '秒');
+      put('fp2', ouch > 0.15 ? '本体が攻撃されている!' : '本体まで ' + Math.round(d.p.distanceTo(me.pos)) + 'm');
+      $('fp2').className = ouch > 0.15 ? 'hot' : '';
+    }
+  }
+  const inp = Object.keys(key)
+    .filter(k => key[k])
+    .map(k => k.replace(/^Key|^Digit/, '').replace(/Left$|Right$/, ''))
+    .join(' ');
+  put('in', '入力: ' + (inp || 'なし'));
+  $('zap').style.opacity = clamp(me.stun * 2, 0, 0.8);
+  healF = Math.max(0, healF - 0.02);
+  $('fog').style.background = '#5dffa0';
+  $('fog').style.opacity = healF * 0.3;
+  [...$('dirs').children].forEach((o, i) => {
+    const q = dirs[i];
+    q.t = Math.max(0, q.t - 1 / 60);
+    o.style.opacity = Math.min(1, q.t * 1.6);
+    if (q.t > 0) {
+      const sy = Math.sin(me.yaw),
+        cy = Math.cos(me.yaw);
+      o.setAttribute('transform', `rotate(${(Math.atan2(q.x * cy - q.z * sy, -q.x * sy - q.z * cy) * 180) / PI})`);
+    }
+  });
+  {
+    const q = wp.scope,
+      k = q ? clamp((me.ads - 0.45) / 0.4, 0, 1) : 0,
+      o = $('scope');
+    o.style.opacity = k;
+    $('aim').style.opacity = 1 - k;
+    if (q && k > 0) {
+      if (o.className !== 'm-' + q) o.className = 'm-' + q;
+      const w = o.children[q === 'lens' ? 0 : 1];
+      w.style.transform = `scale(${lerp(1.9, 1, k * k * (3 - 2 * k))}) translate(${me.recoil * (q === 'lens' ? 0 : 0.6)}vmin,${me.recoil * 2.2}vmin)`;
+      const c = cast(cam.position, camDir, 900),
+        f = castFoe(cam.position, camDir, c),
+        m = Math.round(f.t) >= 900 ? '---' : Math.round(f.t) + 'm';
+      const am = me.rel ? ' 装填中' : '  残' + me.mags[me.wep];
+      if (q === 'lens') {
+        put('ld', m + am);
+        $('ld').style.color = f.f ? '#ff8a6a' : '';
+      } else {
+        const L = me.lockT >= 1,
+          g = me.lockF;
+        put('bd', (g && me.lockT > 0 ? Math.round(g.pos.distanceTo(cam.position)) + 'm' : m) + am);
+        put('bs', L ? 'ロック完了' : me.lockT > 0 ? '捕捉中…' : '相手を枠の中央へ');
+        $('bp').style.width = me.lockT * 100 + '%';
+        w.classList.toggle('on', L);
+      }
+    }
+  }
+  {
+    const l = $('lock'),
+      f = me.lockF;
+    if (
+      f &&
+      me.lockT > 0 &&
+      tmp
+        .copy(f.pos)
+        .setY(f.pos.y + 9)
+        .project(cam).z < 1
+    ) {
+      const z = lerp(150, 74, me.lockT);
+      l.style.display = 'block';
+      l.style.width = l.style.height = z + 'px';
+      l.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * innerWidth - z / 2}px,${(0.5 - tmp.y * 0.5) * innerHeight - z / 2}px) rotate(${(1 - me.lockT) * 90}deg)`;
+      l.className = me.lockT >= 1 ? 'on' : '';
+      l.dataset.t = me.lockT >= 1 ? (me.wep === 'swarm' && me.lkS < 9.8 ? 'LOCK ' + Math.ceil(me.lkS) : 'LOCK') : '';
+    } else l.style.display = 'none';
+  }
+  let b = null,
+    d = 1e9;
+  for (const f of foes)
+    if (f.alive) {
+      const l = f.pos.distanceTo(me.pos);
+      if (l < d) {
+        d = l;
+        b = f;
+      }
+    }
+  const m = $('mark');
+  if (b && b.rival) b = null;
+  if (0) {
+    /* 名札は出さない */ const see = [3, 10, 16].some(h => {
+      const q = V(b.pos.x, b.pos.y + h, b.pos.z).sub(cam.position),
+        l = q.length();
+      return cast(cam.position, q.normalize(), l) > l - 5;
+    });
+    if (see && !(ri.cloak > 0.35) && !smoky(cam.position, b.pos)) seeT = performance.now();
+    if (performance.now() - seeT > 250) b = null;
+  }
+  if (!b || (wp.scope && me.ads > 0.6) || smoky(cam.position, b.pos)) {
+    m.style.display = 'none';
+    return;
+  }
+  tmp
+    .copy(b.pos)
+    .setY(b.pos.y + 20)
+    .applyMatrix4(cam.matrixWorldInverse);
+  const behind = tmp.z > 0;
+  tmp.applyMatrix4(cam.projectionMatrix);
+  let x = tmp.x,
+    y = tmp.y;
+  if (behind) {
+    x = x > 0 ? -1 : 1;
+    y = -0.2;
+  }
+  x = (clamp(x, -0.9, 0.9) * 0.5 + 0.5) * innerWidth;
+  y = (0.5 - clamp(y, -0.8, 0.8) * 0.5) * innerHeight;
+  m.style.display = '';
+  m.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+  $('mh').style.width = clamp(b.hp, 0, 100) + '%';
+  $('md').textContent = (b.rival ? net.name + ' ' : '') + Math.round(d / 10) * 10 + 'm';
+}

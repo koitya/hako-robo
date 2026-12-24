@@ -1,0 +1,1026 @@
+/* ===== COM =====
+   友達との対戦と同じ進行に、通信の代わりに自前の頭脳をつなぐ。こちらが部屋主になり、COMの命中もここで判定する */
+/* fc は見続けた時に狙いが良くなる上限。鬼は、以前の「強い」と同じ */
+const CLV = [
+  { n: '弱い', re: 1.05, err: 11, lead: 0.15, mv: 0.7, ag: 0.15, fire: 0.36, dmg: 0.45, turn: 2.4, fc: 1.2 },
+  { n: '普通', re: 0.7, err: 7, lead: 0.4, mv: 0.85, ag: 0.35, fire: 0.55, dmg: 0.62, turn: 3.4, fc: 1.5 },
+  { n: '強い', re: 0.42, err: 4.2, lead: 0.65, mv: 0.94, ag: 0.55, fire: 0.78, dmg: 0.8, turn: 5, fc: 2.2 },
+  { n: '鬼', re: 0.2, err: 2, lead: 0.95, mv: 1, ag: 0.9, fire: 1, dmg: 1, turn: 8, fc: 99 }
+];
+const CRANGE = {
+  uzi: 45,
+  shotgun: 28,
+  revolver: 42,
+  mini: 75,
+  rifle: 95,
+  pistol: 85,
+  bounce: 80,
+  sniper: 170,
+  bazooka: 95,
+  swarm: 140,
+  drone: 170,
+  flamer: 34,
+  launcher: 80,
+  mortar: 140,
+  cannon: 100,
+  mg: 85,
+  mega: 150,
+  twin: 110,
+  smg: 42,
+  burst: 105,
+  dmr: 165,
+  lmg: 80,
+  auto: 28,
+  beam: 120
+};
+const COM = {
+    on: false,
+    lv: 1,
+    mech: 'std',
+    far: 'bounce',
+    near: 'uzi',
+    wep: 'rifle',
+    nk: 'frag',
+    p: V(),
+    v: V(),
+    life: -1
+  },
+  comPend = {};
+const pickOne = a => a[(R() * a.length) | 0];
+function comStart(lv) {
+  if (net.peer) net.peer.destroy();
+  net.peer = null;
+  Object.assign(COM, { on: true, lv, life: -1, key: '' });
+  net.host = true;
+  net.code = '';
+  net.conn = { open: true, send: comHear, close() {} };
+  if (!NG.n) navInit();
+  solo = false;
+  duel('COM ' + CLV[lv].n);
+  say('');
+}
+/* 対戦相手に送るはずの知らせを受け取る */
+function comHear(m) {
+  if (!COM.on) return;
+  net.last = performance.now();
+  if (m.t === 'dk') {
+    if (ri.drn) comDroneEnd(true);
+    return;
+  }
+  if (m.t !== 'r') return;
+  const r = m.r,
+    e = m.e,
+    p = r.phase,
+    key = p + r.round + '/' + r.score;
+  if ((p === 'mech' || p === 'arm') && !r.ready[1] && COM.key !== key) {
+    COM.key = key;
+    if (p === 'mech') {
+      const o = COM.mech;
+      do COM.mech = pickOne([...Object.keys(MECHS).filter(k => k !== 'cus'), 'cuo']);
+      while (COM.mech === o && o !== 'cuo');
+      if (COM.mech === 'cuo') {
+        theirs.b = CUS.forCom();
+        MECHS.cuo = CUS.mech(theirs.b);
+      }
+    } else if (COM.mech === 'cuo') {
+      const w = CUS.load(theirs.b.p),
+        q = [w.c, w.s].filter(k => k && (WEAPONS[k].type === 'gun' || k === 'drone'));
+      COM.far = q[1] || q[0] || MECHS.cuo.gun;
+      COM.near = q[0] || MECHS.cuo.gun;
+      COM.nk = pickOne(['frag', 'frag', 'emp', 'smoke']);
+    } else {
+      COM.far = pickOne(POOL.filter(k => k !== MECHS[COM.mech].gun));
+      COM.near = pickOne(POOL.filter(k => k !== MECHS[COM.mech].gun && k !== COM.far));
+      COM.nk = pickOne(['frag', 'frag', 'emp', 'smoke']);
+    }
+    theirs.mech = COM.mech;
+    later(
+      () => {
+        if (COM.on && ref.phase === p) ready(1, p);
+      },
+      700 + R() * 1300
+    );
+  } else if (p === 'over') {
+    COM.key = key;
+    if (r.ready[0] && !r.ready[1])
+      later(() => {
+        if (COM.on && ref.phase === 'over') ready(1, 'over');
+      }, 400);
+  } else if (p !== 'mech' && p !== 'arm') COM.key = key;
+  if (e && e.to === 1 && !e.clash && !e.heal) {
+    const d = vec(V(), e.d, 1),
+      kb =
+        (e.kb ||
+          {
+            frag: 30,
+            rocket: 40,
+            drone: 40,
+            shotgun: 32,
+            charge: 90,
+            sniper: 25,
+            hammer: 70,
+            shock: 80,
+            toss: 45,
+            missile: 7
+          }[e.k] ||
+          4) * (e.blk ? 0.3 : 1);
+    COM.v.addScaledVector(d, kb);
+    COM.hurt = 1.2;
+    if (R() < CLV[COM.lv].ag && !(COM.dodge > 0)) {
+      COM.dodge = 0.55;
+      COM.side *= -1;
+    }
+  }
+}
+/* 道順: 地図を升目に分け、目的地からの遠さを全升に書く。COMは数字が小さい方へ進む */
+/* 道順: 升目ごとに立てる床を全部(地下・地上・屋上)書き出し、つながりを調べておく */
+const NG = { c: 12, n: 0 };
+function navInit() {
+  const c = NG.c,
+    n = Math.ceil((LIM * 2) / c) + 1,
+    bk = new Map(),
+    B = 24,
+    key = (i, j) => i * 1000 + j,
+    LF = WORLD[mapId].lifts || [],
+    lb = new Set(LF.map(l => l.b));
+  for (const b of solids)
+    if (!lb.has(b))
+      for (let i = Math.floor((b.x0 - 6) / B); i <= Math.floor((b.x1 + 6) / B); i++)
+        for (let j = Math.floor((b.z0 - 6) / B); j <= Math.floor((b.z1 + 6) / B); j++) {
+          const k = key(i, j);
+          let a = bk.get(k);
+          if (!a) bk.set(k, (a = []));
+          a.push(b);
+        }
+  const near = (x, z) => bk.get(key(Math.floor(x / B), Math.floor(z / B))) || [],
+    hit = (x, z, y, q) => {
+      for (const b of near(x, z))
+        if (b.h > y + 2.5 && (b.y0 || 0) < y + 16 && x > b.x0 - q && x < b.x1 + q && z > b.z0 - q && z < b.z1 + q)
+          return true;
+      return false;
+    };
+  const X = [],
+    Y = [],
+    Z = [],
+    C = [],
+    G = [],
+    L = [],
+    cell = [];
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = Math.min(LIM, i * c - LIM),
+        z = Math.min(LIM, j * c - LIM),
+        cs = [],
+        ys = [],
+        g = groundH(x, z),
+        un = GH.u && maskAt(x, z) === 1;
+      ys.push([g, 1]);
+      if (un) ys.push([GH.fl, 1]);
+      const S = near(x, z).filter(b => x > b.x0 - 4.5 && x < b.x1 + 4.5 && z > b.z0 - 4.5 && z < b.z1 + 4.5);
+      for (const b of S)
+        if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.h < 230 && !(b.h < g - 0.5 && (!un || b.h > GH.ce - 2)))
+          ys.push([b.h, 0]);
+      ys.sort((a, b) => a[0] - b[0]);
+      let last = -1e9;
+      for (const [y, gr] of ys) {
+        if (y - last < 2.5 || hit(x, z, y, 4)) continue;
+        last = y;
+        let ce = 1e9;
+        for (const b of S) if (b.y0 && b.y0 > y + 14 && b.y0 < ce) ce = b.y0;
+        let lf = null;
+        for (const l of LF) if (x > l.b.x0 && x < l.b.x1 && z > l.b.z0 && z < l.b.z1 && Math.abs(l.lo - y) < 5) lf = l;
+        cs.push(X.length);
+        X.push(x);
+        Y.push(y);
+        Z.push(z);
+        C.push(ce);
+        G.push(gr);
+        L.push(lf);
+      }
+      cell.push(cs);
+    }
+  /* E[t] = tへ入る辺: 元, 長さ, 上がる高さ, 歩ける, 昇降機 */
+  const E = X.map(() => []);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++)
+      for (const a of cell[j * n + i])
+        for (let q = -1; q < 2; q++)
+          for (let w = -1; w < 2; w++) {
+            const I = i + q,
+              J = j + w;
+            if ((!q && !w) || I < 0 || J < 0 || I >= n || J >= n) continue;
+            for (const b of cell[J * n + I]) {
+              const up = Y[b] - Y[a],
+                m = Math.max(Y[a], Y[b]),
+                lf = L[a] && up > 8 && Y[b] <= L[a].hi + 4;
+              if (up > (lf ? 400 : 64) || (up > 0 ? C[a] : C[b]) < m + 17) continue;
+              const l = Math.hypot(q, w) * c;
+              let bad = false,
+                walk = up <= 3;
+              if (!walk && G[a] && G[b] && up < 1.15 * l) walk = true;
+              for (const t of [0.33, 0.67]) {
+                const x = lerp(X[a], X[b], t),
+                  z = lerp(Z[a], Z[b], t),
+                  yy = walk ? lerp(Y[a], Y[b], t) : m;
+                if (hit(x, z, Math.max(yy, walk ? -1e9 : m), 2.5) || groundH(x, z, m + 2) > m + 3) {
+                  bad = true;
+                  break;
+                }
+              }
+              if (
+                bad &&
+                walk &&
+                !hit(lerp(X[a], X[b], 0.5), lerp(Z[a], Z[b], 0.5), m, 2.5) &&
+                groundH((X[a] + X[b]) / 2, (Z[a] + Z[b]) / 2, m + 2) < m + 3
+              ) {
+                bad = false;
+                walk = up <= 3;
+              }
+              if (!bad) E[b].push([a, l, up, walk ? 1 : 0, lf ? 1 : 0]);
+            }
+          }
+  Object.assign(NG, {
+    n,
+    X,
+    Y,
+    Z,
+    L,
+    E,
+    cell,
+    d: new Float64Array(X.length),
+    nx: new Int32Array(X.length),
+    nf: new Uint8Array(X.length)
+  });
+}
+function navNode(x, y, z) {
+  const c = NG.c,
+    n = NG.n,
+    i0 = clamp(Math.round((x + LIM) / c), 0, n - 1),
+    j0 = clamp(Math.round((z + LIM) / c), 0, n - 1);
+  let b = -1,
+    bs = 1e9;
+  {
+    const r = 2;
+    for (let i = i0 - r; i <= i0 + r; i++)
+      for (let j = j0 - r; j <= j0 + r; j++) {
+        if (i < 0 || j < 0 || i >= n || j >= n) continue;
+        for (const k of NG.cell[j * n + i]) {
+          const dy = y - NG.Y[k],
+            s = Math.hypot(NG.X[k] - x, NG.Z[k] - z) + (dy < -5 ? 60 - dy * 2 : Math.abs(dy) * 0.8);
+          if (s < bs) {
+            bs = s;
+            b = k;
+          }
+        }
+      }
+  }
+  return b;
+}
+onMap.push(() => {
+  NG.n = 0;
+});
+function navTo(x, y, z, climb, p) {
+  if (!NG.n) navInit();
+  const d = NG.d.fill(1e9),
+    nx = NG.nx.fill(-1),
+    nf = NG.nf,
+    h = [],
+    push = (k, i) => {
+      let a = h.length;
+      h.push([k, i]);
+      while (a) {
+        const b = (a - 1) >> 1;
+        if (h[b][0] <= k) break;
+        h[a] = h[b];
+        a = b;
+      }
+      h[a] = [k, i];
+    },
+    pop = () => {
+      const t = h[0],
+        e = h.pop();
+      if (h.length) {
+        let a = 0;
+        for (;;) {
+          let b = a * 2 + 1;
+          if (b >= h.length) break;
+          if (b + 1 < h.length && h[b + 1][0] < h[b][0]) b++;
+          if (h[b][0] >= e[0]) break;
+          h[a] = h[b];
+          a = b;
+        }
+        h[a] = e;
+      }
+      return t;
+    };
+  const s = navNode(x, y, z),
+    e = p ? navNode(p.x, p.y, p.z) : -1;
+  if (s < 0) return;
+  d[s] = 0;
+  push(0, s);
+  let lim = 1e9;
+  while (h.length) {
+    const [k, i] = pop();
+    if (k > d[i]) continue;
+    if (k > lim) break;
+    if (i === e) lim = k + 60;
+    for (const [a, l, up, wk, lf] of NG.E[i]) {
+      const q = k + l + (up > 3 ? (wk ? up * 0.7 : lf ? 25 + up * 0.45 : up * climb + 14) : up < -25 ? 6 : 0);
+      if (q < d[a]) {
+        d[a] = q;
+        nx[a] = i;
+        nf[a] = wk | (lf << 1);
+        push(q, a);
+      }
+    }
+  }
+}
+/* 次に向かう点。walk=歩いて行ける, wait=昇降機で待つ */
+function navNext(p) {
+  const o = V(p.x, p.y, p.z);
+  if (!NG.n) return o;
+  let i = navNode(p.x, p.y, p.z);
+  if (i < 0 || NG.nx[i] < 0) return o;
+  const R3 = (q, w, x) => {
+    q.walk = w;
+    q.wait = x;
+    q.on = true;
+    return q;
+  };
+  for (const l of WORLD[mapId].lifts || [])
+    if (
+      p.x > l.b.x0 - 3 &&
+      p.x < l.b.x1 + 3 &&
+      p.z > l.b.z0 - 3 &&
+      p.z < l.b.z1 + 3 &&
+      p.y > l.lo + 2 &&
+      p.y < l.hi + 3 &&
+      Math.abs(p.y - l.y) < 4
+    ) {
+      /* 乗っている */ let k = i,
+        m = 0;
+      while (k >= 0 && m++ < 3) {
+        const t = NG.nx[k];
+        if (t < 0) break;
+        if (NG.Y[t] > l.lo + 8) {
+          if (p.y >= NG.Y[t] - 2.4) return R3(V(NG.X[t], NG.Y[t], NG.Z[t]), true, false);
+          if (l.y > l.hi - 0.5) return R3(V(NG.X[t], NG.Y[t], NG.Z[t]), false, false);
+          return R3(V(l.x, p.y, l.z), true, true);
+        }
+        k = t;
+      }
+    }
+  let w = true,
+    y = NG.Y[i];
+  for (let k = 0; k < 3; k++) {
+    const t = NG.nx[i];
+    if (t < 0) break;
+    if (NG.nf[i] & 2) {
+      const l = NG.L[i];
+      return R3(V(l.x, NG.Y[i], l.z), true, Math.hypot(p.x - l.x, p.z - l.z) < 5);
+    }
+    const wk = !!(NG.nf[i] & 1);
+    if (k && (!wk || !w || Math.abs(NG.Y[t] - NG.Y[i]) > 5)) break;
+    w = wk;
+    i = t;
+    if (NG.Y[i] < p.y - 5) break;
+    y = Math.max(y, NG.Y[i]);
+    if (!w) {
+      const q = V(NG.X[i], NG.Y[i], NG.Z[i]);
+      return R3(q, false, false);
+    }
+    if (k && Math.abs(NG.Y[i] - p.y) > 5) break;
+  }
+  return R3(V(NG.X[i], NG.Y[i], NG.Z[i]), w, false);
+}
+const comDir = () => me.pos.clone().sub(ri.pos).normalize();
+function comHit(s) {
+  const wp = WEAPONS[s.k];
+  let a = (s.mul / (wp.pellets || 1)) * 1.35 ** s.b;
+  if (wp.min && s.dist < wp.min) a *= 0.5;
+  a *= lerp(1, wp.low, clamp((s.dist - wp.near) / (wp.far - wp.near), 0, 1));
+  comPend[s.k] = (comPend[s.k] || 0) + a;
+}
+function comFlush() {
+  for (const k in comPend) {
+    const a = comPend[k];
+    delete comPend[k];
+    judge(1, 0, k, a, ref.life[0], comDir());
+  }
+}
+function comArea(k, c, mul) {
+  const n = BLAST[k];
+  if (!n || k === 'smoke' || me.dead) return;
+  if (me.drn && me.drn.p.distanceTo(c) < n.r * 0.6 && k !== 'emp') {
+    endDrone(WEAPONS.drone.cd);
+  }
+  const b = me.pos.clone();
+  b.y += 9;
+  const l = b.distanceTo(c);
+  if (l > n.r + 5) return;
+  const d = b.clone().sub(c).normalize();
+  if (l > 8 && cast(c.clone().setY(c.y + 1.5), d, l) < l - 9) return;
+  judge(1, 0, k, clamp(1.15 - (l / (n.r + 5)) * 0.8, 0.3, 1) * mul, ref.life[0], d);
+}
+function comDroneEnd(shot) {
+  const d = ri.drn;
+  if (!d) return;
+  popN(shot ? 'missile' : 'drone', d.p.clone(), 0, false);
+  ri.drn = null;
+  COM.dcd = 10;
+}
+function comFire(k, aim) {
+  const b = COM,
+    L = CLV[b.lv],
+    wp = WEAPONS[k],
+    l = aim.distanceTo(ri.pos),
+    home = k === 'swarm' && ri.lockT >= 1 ? me : null;
+  ri.recoil = 1;
+  if (wp.lob) {
+    const q = lobK[k],
+      m = muz(op, k);
+    spawnN(q, 1e6 + (b.ni = (b.ni || 0) + 1), m, lobV(q, m, aim), false);
+    nades[nades.length - 1].com = true;
+  } else
+    for (let i = 0; i < (wp.pellets || 1); i++)
+      shoot(op, k, aim.clone().add(rv(wp.pellets ? l * wp.spread * 0.6 : 0)), true, L.dmg, false, home);
+  from(ri.pos, 420, n => SND[k](0.25 + n * 0.8));
+  if (ri.guard) wear(1, k);
+  b.mag[k]--;
+  b.cool = (wp.spin ? 0.075 : wp.burst ? 0.17 : wp.rate) * (k === 'swarm' ? 1 : 1 / L.fire);
+  if (b.mag[k] <= 0) {
+    b.rel = wp.reload * (1.5 - L.fire * 0.5);
+    b.relK = k;
+  }
+}
+function comStep(dt) {
+  const b = COM,
+    f = ri,
+    L = CLV[b.lv];
+  net.last = performance.now();
+  if (ref.life[1] !== b.life) {
+    b.life = ref.life[1];
+    const a = ref.at[1],
+      M = MECHS[b.mech];
+    b.p.set(num(a[0]), num(a[1]), num(a[2]));
+    b.v.set(0, 0, 0);
+    Object.assign(b, {
+      yaw: num(a[3]),
+      pitch: 0,
+      g: true,
+      e: 100,
+      over: false,
+      wep: M.gun,
+      mag: {},
+      rel: 0,
+      cool: 0.6,
+      see: 0,
+      lost: 0,
+      side: R() < 0.5 ? -1 : 1,
+      sw: 0,
+      wt: 0,
+      gl: 0,
+      bt: 0,
+      dodge: 0,
+      hop: 0,
+      blk: 0,
+      un: 0,
+      ck: 0,
+      cp: b.p.clone(),
+      hurt: 0,
+      ml: null,
+      mc: 2,
+      nt: 5 + R() * 6,
+      ce: 1,
+      hid: 0,
+      gd: 0,
+      rage: 0,
+      raged: false,
+      dcd: 3,
+      air: 0,
+      eo: V(),
+      et: 0,
+      burst: 1,
+      goal: null
+    });
+    for (const k of [M.gun, b.far, b.near]) if (WEAPONS[k].mag) b.mag[k] = WEAPONS[k].mag;
+    f.lockT = 0;
+    f.drn = null;
+    f.guard = false;
+    f.cloakTo = 0;
+    f.rage = 0;
+  }
+  const M = MECHS[b.mech];
+  f.mech = b.mech;
+  f.load = [b.far, b.near, 'own'];
+  f.nk = b.nk;
+  f.wep = b.wep;
+  if (!f.alive) {
+    f.drn = null;
+    f.lockT = 0;
+    return;
+  }
+  const p = b.p,
+    v = b.v,
+    fight = ref.phase === 'fight',
+    act = fight && f.stun <= 0 && !me.dead,
+    eye = p.clone().setY(p.y + 12),
+    tg = me.pos.clone().setY(me.pos.y + 9),
+    to = tg.clone().sub(eye),
+    dist = to.length();
+  to.normalize();
+  const hidden = (me.cloak > 0.35 && dist > 32) || smoky(eye, me.pos),
+    see = !hidden && cast(eye, to, dist) > dist - 6;
+  b.see = see ? b.see + dt : Math.max(0, b.see - dt * 3);
+  b.lost = see ? 0 : b.lost + dt;
+  b.hurt -= dt;
+  b.dodge -= dt;
+  b.mc -= dt;
+  b.nt -= dt;
+  b.dcd -= dt;
+  b.un -= dt;
+  b.hop -= dt;
+  b.blk -= dt;
+  b.cool -= dt;
+  if (b.rel > 0) {
+    b.rel -= dt;
+    if (b.rel <= 0) b.mag[b.relK] = WEAPONS[b.relK].mag;
+  }
+  f.rel = b.rel > 0 && b.relK === b.wep ? 1 : 0;
+  if (f.stun > 0) {
+    if (b.ml) {
+      b.ml = null;
+      f.mel = null;
+    }
+    if (f.drn) comDroneEnd(true);
+  }
+  /* 赤熱化 */ if (M.rage && !b.raged && ref.hp[1] <= ref.max[1] * 0.3 && fight) {
+    b.raged = true;
+    b.rage = M.rage;
+  }
+  b.rage -= dt;
+  f.rage = b.rage > 0 ? 1 : 0;
+  const fast = b.rage > 0 ? 1.3 : 1;
+  /* 武器選び: 距離に合う物 */
+  b.wt -= dt;
+  if (b.wt <= 0 && !f.drn && !b.ml) {
+    b.wt = 1.1 + R() * 1.4;
+    let best = null,
+      bs = -9;
+    for (const k of [M.gun, b.far, b.near]) {
+      if (k === 'drone' ? b.dcd > 0 || dist < 55 || dist > 450 : b.mag[k] <= 0) continue;
+      let q = -Math.abs(Math.log(Math.max(8, dist) / CRANGE[k])) + (k === M.gun ? 0.35 : 0) + R() * 0.3;
+      if (k === 'sniper' && dist < 70) q -= 2;
+      if (q > bs) {
+        bs = q;
+        best = k;
+      }
+    }
+    if (best && best !== b.wep) {
+      b.wep = best;
+      b.sw = 0.35;
+      f.lockT = 0;
+    }
+  }
+  b.sw -= dt;
+  const k = b.wep,
+    wp = WEAPONS[k];
+  /* 迷彩: 見失った時や傷ついた時に消えて、近づいたら解く */
+  if (M.cloak) {
+    if (b.hid > 0) {
+      b.hid -= dt;
+      if (dist < 48 || b.ce <= 0) b.hid = 0;
+      b.ce -= dt / M.cloak;
+    } else {
+      b.ce = Math.min(1, b.ce + dt / 13);
+      if (b.ce > 0.8 && act && R() < dt * (b.lost > 1 ? 0.8 : ref.hp[1] < ref.max[1] * 0.5 ? 0.4 : 0.06)) b.hid = 7;
+    }
+    f.cloakTo = b.hid > 0 ? 1 : 0;
+  }
+  /* 行き先 */
+  const want = k === 'drone' ? 130 : CRANGE[k];
+  b.gl -= dt;
+  if (b.gl <= 0) {
+    b.gl = 0.5 + R() * 0.9;
+    if (R() < 0.4) b.side *= -1;
+    const rr = ringNow(),
+      c = V(ref.ring[0], 0, ref.ring[1]);
+    b.goal = null;
+    if (rr && Math.hypot(p.x - c.x, p.z - c.z) > rr - 28) b.goal = c.setY(floorAt(c.x, c.z, MP.nav, 1));
+    else if (ref.hp[1] < ref.max[1] * 0.45) {
+      let h = null,
+        d = 230;
+      HEALS.forEach((q, i) => {
+        const l = Math.hypot(q.x - p.x, q.z - p.z);
+        if (ref.heal[i] && l < d && l < Math.hypot(q.x - me.pos.x, q.z - me.pos.z) + 30) {
+          d = l;
+          h = q;
+        }
+      });
+      if (h) b.goal = V(h.x, h.y, h.z);
+    }
+    if (b.g && see && R() < 0.16 * L.ag + 0.05) b.hop = 0.35 + R() * 0.7;
+  }
+  let dx = 0,
+    dz = 0,
+    boost = false,
+    gy = p.y,
+    nav = false,
+    walk = false,
+    wait = false;
+  const hx = me.pos.x - p.x,
+    hz = me.pos.z - p.z,
+    hl = Math.hypot(hx, hz) || 1;
+  const chase = !see && !hidden,
+    far = b.goal ? Math.hypot(b.goal.x - p.x, b.goal.z - p.z) : hl;
+  if (b.goal || chase) {
+    b.nv = (b.nv || 0) - dt;
+    if (b.nv <= 0) {
+      b.nv = 0.9;
+      const g = b.goal || me.pos;
+      navTo(g.x, g.y, g.z, M.fly ? 9 : 5, p);
+    }
+    if (far > 18 || Math.abs((b.goal || me.pos).y - p.y) > 12) {
+      const q = navNext(p);
+      dx = q.x - p.x;
+      dz = q.z - p.z;
+      gy = q.y;
+      nav = true;
+      walk = q.walk;
+      wait = q.wait;
+      if (wait) {
+        if (Math.hypot(dx, dz) < 3) dx = dz = 0;
+      } else if (Math.hypot(dx, dz) < 3 && !q.on) {
+        dx = (b.goal || me.pos).x - p.x;
+        dz = (b.goal || me.pos).z - p.z;
+      }
+    } else if (b.goal) {
+      dx = b.goal.x - p.x;
+      dz = b.goal.z - p.z;
+      gy = b.goal.y;
+      if (far < 4) dx = dz = 0;
+    } else {
+      dx = hx;
+      dz = hz;
+      gy = me.pos.y;
+    }
+    boost = far > 60 && gy - p.y < 4 && b.e > 45 && !wait;
+  } else {
+    const e = clamp((hl - want) / 30, -1, 1),
+      s = b.side * (1 - Math.abs(e) * 0.55);
+    dx = (hx / hl) * e - (hz / hl) * s;
+    dz = (hz / hl) * e + (hx / hl) * s;
+    boost = hl > want + 45;
+  }
+  if (shots.some(s => s.on && !s.enemy && s.home === ri) && R() < dt * 3 * L.ag) b.dodge = 0.7;
+  if (b.dodge > 0 && !b.goal) {
+    dx = (-hz / hl) * b.side;
+    dz = (hx / hl) * b.side;
+    boost = true;
+  }
+  if (b.un > 0 && !(nav && !b.g && gy < p.y - 6)) {
+    dx = b.ux;
+    dz = b.uz;
+    boost = false;
+  }
+  const dl = Math.hypot(dx, dz),
+    pit = nav && gy < p.y - 6 && dl < 55;
+  if (pit) boost = false;
+  if (dl > 0.01) {
+    dx /= dl;
+    dz /= dl;
+  }
+  const mv = act && !f.drn && dl > 0.01;
+  f.guard = !!(M.guard && act && !b.ml && ref.sh[1] > 0 && !ref.brk[1] && ONE[k] && (b.gd > 0 || b.hurt > 0));
+  b.gd -= dt;
+  if (b.gd < -2 - R() * 3) b.gd = 1.5 + R() * 1.5;
+  if (f.guard) boost = false;
+  /* 近接 */
+  let use = 0;
+  const mk = M.mel,
+    D = MEL[mk];
+  if (
+    act &&
+    !b.ml &&
+    see &&
+    b.mc <= 0 &&
+    !f.drn &&
+    b.hid <= 0 &&
+    dist < (D.range || 55) * 0.7 &&
+    R() < dt * (0.4 + L.ag * 1.6)
+  ) {
+    b.ml = { t: 0, w: D.wind || 0, i: 0, done: false, hit: false };
+    f.mel = { d: to.clone(), f: true, swing: -1, i: 0, k: mk };
+    from(p, 200, n => tone('sawtooth', 90, 240, 0.25, 0.2 * n));
+  }
+  if (b.ml && !act) {
+    b.ml = null;
+    f.mel = null;
+  }
+  if (b.ml) {
+    const m = b.ml,
+      q = f.mel;
+    if (!q) {
+      b.ml = null;
+    } else {
+      const near = me.pos.distanceTo(p) || 0.01;
+      if (m.w > 0) {
+        m.w -= dt;
+        v.multiplyScalar(Math.exp(-9 * dt));
+        q.d.copy(me.pos).sub(p).normalize();
+      } else if (q.swing < 0) {
+        m.t += dt;
+        if (D.range || m.t < 0.12) q.d.copy(me.pos).sub(p).normalize();
+        v.copy(q.d).multiplyScalar(D.speed * lerp(0.75, 1, L.ag));
+        if (near < 14 || m.t > (D.dur || 0.7)) {
+          q.swing = 0;
+          v.multiplyScalar(0.25);
+          from(p, 220, n => hiss('bandpass', 900, 2600, 0.2, 0.5 * n));
+        }
+      } else {
+        v.x *= Math.exp(-7 * dt);
+        v.z *= Math.exp(-7 * dt);
+        if (!m.done && q.swing > 0.1) {
+          m.done = true;
+          if (near < D.reach && !me.dead) {
+            m.hit = true;
+            judge(1, 0, mk, L.dmg, ref.life[0], comDir(), m.i);
+          }
+        }
+        if (b.ml && m.hit && m.i < D.hits.length - 1 && q.swing > D.gap && R() < 0.5 + L.ag * 0.5) {
+          m.i++;
+          m.done = m.hit = false;
+          f.mel = { d: me.pos.clone().sub(p).normalize(), f: true, swing: 0, i: m.i, k: mk };
+          if (near > 11) v.copy(f.mel.d).multiplyScalar(Math.min(170, (near - 10) * 9));
+        } else if (q.swing > (m.hit ? D.rec : D.miss) + 0.1) {
+          b.ml = null;
+          f.mel = null;
+          b.mc = D.cool + 2.2 - L.ag * 1.4;
+        }
+      }
+    }
+  } else {
+    let sp = mv
+        ? TUNE.walk * M.speed * L.mv * fast * (f.guard ? 0.6 : 1) * (pit ? Math.min(1.2, 0.15 + dl / 16) : 1)
+        : 0,
+      kk = b.g || pit ? 7 : 1.6;
+    b.adc = (b.adc || 0) - dt;
+    b.adt = (b.adt || 0) - dt;
+    if (b.adt > 0) kk = 0;
+    boost = boost && mv && !b.over && b.e > 5;
+    if (boost) {
+      b.bt += dt;
+      if (b.bt > TUNE.wind) {
+        const u = clamp((b.bt - TUNE.wind) / (M.accel || TUNE.accel), 0, 1);
+        sp =
+          TUNE.boost *
+          0.88 *
+          (q => (q > 1 ? 1 + (q - 1) * 0.62 : q))((M.dash || M.speed) * (b.g ? 1 : M.air || 1)) *
+          lerp(0.45, 1, u * (2 - u)) *
+          L.mv *
+          fast;
+        kk = 6;
+      }
+      use += TUNE.useBoost;
+    } else b.bt = 0;
+    v.x = damp(v.x, dx * sp, kk, dt);
+    v.z = damp(v.z, dz * sp, kk, dt);
+  }
+  /* 跳ぶ・飛ぶ: 壁に当たった時、相手が上にいる時、気まぐれに */
+  /* 登る時は、足りるだけエネルギーを溜めてから一気に上がる */ const need = walk || wait ? 0 : gy - p.y,
+    drop = nav && gy < p.y - 6,
+    rise =
+      mv &&
+      !b.ml &&
+      !drop &&
+      (!b.g || b.e > Math.min(92, 25 + need * 2.4)) &&
+      (b.hop > 0 || need > (nav ? 2.5 : 7) || (b.un > 0 && b.blk > 0));
+  f.jet = false;
+  if (rise && b.g) {
+    v.y = TUNE.jump * M.jump;
+    b.g = false;
+    b.air = 0;
+  } else if (rise && !b.over && b.air > 0.15) {
+    const cap = 36 * (M.fly || 1);
+    if (v.y < cap) v.y = Math.min(v.y + (TUNE.jet + TUNE.gravity) * dt, cap);
+    use += TUNE.useJet;
+    f.jet = true;
+  }
+  if (!(b.ml && f.mel && f.mel.swing < 0 && b.ml.w <= 0))
+    v.y -= b.adt > 0 ? 0 : TUNE.gravity * dt * (boost && !b.g && v.y < 0 ? 0.25 : 1);
+  if (use) {
+    b.e -= (use * dt) / (M.tank || 1);
+    if (b.e <= 0) {
+      b.e = 0;
+      b.over = true;
+    }
+  } else {
+    b.e = Math.min(100, b.e + TUNE.recover * (b.g ? 1 : 0.35) * dt);
+    if (b.over && b.e > 45) b.over = false;
+  }
+  const wasG = b.g,
+    py = p.y;
+  unstick(p, 4, 17);
+  const ox = p.x,
+    oz = p.z;
+  p.x += v.x * dt;
+  let hitW = walls(p, 'x');
+  if (hitW) v.x *= -0.05;
+  p.z += v.z * dt;
+  if (walls(p, 'z')) {
+    v.z *= -0.05;
+    hitW = true;
+  }
+  if (cliff(p, ox, oz, v)) hitW = true;
+  if (hitW && mv) {
+    if (see && b.blk <= 0 && !b.goal) b.side *= -1;
+    b.blk = 0.45;
+  }
+  p.x = clamp(p.x, -LIM, LIM);
+  p.z = clamp(p.z, -LIM, LIM);
+  p.y += v.y * dt;
+  if (p.y > MP.cap) {
+    p.y = MP.cap;
+    v.y = Math.min(v.y, 0);
+  }
+  {
+    const c = ceilAt(p, py, 4, 17);
+    if (p.y > c - 17.1) {
+      p.y = c - 17.1;
+      v.y = Math.min(v.y, 0);
+      b.un = Math.max(b.un, 0.35);
+      b.ux = b.ux || dx;
+      b.uz = b.uz || dz;
+    }
+  }
+  const fl = floorAt(p.x, p.z, py);
+  if (p.y <= fl || (wasG && v.y <= 0 && p.y - fl < 1.5)) {
+    p.y = fl;
+    b.g = true;
+    b.air = 0;
+    v.y = Math.max(v.y, 0);
+  } else {
+    b.g = false;
+    b.air += dt;
+  }
+  /* 進めていなければ、別の方へ抜け出す */
+  b.ck += dt;
+  if (b.ck > 1.1) {
+    if (mv && !b.ml && p.distanceTo(b.cp) < 7) {
+      const a = R() * PI * 2;
+      if (!wait) b.un = 0.7 + R() * 0.6;
+      b.ux = Math.sin(a);
+      b.uz = Math.cos(a);
+      b.blk = 0.6;
+    }
+    b.ck = 0;
+    b.cp.copy(p);
+  }
+  /* 狙い: ずれは時間とともに小さくなり、速い相手や遠い相手ほど大きい */
+  b.et -= dt;
+  if (b.et <= 0) {
+    b.et = 0.28 + R() * 0.3;
+    b.eo
+      .copy(rv(1))
+      .normalize()
+      .multiplyScalar(
+        (L.err * (0.5 + dist / 130) * (me.boost ? 1.7 : 1) * (b.g ? 1 : 1.3)) /
+          Math.min(L.fc, 1 + Math.max(0, b.see - L.re) * 0.5)
+      );
+  }
+  const drn =
+    me.drn &&
+    me.drn.p.distanceTo(eye) < 150 &&
+    cast(eye, tmp.copy(me.drn.p).sub(eye).normalize(), me.drn.p.distanceTo(eye)) > me.drn.p.distanceTo(eye) - 4
+      ? me.drn
+      : null;
+  const aim = (drn ? drn.p.clone() : k === 'bazooka' && me.ground ? tg.clone().setY(me.pos.y + 2) : tg.clone())
+      .addScaledVector(
+        drn ? drn.v : me.vel,
+        Math.min(1, dist / (wp.speed || 900)) * L.lead * (wp.rocket && k === 'swarm' ? 0 : 1)
+      )
+      .add(b.eo),
+    ad = aim.clone().sub(eye).normalize();
+  const ty = see || drn ? Math.atan2(-ad.x, -ad.z) : mv ? Math.atan2(-dx, -dz) : b.yaw,
+    df = Math.atan2(Math.sin(ty - b.yaw), Math.cos(ty - b.yaw));
+  b.yaw += clamp(df, -L.turn * dt, L.turn * dt);
+  b.pitch = damp(b.pitch, see || drn ? Math.asin(clamp(ad.y, -1, 1)) : 0, 10, dt);
+  /* 撃つ */
+  const ok = act && ((see && b.see > L.re) || drn) && b.hid <= 0 && !b.ml && b.sw <= 0 && Math.abs(df) < 0.2 && !f.drn;
+  f.lockT =
+    k === 'swarm'
+      ? clamp((f.lockT || 0) + (act && see && b.hid <= 0 ? dt * lerp(0.6, 1.1, L.ag) : -dt * 0.15), 0, 1)
+      : 0;
+  b.burst -= dt;
+  if (b.burst < -(1.1 - L.fire) * 1.3) b.burst = 0.6 + R() * 1.1;
+  if (
+    ok &&
+    k !== 'drone' &&
+    b.cool <= 0 &&
+    b.mag[k] > 0 &&
+    !(b.rel > 0 && b.relK === k) &&
+    dist < (wp.far || 400) * 1.1 &&
+    (b.burst > 0 || wp.rate > 0.4 || k === 'swarm') &&
+    (k !== 'swarm' || f.lockT >= 1 || b.mag[k] < wp.mag)
+  )
+    comFire(k, aim);
+  if (ok && b.nt <= 0 && dist > 38 && dist < 150 && nades.length < 10) {
+    b.nt = 9 + R() * 8 - L.ag * 3;
+    const T0 = clamp(dist / 95, 0.5, 1.5),
+      q = b.mech === 'quad' ? tubeAt({ yaw: b.yaw, pos: p }, R() < 0.5 ? 1 : -1) : eye.clone(),
+      g = me.pos
+        .clone()
+        .addScaledVector(me.vel, T0 * L.lead)
+        .sub(q)
+        .divideScalar(T0);
+    g.y += 32 * T0;
+    f.thr = 0.35;
+    spawnN(b.nk, 1e6 + (b.ni = (b.ni || 0) + 1), q, g, false);
+    nades[nades.length - 1].com = true;
+    if (b.mech === 'quad') from(p, 320, n => tubeFx(q, g, n));
+  }
+  /* 自爆ドローン */
+  if (k === 'drone' && act && !f.drn && b.dcd <= 0 && b.g && dist > 50 && dist < 450) {
+    const q = p.clone().setY(p.y + 17);
+    f.drn = { p: q, to: q.clone(), v: V(), hp: 15, x: 0, yaw: b.yaw, pitch: 0 };
+    b.dp = q.clone();
+    b.dv = V(0, 30, 0);
+    b.dt = 15;
+    from(p, 300, n => tone('sawtooth', 160, 620, 0.45, 0.2 * n));
+  }
+  if (f.drn && !f.drn.x) {
+    const q = b.dp,
+      d = tg.clone().sub(q),
+      l = d.length();
+    d.normalize();
+    const w = cast(q, d, Math.min(l, 34));
+    if (w < Math.min(l, 34) - 1) d.y += 1.3;
+    d.normalize();
+    b.dv.lerp(d.multiplyScalar(58 + b.lv * 16), 1 - Math.exp(-2.4 * dt));
+    const n = b.dv.length() * dt,
+      h = cast(q, tmp.copy(b.dv).normalize(), n + 1.5);
+    b.dt -= dt;
+    q.addScaledVector(b.dv, h < n + 1.5 ? 0 : dt);
+    if (h < n + 1.5) b.dv.set(b.dv.x * -0.3, 34, b.dv.z * -0.3);
+    f.drn.to.copy(q);
+    f.drn.yaw = Math.atan2(-b.dv.x, -b.dv.z);
+    f.drn.pitch = 0;
+    if (l < 9 || b.dt <= 0 || me.dead) {
+      const c = q.clone();
+      comDroneEnd(false);
+      comArea('drone', c, L.dmg);
+    }
+  }
+  f.boost = (boost && b.bt > 0.1) || b.adt > 0;
+  f.ground = b.g;
+  f.ads = 0;
+  f.np.copy(p);
+  f.nv.copy(v);
+  f.nyaw = b.yaw;
+  f.npitch = clamp(b.pitch, -1, 1);
+  f.nt = performance.now();
+}
+addEventListener('pagehide', () => send({ t: 'bye' }));
+try {
+  $('name').value = localStorage.getItem('hako-name') || '';
+} catch {}
+$('name').onchange = () => {
+  try {
+    localStorage.setItem('hako-name', $('name').value);
+  } catch {}
+};
+$('make').onclick = () => {
+  audio();
+  make();
+};
+$('join').onclick = () => {
+  audio();
+  join();
+};
+$('solo').onclick = () => {
+  audio();
+  solo = true;
+  show('mech');
+  say('');
+};
+$('code').onkeydown = e => {
+  if (e.key === 'Enter') join();
+};
+for (const b of document.querySelectorAll('.quit'))
+  b.onclick = () => {
+    send({ t: 'bye' });
+    const w = net.on || scr === 'ready' || scr === 'mech' || (scr === 'match' && $('wait').hidden);
+    setTimeout(() => {
+      if (w) scr = 'title';
+      drop('PCのキーボードとマウス専用。音が出ます');
+    }, 80);
+  };
+$('copy').onclick = async () => {
+  const u = location.href.split('#')[0] + '#' + net.code;
+  try {
+    await navigator.clipboard.writeText(u);
+    say('コピーした! 友達に送ってね');
+  } catch {
+    say(u);
+  }
+};

@@ -1,0 +1,184 @@
+/* 起伏は点対称。g は重力の倍率、nav は歩いて回る床の上限 */
+const MAPS = {
+  city: {
+    name: '市街地',
+    in: 3.7,
+    make: mkCity,
+    g: 1,
+    cap: 210,
+    nav: 70,
+    start: [186, 0, 300],
+    heals: [
+      [0, 0],
+      [126, -84, -46],
+      [-126, 84, -46]
+    ],
+    spots: [
+      [-186, -335, 186, 335],
+      [-62, -300, 62, 300],
+      [330, 128, -330, -128]
+    ],
+    sky: 0,
+    fog: ['#aab2b4', 190, 1180],
+    hemi: ['#dbe6ee', '#6f6a60', 2],
+    sun: ['#fff0da', 2.9],
+    dir: [-0.42, 0.72, 0.6],
+    rail: p => p.y < 6
+  },
+  wild: {
+    name: '荒野',
+    in: 3,
+    make: mkWild,
+    g: 1,
+    cap: 210,
+    nav: 75,
+    start: [-245, 20, 40],
+    heals: [
+      [0, 0, -60],
+      [172, -150, -60],
+      [-172, 150, -60]
+    ],
+    spots: [
+      [-275, -25, 275, 25],
+      [225, -225, -225, 225],
+      [125, -300, -125, 300]
+    ],
+    sky: 2,
+    fog: ['#d9bd94', 260, 1500],
+    hemi: ['#dfe6ea', '#9a7650', 1.75],
+    sun: ['#ffe6bc', 3.1],
+    dir: [-0.5, 0.62, 0.6],
+    rail: p => Math.abs(Math.abs(p.x) - 245) < 27 && p.y < 20.5 && p.y > 15
+  },
+  moon: {
+    name: '宇宙',
+    in: 3.3,
+    make: mkMoon,
+    g: 0.42,
+    cap: 230,
+    nav: 150,
+    start: [-150, 40, 20],
+    heals: [
+      [0, 0, -60],
+      [200, -30, -60],
+      [-200, 30, -60]
+    ],
+    spots: [
+      [-300, -150, 300, 150],
+      [275, -225, -275, 225],
+      [350, 0, -350, 0]
+    ],
+    sky: 1,
+    fog: ['#090b11', 700, 2600],
+    hemi: ['#93a5cc', '#5a5b64', 1.05],
+    sun: ['#ffffff', 3.7],
+    dir: [-0.62, 0.5, 0.5],
+    rail: () => false
+  }
+};
+const WORLD = {},
+  onMap = [],
+  ENV = { fog: '#aab2b4', near: 190, far: 1180 },
+  G0 = TUNE.gravity;
+let mapId = '',
+  MP = MAPS.city;
+function buildMap(id) {
+  if (WORLD[id]) return WORLD[id];
+  const g = new T.Group(),
+    w = (WORLD[id] = { g, solids: [], roofs: [], h: null, top: 0 });
+  seed = 11;
+  const q = MAPS[id].make(g, w.solids, w.roofs);
+  if (q) Object.assign(w, q);
+  g.visible = false;
+  scene.add(g);
+  return w;
+}
+function setMap(id) {
+  if (id === mapId || !Object.hasOwn(MAPS, id)) return;
+  const w = buildMap(id);
+  mapId = id;
+  MP = MAPS[id];
+  for (const k in WORLD) WORLD[k].g.visible = k === id;
+  solids.length = roofs.length = 0;
+  for (const b of w.solids) solids.push(b);
+  for (const b of w.roofs) roofs.push(b);
+  GH.on = !!w.h;
+  GH.h = w.h;
+  GH.top = w.top;
+  GH.u = w.u || null;
+  GH.fl = w.fl;
+  GH.ce = w.ce;
+  TUNE.gravity = G0 * MP.g;
+  [ENV.fog, ENV.near, ENV.far] = MP.fog;
+  hemi.color.set(MP.hemi[0]);
+  hemi.groundColor.set(MP.hemi[1]);
+  hemi.intensity = MP.hemi[2];
+  sun.color.set(MP.sun[0]);
+  sun.intensity = MP.sun[1];
+  sunDir.set(...MP.dir).normalize();
+  sky.material.uniforms.s.value.copy(sunDir);
+  sky.material.uniforms.k.value = MP.sky;
+  for (const f of onMap) f();
+}
+const freeSpot = (x, z, y) =>
+  !solids.some(
+    b => x > b.x0 - 8 && x < b.x1 + 8 && z > b.z0 - 8 && z < b.z1 + 8 && b.h > y + 1 && (b.y0 || 0) < y + 20
+  );
+/* 選んだマップ。rand はおまかせ */
+let pickMap = 'city';
+try {
+  const v = localStorage.getItem('hako-map');
+  if (v === 'rand' || Object.hasOwn(MAPS, v)) pickMap = v;
+} catch {}
+const mapFor = () => {
+  if (pickMap !== 'rand') return pickMap;
+  const a = Object.keys(MAPS).filter(k => k !== mapId);
+  return a[(Math.random() * a.length) | 0];
+};
+setMap(pickMap === 'rand' ? 'city' : pickMap);
+/* 端に近づくと見える赤い壁 */
+const EDGE = [-1, 1].flatMap(q =>
+  [0, 1].map(v => {
+    const o = mesh(
+      new T.PlaneGeometry(780, 520),
+      new T.MeshBasicMaterial({
+        color: '#ff5a3c',
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: T.DoubleSide,
+        fog: false
+      }),
+      false
+    );
+    o.position.set(v ? q * 381 : 0, 120, v ? 0 : q * 381);
+    if (v) o.rotation.y = PI / 2;
+    o.userData = { q, v };
+    scene.add(o);
+    return o;
+  })
+);
+/* 回復スポット */
+const HEALS = MP.heals.map(([x, z]) => {
+  const o = new T.Group(),
+    m = new T.MeshBasicMaterial({ color: '#5dffa0' }),
+    c = new T.Group();
+  c.add(mesh(new T.BoxGeometry(2, 6, 2), m, false), mesh(new T.BoxGeometry(6, 2, 2), m, false));
+  c.position.y = 8;
+  const g = glow0('#5dffa0');
+  g.position.y = 8;
+  const b = mesh(new T.CylinderGeometry(6, 6, 0.8, 24), new T.MeshLambertMaterial({ color: '#2f8f62' }), false);
+  b.position.y = 0.4;
+  o.add(c, g, b);
+  o.position.set(x, 0, z);
+  scene.add(o);
+  return { x, z, y: 0, c, g, o };
+});
+const setHeals = () =>
+  HEALS.forEach((h, i) => {
+    const q = MP.heals[i];
+    [h.x, h.z] = q;
+    h.y = floorAt(h.x, h.z, q[2] === undefined ? 8 + GH.top : q[2], 1);
+    h.o.position.set(h.x, h.y, h.z);
+  });
+onMap.push(setHeals);

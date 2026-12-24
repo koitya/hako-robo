@@ -1,0 +1,336 @@
+/* 入力 */
+const key = {},
+  btn = {};
+let playing = false,
+  free = false,
+  locked = false,
+  wasLocked = false,
+  dashQ = false,
+  atkQ = false,
+  aimN = false,
+  fails = 0,
+  failAt = 0,
+  wheelAt = 0;
+const say = t => ($('msg').textContent = t);
+/* 画面: title → match → mech(ロボ選択) → arm(武器選択) → 試合 */
+let photo = false;
+const PH = { y: 0.7, p: 0.42, r: 42, on: true };
+let scr = 'title',
+  solo = false,
+  autoTry = false;
+const hangar = () => scr === 'mech' || scr === 'arm' || scr === 'cus',
+  PICKING = () => net.on && (ref.phase === 'mech' || ref.phase === 'arm');
+/* 覗いている間だけ重装の上半身を透かす */
+function ghost(on) {
+  for (const o of my.fade)
+    if (o.isMesh) {
+      {
+        const u = o.userData;
+        if (!u.mg) u.mg = o.material;
+        o.material = on ? GHOST : u.m0 || u.mg;
+      }
+    }
+}
+function show(v) {
+  scr = v;
+  setTimeout(() => {
+    if (scr === v) drawMaps();
+  });
+  if (v !== 'none' && photo) {
+    photo = false;
+    document.body.classList.remove('photo');
+  }
+  for (const i of ['title', 'match', 'mech', 'cus', 'arm', 'ready']) $(i).hidden = i !== v;
+  document.body.classList.toggle('play', v === 'none');
+  document.body.classList.toggle('hang', hangar());
+  (hangar() ? hg : scene).add(my.root, my.ham);
+  my.gh = false;
+  if (hangar()) skin(my, null);
+  ghost(false);
+  if (hangar()) enterHangar(v);
+  if (v === 'match') {
+    $('lob').hidden = false;
+    $('wait').hidden = true;
+  }
+}
+/* 試合後: どの武器で何ダメージ与えたか */
+function stats(a) {
+  const nm = k =>
+      k === 'rocket'
+        ? 'バズーカ'
+        : k === 'gl'
+          ? 'グレネード銃'
+          : k === 'ms'
+            ? '迫撃砲'
+            : k === 'missile'
+              ? '追尾ミサイル'
+              : WEAPONS[k]
+                ? WEAPONS[k].name
+                : SKILL[k]
+                  ? SKILL[k].name
+                  : NADES[k]
+                    ? 'グレネード(' + NADES[k].name + ')'
+                    : k,
+    col = (t, g) => {
+      const L = Object.keys(g || {})
+          .filter(
+            k =>
+              Object.hasOwn(WEAPONS, k) ||
+              Object.hasOwn(NADES, k) ||
+              Object.hasOwn(SKILL, k) ||
+              k === 'rocket' ||
+              k === 'missile' ||
+              Object.hasOwn(LOB, k)
+          )
+          .map(k => [nm(k), num(g[k], 99999)])
+          .sort((x, y) => y[1] - x[1]),
+        sum = L.reduce((x, y) => x + y[1], 0),
+        d = document.createElement('div'),
+        h = document.createElement('h3');
+      h.textContent = t + 'の与ダメージ 合計' + Math.round(sum);
+      d.append(h);
+      for (const [n, v] of L) {
+        const p = document.createElement('p'),
+          i = document.createElement('i'),
+          u = document.createElement('u'),
+          x = document.createElement('span'),
+          y = document.createElement('b');
+        x.textContent = n;
+        y.textContent = Math.round(v);
+        u.style.width = (v / (L[0][1] || 1)) * 100 + '%';
+        i.append(u);
+        p.append(x, i, y);
+        d.append(p);
+      }
+      if (!L.length) {
+        const p = document.createElement('p');
+        p.textContent = 'なし';
+        d.append(p);
+      }
+      return d;
+    };
+  $('stat').replaceChildren(col('自分', ref.log && ref.log[a]), col(net.name, ref.log && ref.log[1 - a]));
+  $('stat').hidden = false;
+}
+const panel = (h, b) => {
+  $('stat').hidden = true;
+  $('head').textContent = h;
+  $('go').textContent = b;
+  $('chg').hidden = net.on;
+  show('ready');
+};
+const quiet = () => {
+  for (const k in key) key[k] = 0;
+  btn.l = btn.r = 0;
+  aimN = false;
+  atkQ = dashQ = false;
+  if (jetG) jetG.gain.value = 0;
+};
+const begin = () => {
+  playing = true;
+  if (PICKING()) {
+    say(ref.ready[1 - ME()] ? '' : net.name + 'の決定を待ってる…');
+    return;
+  }
+  say('');
+  if (!me.started0) {
+    me.started0 = true;
+    setTimeout(() => ($('tip').style.opacity = 0), 9000);
+  }
+  show('none');
+};
+const unlock = () => {
+  playing = false;
+  quiet();
+  if (document.pointerLockElement) document.exitPointerLock();
+};
+const pause = () => {
+  playing = false;
+  quiet();
+  if (PICKING() || (net.on && ref.phase === 'over')) return;
+  panel('一時停止中', 'つづける');
+  say(net.on ? '試合は止まらないので、早めに戻ろう' : '');
+};
+const noLock = () => {
+  if (playing || locked || autoTry) return;
+  const n = performance.now();
+  if (n - failAt < 250) return;
+  failAt = n;
+  if (++fails < 4) {
+    say('マウスを固定できなかった。1秒待って、もう一度ボタンを押してね');
+    return;
+  }
+  free = true;
+  begin();
+};
+let rawTry = false;
+const plainLock = () => {
+  rawTry = false;
+  try {
+    const p = ren.domElement.requestPointerLock();
+    if (p && p.catch) p.catch(noLock);
+  } catch {
+    noLock();
+  }
+};
+/* マウスの生の動きを使う(Windowsの拡大表示でカーソルが流れるのを防ぐ)。非対応なら普通の固定にする */
+const enter = () => {
+  audio();
+  if (free) {
+    begin();
+    return;
+  }
+  rawTry = true;
+  try {
+    const p = ren.domElement.requestPointerLock({ unadjustedMovement: true });
+    if (p && p.catch)
+      p.then(
+        () => (rawTry = false),
+        e => {
+          if (e && e.name === 'NotSupportedError') plainLock();
+          else {
+            rawTry = false;
+            noLock();
+          }
+        }
+      );
+    else rawTry = false;
+  } catch {
+    plainLock();
+  }
+};
+const autoEnter = () => {
+  autoTry = true;
+  enter();
+  setTimeout(() => (autoTry = false), 600);
+};
+$('go').onclick = () => {
+  if (net.on && ref.phase === 'over') {
+    iAmReady('over');
+    $('go').disabled = true;
+    say(net.name + 'を待ってる…');
+  } else enter();
+};
+document.addEventListener('pointerlockerror', () => {
+  if (!rawTry) noLock();
+});
+document.addEventListener('pointerlockchange', () => {
+  locked = document.pointerLockElement === ren.domElement;
+  if (locked) {
+    wasLocked = true;
+    fails = 0;
+    free = false;
+    autoTry = false;
+    begin();
+  } else if (playing) pause();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) quiet();
+});
+addEventListener('blur', () => {
+  if (playing) {
+    pause();
+    if (locked) document.exitPointerLock();
+  }
+});
+addEventListener('mousemove', e => {
+  if (!playing || Math.abs(e.movementX) > 500 || Math.abs(e.movementY) > 500) return;
+  if (photo) {
+    PH.y -= e.movementX * 0.004;
+    PH.p = clamp(PH.p + e.movementY * 0.004, -0.15, 1.5);
+    return;
+  }
+  if (me.drn) {
+    const q = me.drn,
+      k = TUNE.sens * (free ? 1.6 : 1) * 1.05;
+    q.yaw -= e.movementX * k;
+    q.pitch = clamp(q.pitch - e.movementY * k, -1.35, 1.25);
+    return;
+  }
+  const k =
+    TUNE.sens *
+    (free ? 1.6 : 1) *
+    lerp(1, ((W0().zoom || 62) / 62) * 1.15, me.ads) *
+    (me.chg > 0 ? 0.15 / (me.ads > 0.5 ? 0.7 : 1) : 1);
+  if (!e.shiftKey) key.ShiftLeft = key.ShiftRight = 0;
+  me.yaw -= e.movementX * k;
+  me.pitch = clamp(me.pitch - e.movementY * k, -1, 0.95);
+});
+addEventListener(
+  'wheel',
+  e => {
+    if (!playing) return;
+    const n = performance.now();
+    if (Math.abs(e.deltaY) < 4 || n - wheelAt < 130) return;
+    wheelAt = n;
+    if (photo) PH.r = clamp(PH.r + Math.sign(e.deltaY) * 4, 16, 90);
+    else if (me.cs) pick(me.slot > 1 ? me.hd : me.disc ? 2 : 1 - me.slot);
+    else pick(me.slot > 3 ? me.gun : (me.slot + (e.deltaY > 0 ? 1 : 3)) % 4);
+  },
+  { passive: true }
+);
+addEventListener('mousedown', e => {
+  if (!playing) return;
+  if (photo) {
+    PH.on = !PH.on;
+    return;
+  }
+  if (e.button === 0) {
+    btn.l = 1;
+    me.trig = 0.2;
+    atkQ = true;
+    if (me.wep === 'nade') aimN = true;
+  }
+  if (e.button === 2) btn.r = 1;
+  if (e.button === 3 || e.button === 4) {
+    e.preventDefault();
+    quick();
+  }
+});
+addEventListener('mouseup', e => {
+  if (e.button === 0) {
+    btn.l = 0;
+    if (aimN && me.wep === 'nade') {
+      aimN = false;
+      const n = me.nn;
+      toss();
+      if (me.nn < n) me.back = me.gun;
+    }
+  }
+  if (e.button === 2) btn.r = 0;
+});
+addEventListener('mouseup', e => {
+  if (e.button > 2) e.preventDefault();
+});
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (!playing) return;
+  if (e.code === 'Escape' && free) return pause();
+  if (['Space', 'Tab'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault();
+  if (e.repeat) return;
+  if (e.metaKey || e.altKey) {
+    quiet();
+    return;
+  }
+  key[e.code] = 1;
+  if (e.code.startsWith('Shift')) dashQ = true;
+  if (e.code === 'KeyP' && !net.on) {
+    photo = !photo;
+    PH.y = me.yaw + 0.7;
+    PH.p = 0.5;
+    PH.on = true;
+    document.body.classList.toggle('photo', photo);
+    me.ads = 0;
+    btn.l = btn.r = 0;
+  }
+  if (photo) return;
+  if (e.code === 'KeyE' || e.code === 'KeyR') reload();
+  if (e.code === 'KeyF' || e.code === 'KeyV') quick();
+  if (/^Digit[1-5]$/.test(e.code)) pick(+e.code[5] - 1);
+  if (e.code === 'KeyC' && me.cs) pick(me.slot === 2 ? me.hd : 2);
+  if (e.code === 'KeyQ') pick(me.slot === 4 ? me.gun : 4);
+});
+addEventListener('keyup', e => {
+  key[e.code] = 0;
+  if (e.key === 'Meta' || e.key === 'Alt') quiet();
+});

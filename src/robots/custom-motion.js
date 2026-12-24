@@ -208,6 +208,7 @@ function poseC(B, me, dt, mv, fx, fz) {
         rel: live ? me.rel : 0,
         sw: me.sw,
         face: me.face,
+        side: me.side,
         pitch: me.pitch
       });
       RIG.hold(Q, n.hm, dt, true, !!sh || me.thr > 0 || nd, mine && live && !lab);

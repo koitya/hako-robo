@@ -3,6 +3,10 @@ function tick(dt) {
     hangarTick(dt);
     return;
   }
+  if (LAUNCH.tick(dt)) {
+    me.started = true;
+    return;
+  }
   if (playing || net.on) me.started = true;
   if (scr === 'none') (my.eye.userData.m0 || my.eye.material).color.set(my.eye.userData.c);
   const sim = playing || net.on;
@@ -33,6 +37,7 @@ function draw() {
     ren.render(hg, hcam);
     return;
   }
+  if (LAUNCH.draw()) return;
   ren.render(scene, cam);
   if (!((my.sk === CLOAK && my.root.visible) || (op.sk === CLOAK && op.root.visible))) return;
   /* 迷彩中の機体だけ、描き終わった画面を写してから重ねて描く */
@@ -71,6 +76,7 @@ const loop = t => {
 requestAnimationFrame(loop);
 /* 開発用: コンソールから調整できる */
 window.game = {
+  LAUNCH,
   theirs,
   CUS,
   CUI,

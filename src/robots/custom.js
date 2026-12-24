@@ -2060,6 +2060,8 @@ const CUS = (() => {
       SH,
       disc: Q,
       hold: { rig: G2, guns: {} },
+      rigs: [...new Set([L, B, H, A])],
+      fing: A.fing,
       ty: torso.position.y,
       pi
     };

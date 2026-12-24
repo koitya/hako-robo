@@ -343,6 +343,7 @@ const RIG = (() => {
       q = B.clone().addScaledVector(d, 1.5 * k),
       g = seg(p, W2, [q.x, q.y, q.z]);
     g.scale.setScalar(k);
+    if (s > 0) g.userData.hand = { m, m2 };
     add(g, cyl(0.5, 0.44, 0.4, 'y', 12), m2, [0, 0.72, 0]);
     add(g, blob(0.62, 1.15, 1.3, { b: 0.16, top: 0.86 }), m, [s * 0.2, 0.05, 0]);
     add(g, blob(0.55, 0.95, 1.15, { b: 0.14 }), m, [-s * 0.12, 0.08, -0.02]);
@@ -1128,17 +1129,37 @@ const RIG = (() => {
       add(r, blob(0.54, 1.0, 1.3), R, [s * 1.95, 11.3, -2.65], [0.35, 0, s * 0.34]);
       nozzle(r, [s * 0.55, 12.9, -1.75], 0.38, 0.8, [0.45, 0, 0]);
     }
-    tag('head'); /* 頭: 兜型。面は黒いガラスで、目は光の線 */
-    add(r, cyl(0.28, 0.34, 0.8, 'y', 10), rb, [0, 15.2, 0]);
-    add(r, blob(2.0, 1.9, 2.2, { top: 0.78, bot: 0.62, belly: 0.1 }), W, [0, 16.4, -0.05]);
-    add(r, blob(1.55, 0.95, 0.7, { bot: 0.7 }), gl, [0, 16.15, 0.92], [0.08, 0, 0]);
-    for (const s of S2) {
-      add(r, cyl(0.46, 0.46, 0.35, 'x', 10), K, [s * 1.05, 16.3, -0.1]);
-      add(r, blob(0.28, 1.9, 0.8, { top: 1, bot: 0.4, sh: 0.3 }), W, [s * 1.2, 15.85, -0.55], [0.35, 0, s * 0.18]);
+    tag('head'); /* 頭: つるんとした球体。黒いガラスの顔に、大きな丸い目が1つ */
+    {
+      const Y = 16.5,
+        Rh = 1.42,
+        /* 角のない丸い面。part=[横の範囲, 縦の範囲] を渡すと、球の一部だけを切り取る */
+        ball = (q, a, b) => {
+          const o = (
+              a
+                ? new T.SphereGeometry(q, 30, 18, PI / 2 - a, a * 2, b[0], b[1] - b[0])
+                : new T.SphereGeometry(q, 34, 24)
+            ).toNonIndexed(),
+            n = o.attributes.normal.clone();
+          skinG(o);
+          o.setAttribute('normal', n);
+          return o;
+        };
+      add(r, cyl(0.3, 0.36, 0.7, 'y', 14), rb, [0, 15.05, 0]);
+      add(r, cyl(0.62, 0.5, 0.22, 'y', 20), st, [0, 15.25, 0]);
+      add(r, ball(Rh), W, [0, Y, 0]);
+      add(r, ball(Rh + 0.045, 0.98, [1.02, 2.12]), gl, [0, Y, 0]);
+      add(r, new T.TorusGeometry(Rh + 0.01, 0.035, 6, 44), K, [0, Y, -0.32], [0, 0, 0]);
+      for (const s of S2) {
+        add(r, cyl(0.52, 0.52, 0.3, 'x', 22), W, [s * 1.42, Y + 0.05, -0.15]);
+        add(r, cyl(0.34, 0.34, 0.36, 'x', 20), R, [s * 1.46, Y + 0.05, -0.15]);
+        add(r, cyl(0.07, 0.1, 1.15, 'y', 10), W, [s * 1.62, Y + 0.85, -0.3], [-0.22, 0, s * -0.14]);
+        add(r, ball(0.15), R, [s * 1.7, Y + 1.45, -0.44]);
+      }
+      EYEO = lens(r, [0, Y - 0.12, Rh - 0.1], 0.5, ic, [0.08, 0, 0]);
+      for (const s of S2)
+        add(r, new T.CircleGeometry(0.1, 16), lit('#ff9fb0'), [s * 0.86, Y - 0.52, 1.13], [0.36, s * 0.65, 0]);
     }
-    EYEO = lens(r, [0, 16.2, 1.12], 0.36, ic, [0.06, 0, 0]);
-    add(r, blob(1.2, 0.35, 2.4, { top: 0.7 }), W, [0, 17.35, -0.35], [0.12, 0, 0]);
-    add(r, blob(0.4, 0.2, 1.4, { b: 0.05 }), R, [0, 17.55, -0.1], [0.12, 0, 0]);
     tag('arm'); /* 腕: 細い上腕と少し太い前腕、手首で反る */
     for (const s of S2) {
       const Sh = [s * 1.65, 14.5, 0],
@@ -3755,6 +3776,95 @@ const RIG = (() => {
     out.t = t;
     return p.distanceTo(a.clone().addScaledVector(d, clamp(t, 0, 1)));
   };
+  /* 指が1本ずつ曲がる左手と、首を振る噴射口は、出撃の演出の間だけ見せる(ふだんは固まった軽い方を描く) */
+  function mkHand(node, M0, { m, m2 }, all) {
+    const G = new T.Group(),
+      I = (x, y, z, rz = 0) => new T.Matrix4().makeRotationZ(rz).setPosition(x, y, z),
+      it = (geometry, material, ...p) => [{ geometry, material }, I(...p)],
+      grp = (p, x, y, z) => {
+        const g = new T.Group();
+        g.position.set(x, y, z);
+        p.add(g);
+        return g;
+      };
+    M0.decompose(G.position, G.quaternion, G.scale);
+    node.add(G);
+    bake(
+      G,
+      [
+        it(cyl(0.5, 0.44, 0.4, 'y', 12), m2, 0, 0.72, 0),
+        it(blob(0.62, 1.15, 1.3, { b: 0.16, top: 0.86 }), m, 0.2, 0.05, 0),
+        it(blob(0.5, 0.95, 1.15, { b: 0.14 }), m, -0.08, 0.08, -0.02),
+        it(blob(0.12, 0.7, 0.9, { b: 0.04 }), m2, 0.53, 0.05, 0)
+      ],
+      all
+    );
+    const F = [];
+    for (let i = 0; i < 4; i++) {
+      const l = i === 3 ? 0.84 : i === 1 ? 1.06 : 1,
+        a = grp(G, 0.2, -0.52, 0.47 - i * 0.315),
+        b = grp(a, 0, -0.76 * l, 0),
+        c = grp(b, 0, -0.58 * l, 0);
+      bake(
+        a,
+        [
+          it(cyl(0.19, 0.19, 0.27, 'z', 10), dk, 0, 0, 0),
+          it(blob(0.36, 0.72 * l, 0.27, { b: 0.08 }), m2, 0, -0.38 * l, 0)
+        ],
+        all
+      );
+      bake(
+        b,
+        [
+          it(cyl(0.16, 0.16, 0.26, 'z', 10), dk, 0, 0, 0),
+          it(blob(0.31, 0.56 * l, 0.26, { b: 0.07 }), m, 0, -0.3 * l, 0)
+        ],
+        all
+      );
+      bake(
+        c,
+        [
+          it(cyl(0.13, 0.13, 0.25, 'z', 10), dk, 0, 0, 0),
+          it(blob(0.26, 0.42 * l, 0.24, { b: 0.07 }), m2, 0, -0.2 * l, 0)
+        ],
+        all
+      );
+      F.push([a, b, c]);
+    }
+    const t = grp(G, -0.05, 0.3, 0.66),
+      t2 = grp(t, 0, -0.62, 0);
+    bake(t, [it(blob(0.34, 0.66, 0.34, { b: 0.1 }), m, 0, -0.3, 0)], all);
+    bake(t2, [it(blob(0.28, 0.52, 0.3, { b: 0.09 }), m2, 0, -0.22, 0)], all);
+    /* k: 0=開く 1=握る。小指側から順に閉じる。[人差し指..小指, 親指] で1本ずつも渡せる */
+    const set = k => {
+      F.forEach((f, i) => {
+        const q = Array.isArray(k) ? k[i] : clamp(k * 1.6 - (3 - i) * 0.2, 0, 1),
+          e = q * q * (3 - 2 * q);
+        f[0].rotation.z = -lerp(0.16, 1.5, e);
+        f[1].rotation.z = -lerp(0.22, 1.6, e);
+        f[2].rotation.z = -lerp(0.16, 1.35, e);
+      });
+      const q = Array.isArray(k) ? k[4] : clamp(k * 1.7 - 0.7, 0, 1),
+        e = q * q * (3 - 2 * q);
+      t.rotation.set(lerp(-0.85, -0.12, e), 0, -lerp(0.1, 0.35, e));
+      t2.rotation.set(lerp(0.25, 0.1, e), 0, -lerp(0.1, 1.25, e));
+    };
+    set(1);
+    G.visible = false;
+    return { G, set, S: null };
+  }
+  function show(rig, on) {
+    const f = rig.fing;
+    if (f) {
+      f.G.visible = on;
+      f.S.visible = !on;
+    }
+    for (const q of rig.piv) {
+      q.children[0].visible = on;
+      if (!on) q.quaternion.copy(q.userData.q);
+    }
+    for (const o of rig.nzS) o.visible = !on;
+  }
   function build(kind, team, eyeC) {
     const D = B[kind](PAL[kind][team]),
       Y = new T.Matrix4().makeRotationY(PI),
@@ -3850,9 +3960,13 @@ const RIG = (() => {
         (seg[n] = seg[n] || []).push([o, m]);
       },
       flames = [],
+      piv = [],
+      nz = {},
+      nzS = [],
       pist = [],
       eyes = [];
-    let slide = null;
+    let slide = null,
+      fing = null;
     D.r.applyMatrix4(Y);
     D.r.updateMatrixWorld(true);
     const walk = (c, tag) => {
@@ -3883,6 +3997,15 @@ const RIG = (() => {
         slide = { n, c, inv };
         return;
       }
+      if (u.hand) {
+        const l = [];
+        fing = mkHand(nodes[n], inv.clone().multiply(c.matrixWorld), u.hand, all);
+        c.traverse(o => o.isMesh && l.push([o, inv.clone().multiply(o.matrixWorld)]));
+        fing.S = new T.Group();
+        nodes[n].add(fing.S);
+        bake(fing.S, l, all);
+        return;
+      }
       c.traverse(o => {
         if (o.userData.noz) {
           const f = new T.Group(),
@@ -3903,13 +4026,30 @@ const RIG = (() => {
             f.add(g);
           }
           f.userData.r = r;
-          nodes[n].add(f);
+          const pv = new T.Group(),
+            mv = new T.Group();
+          m.decompose(pv.position, pv.quaternion, pv.scale);
+          pv.scale.setScalar(1);
+          pv.updateMatrix();
+          mv.visible = false;
+          pv.add(mv);
+          pv.userData = { q: pv.quaternion.clone(), i: pv.matrix.clone().invert(), l: [] };
+          nodes[n].add(pv);
+          o.userData.pv = pv;
+          piv.push(pv);
+          f.applyMatrix4(pv.userData.i);
+          pv.add(f);
           flames.push(f);
         }
         if (!o.isMesh) return;
         const m = inv.clone().multiply(o.matrixWorld);
+        let w = o;
+        while (w && !w.userData.pv) w = w.parent;
         if (o === EYEO) eyes.push([n, o, m]);
-        else push(n, o, m);
+        else if (w) {
+          w.userData.pv.userData.l.push([o, w.userData.pv.userData.i.clone().multiply(m)]);
+          (nz[n] = nz[n] || []).push([o, m]);
+        } else push(n, o, m);
       });
     };
     for (const c of [...D.r.children]) walk(c, c.userData.tag);
@@ -3941,6 +4081,17 @@ const RIG = (() => {
       lens.userData.x = lens.position.x;
     }
     const fade = [];
+    for (const q of piv) {
+      bake(q.children[0], q.userData.l, all);
+      q.userData.l = null;
+    }
+    for (const n in nz) {
+      const out = [];
+      bake(nodes[n], nz[n], out);
+      nzS.push(...out);
+      all.push(...out);
+      if (n === 'torso') fade.push(...out);
+    }
     for (const n in seg) {
       const out = [];
       bake(nodes[n], seg[n], out);
@@ -4022,6 +4173,9 @@ const RIG = (() => {
       aL: arm.L,
       aR: arm.R,
       flames,
+      piv,
+      nzS,
+      fing,
       pist,
       eye,
       lens,
@@ -4262,7 +4416,7 @@ const RIG = (() => {
       cf = g.cf || CF[k] || 2.5,
       sc = G.o[0].scale.x,
       two = H.l && !busyL,
-      rn = restOf(k, me.wep),
+      rn = me.side ? 'side' : restOf(k, me.wep),
       R = REST[rn];
     /* 撃っていない時は休める。撃つ・覗く時はすぐ構える */
     const act = me.recoil > 0.07 || me.ads > 0.1 || me.guard || (mine && btnL());
@@ -4301,7 +4455,7 @@ const RIG = (() => {
     }
     const fixOf = s => {
       const o = G.o[s < 0 ? 1 : 0] || G.o[0],
-        key = me.wep + s + (two ? 2 : 1);
+        key = me.wep + s + (two ? 2 : 1) + rn;
       if (g.fx[key]) return g.fx[key];
       const rq = s < 0 ? look([-R.d[0], R.d[1], R.d[2]], [-R.u[0], R.u[1], R.u[2]]) : R.q,
         I0 = new T.Quaternion(),
@@ -5407,6 +5561,7 @@ const RIG = (() => {
       I: (x, y, z) => new T.Matrix4().makeTranslation(x, y, z)
     },
     build,
+    show,
     legs,
     pist,
     mini,

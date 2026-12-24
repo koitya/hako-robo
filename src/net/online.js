@@ -498,6 +498,8 @@ function round() {
   hitAt = [0, 0];
   ref.alive = [true, true];
   ref.life = ref.life.map(v => v + 1);
+  /* 出撃の演出の長さ。count を3秒未満にすると演出なし(自動テスト用) */
+  ref.cs = TUNE.count < 3 ? TUNE.count : n === 1 ? LAUNCH.FULL : LAUNCH.SHORT;
   ref.phase = 'count';
   stunOk = [0, 0];
   melOk = [0, 0];
@@ -507,7 +509,7 @@ function round() {
       ref.phase = 'fight';
       share();
     }
-  }, TUNE.count * 1000);
+  }, ref.cs * 1000);
 }
 let ringT = 0;
 setInterval(() => {
@@ -859,7 +861,8 @@ function apply(r, e) {
       say('');
     }
     if (r.phase === 'count') {
-      tone('sawtooth', 90, 260, 0.5, 0.15);
+      if (num(r.cs) > 5) LAUNCH.start(num(r.cs));
+      else tone('sawtooth', 90, 260, 0.5, 0.15);
       if (playing) show('none');
       else {
         panel('ラウンド ' + r.round, '出撃');
@@ -905,11 +908,11 @@ function banner() {
   else if (p === 'over') big(ref.win === a ? '勝利!' : '敗北…');
   else if (p === 'lobby') big(net.name + 'の出撃を待ってる');
   else if (p === 'count') {
-    const c = Math.max(1, Math.ceil(TUNE.count - t));
+    const c = Math.max(1, Math.ceil(num(ref.cs, 60) - t));
     big('ラウンド ' + ref.round + '\n' + c);
     if (c !== beep) {
       beep = c;
-      if (c < 4) tone('square', 440, 440, 0.12, 0.15);
+      if (c < 4 && !LAUNCH.on) tone('square', 440, 440, 0.12, 0.15);
     }
   } else if (p === 'end') big(ref.win === a ? 'ラウンド獲得!' : 'ラウンドを取られた');
   else

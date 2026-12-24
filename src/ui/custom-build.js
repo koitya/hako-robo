@@ -16,25 +16,20 @@ function drawArmsC() {
       ([q, k, n]) =>
         `<button data-q="${q}" aria-pressed="${armSel === q}"><b>${n}</b>${ICON[p[k]] || ''}<span>${nmP(k, p[k])}</span></button>`
     )
-    .join(
-      ''
-    )}</div><div class="pool cw">${CUS.PARTS[s].map(q => `<button data-c="${q.id}" aria-pressed="${p[s] === q.id}"${CUS.noArm(s, q.id, p) ? ' disabled title="腕がないと使えない"' : ''} class="${p[o] === q.id && q.id !== 'none' ? 'oth' : ''}">${ICON[q.id] || ''}<span>${q.n}</span></button>`).join('')}</div>`;
+    .join('')}</div><div class="pool cw">${grouped(
+    CUS.PARTS[s].map(q => q.id),
+    id => {
+      const q = CUS.part(s, id);
+      return `<button data-c="${q.id}" aria-pressed="${p[s] === q.id}"${CUS.noArm(s, q.id, p) ? ' disabled title="腕がないと使えない"' : ''} class="${p[o] === q.id && q.id !== 'none' ? 'oth' : ''}">${ICON[q.id] || ''}<span>${q.n}</span></button>`;
+    }
+  )}</div>`;
   $('awc').innerHTML =
     `<span>速さ <b>×${t.sp.toFixed(2)}</b></span><span>エネルギー <b>${t.en}%</b></span><span>火力 <b>${t.fp}</b></span><span>${w.disc && w.c ? '左クリックでメイン、右クリックでサブ' : 'ホイールで持ち替え'}${w.s ? '、Cで肩の' + WEAPONS[w.s].name : ''}</span>`;
 }
-function infoC() {
-  const q = CUS.part(armS(), CUS.mine().p[armS()]),
+function infoC(id = CUS.mine().p[armS()]) {
+  const q = CUS.part(armS(), id),
     d = WEAPONS[q.id];
-  $('ad').textContent =
-    q.n +
-    ': ' +
-    ((d && d.info) || q.d || '') +
-    '。 ' +
-    NADES[kit.nade].name +
-    '×' +
-    NADES[kit.nade].n +
-    ': ' +
-    NADES[kit.nade].info;
+  $('ad').innerHTML = `<b>${q.n}</b>${spec(q.id)}<span>${(d && d.info) || q.d || ''}</span>${nadeInfo()}`;
 }
 function pickC(id) {
   const n = CUS.clone(CUS.mine());

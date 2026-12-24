@@ -1775,6 +1775,43 @@ const CUS = (() => {
       a.u.position.x += s * wide * 0.85;
       if (p.body !== 'quad') torso.add(a.u);
     });
+    /* 腕の長さ合わせ: 下ろした手が太ももの真ん中より下へ行くなら、腕全体を縮める */
+    if (p.body !== 'quad' && !(p.arms === p.body && p.legs === p.body && p.arms !== 'grunt')) {
+      const v = V(),
+        f = A.aR.f;
+      let lf = 0;
+      f.updateWorldMatrix(true, true);
+      const inv = f.matrixWorld.clone().invert(),
+        m = new T.Matrix4();
+      f.traverse(o => {
+        if (!o.isMesh || o.material.transparent) return;
+        const g = o.geometry.attributes.position;
+        m.multiplyMatrices(inv, o.matrixWorld);
+        for (let i = 0; i < g.count; i += 2) lf = Math.max(lf, -v.fromBufferAttribute(g, i).applyMatrix4(m).y);
+      });
+      const all = f.position.length() + lf,
+        drop = torso.position.y + arms[1].u.position.y + (L.l1 && !L.custom && !L.quad ? L.l1 * 0.48 : 2),
+        k = clamp(drop / all, 0.7, 1);
+      if (k < 0.99) {
+        for (const a of arms) {
+          for (const g of [a.u, a.f])
+            for (const o of g.children) {
+              o.position.multiplyScalar(k);
+              if (o !== a.f) o.scale.multiplyScalar(k);
+            }
+        }
+        for (const q of A.pist) {
+          for (const [n, w] of [
+            [q.nA, q.A],
+            [q.nE, q.E]
+          ])
+            if (arms.some(a => a.u === n || a.f === n)) w.multiplyScalar(k);
+        }
+        A.hv.L.multiplyScalar(k);
+        A.hv.R.multiplyScalar(k);
+        A.hand = A.hand.map(q => q * k);
+      }
+    }
     const rest = arms.map(a => [a.u.rotation.x, a.f.rotation.x]);
     /* 武器: 背中のラックに背負い、使う時は手に持つ。手に持つ分は別に用意して切り替える */
     const Q = p.body === 'quad',

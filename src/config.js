@@ -9,7 +9,7 @@ const TUNE={
  shake:1, sens:.0021, targets:14,
  adsWalk:.6, switchT:.3,             // 狙い中の歩き倍率 / 武器の持ち替え秒
  escCost:25, meleeGuard:1.4,         // 連撃から抜ける時のブースト消費 / 連撃を食らい切った後にひるまない秒
- /* 対戦 */ hp:100, winAt:3, lead:2, last:5, count:3, pick:30, repick:12, // 耐久 / 先取 / 必要な差 / 最終決着の本数 / カウントダウン / 最初の武器選択 / 合間の武器選択
+ /* 対戦 */ hp:100, winAt:3, lead:2, last:5, count:3, pick:45, repick:30, // 耐久 / 先取 / 必要な差 / 最終決着の本数 / カウントダウン / 最初の武器選択 / 合間の武器選択
  stunGuard:2, ringWait:70, ringR:480, ringDmg:6       // スタン後の耐性秒 / リング開始秒 / 最初の半径 / 外にいる時の毎秒ダメージ
 };
 /* 武器。dmg は1発の最大値。hip は覗かずに撃った時の倍率、near〜far で威力が far 倍率 low まで落ちる(覗くと落ちない) */

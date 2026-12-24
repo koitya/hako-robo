@@ -1,0 +1,1744 @@
+/* ===== 出撃の演出 =====
+   前半=格納庫の俯瞰(3D) → 操縦席の起動と射出(2Dの重ね描き) → 本物の街へ飛び出して着地。
+   1ラウンド目は全部、2ラウンド目からは操縦席から始めて少し速く流す。長さは online.js の round() が全員に配る */
+const LAUNCH = (() => {
+  const c = document.createElement('canvas');
+  c.id = 'lc';
+  c.setAttribute('aria-hidden', 'true');
+  document.body.insertBefore(c, $('hud'));
+  const main = c.getContext('2d'),
+    mk = () => {
+      const q = document.createElement('canvas');
+      return [q, q.getContext('2d')];
+    };
+  const [off, og] = mk(),
+    [mid, mg] = mk(),
+    [low, lg] = mk(),
+    [bl, bg] = mk();
+  let g = main,
+    W = 0,
+    H = 0,
+    U = 1,
+    D = 1,
+    TL = [],
+    HR = 10,
+    LW = 0,
+    LH = 0,
+    m = null,
+    on = false,
+    T0 = 0,
+    quick2 = false,
+    ei = 0,
+    S = null,
+    sv = null,
+    mv = 'grip',
+    roll = 0,
+    home = null,
+    fly = null,
+    HX = 0;
+  /* 場面の切り替わり(秒)。CUT=操縦席へ、LAY=タイルが敷き終わる、SY=同期、LS0=射出の基準、GATE=隔壁、BX=街が見え始める、END=戦闘開始 */
+  const CUT = 9.6,
+    LAY = 3.95,
+    SY = 4.25,
+    HS = 2.6,
+    GATE = [6.62, 6.94, 7.26],
+    LS0 = 3.5,
+    BX = 8.25,
+    END = 10.4,
+    FULL = CUT + END,
+    SHORT = (END - 0.1) / 1.25;
+  const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
+    sp = (t, a, b) => cl((t - a) / (b - a)),
+    out = x => 1 - Math.pow(1 - x, 4),
+    inn = x => x * x * x,
+    io = x => (x < 0.5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2),
+    sm = x => x * x * (3 - 2 * x),
+    back = x => 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2),
+    lp = (a, b, k) => a + (b - a) * k,
+    rn = i => {
+      const s = Math.sin(i * 127.1 + 311.7) * 43758.5;
+      return s - Math.floor(s);
+    };
+  const INK = '#e9f4f2',
+    CY = '#5fe3d2',
+    AM = '#ffb238',
+    BG = '#050608';
+  const mir = p => p.map(([x, y]) => [-x, y]).reverse();
+  const A1 = [
+      [0.08, -0.95],
+      [0.62, -0.62],
+      [0.62, -0.2],
+      [0.08, -0.5]
+    ],
+    A2 = [
+      [0.72, -0.55],
+      [0.9, -0.42],
+      [0.9, 0.34],
+      [0.5, 0.72],
+      [0.5, 0.42],
+      [0.72, 0.2]
+    ],
+    A3 = [
+      [0.08, -0.3],
+      [0.5, -0.06],
+      [0.5, 0.16],
+      [0.2, 0.34],
+      [0.2, 0.95],
+      [0.08, 1]
+    ];
+  const H1 = [
+      [0.1, -0.9],
+      [0.5, -0.9],
+      [0.5, -0.5],
+      [0.1, -0.5]
+    ],
+    H2 = [
+      [0.6, -0.7],
+      [1, -0.45],
+      [1, 0.05],
+      [0.6, 0.05]
+    ],
+    H3 = [
+      [0.1, -0.38],
+      [0.48, -0.38],
+      [0.48, 0.2],
+      [0.1, 0.36]
+    ],
+    H4 = [
+      [0.58, 0.18],
+      [1, 0.18],
+      [0.86, 0.62],
+      [0.4, 0.9],
+      [0.1, 0.9],
+      [0.1, 0.52]
+    ];
+  const G1 = [
+      [0.08, -0.95],
+      [0.82, -0.7],
+      [0.82, -0.36],
+      [0.08, -0.56]
+    ],
+    G2 = [
+      [0.08, -0.4],
+      [0.82, -0.2],
+      [0.82, 0.34],
+      [0.5, 0.7],
+      [0.5, 0.08],
+      [0.08, -0.06]
+    ],
+    G3 = [
+      [0.08, 0.12],
+      [0.36, 0.2],
+      [0.36, 0.78],
+      [0.08, 1]
+    ];
+  const L1 = [
+      [0.05, -1],
+      [0.32, -0.52],
+      [0.05, -0.12]
+    ],
+    L2 = [
+      [0.42, -0.7],
+      [0.95, -0.1],
+      [0.5, 0.56],
+      [0.3, 0.32],
+      [0.6, -0.08],
+      [0.3, -0.4]
+    ],
+    L3 = [
+      [0.05, 0.06],
+      [0.27, 0.34],
+      [0.05, 1]
+    ];
+  const Q1 = [
+      [0.2, -0.34],
+      [0.66, -0.95],
+      [1, -0.72],
+      [0.42, -0.12]
+    ],
+    flip = p => p.map(([x, y]) => [x, -y]).reverse(),
+    D1 = (x, y, k) => [
+      [x, y - 0.62 * k],
+      [x + 0.46 * k, y + 0.38 * k],
+      [x, y + 0.12 * k],
+      [x - 0.46 * k, y + 0.38 * k]
+    ];
+  const K1 = (i, k = 0) => {
+    const a = (i * Math.PI) / 3 - Math.PI / 2,
+      b = a + Math.PI / 3,
+      q = 0.09,
+      f = (t, l) => [
+        Math.cos(t) * l + Math.cos((a + b) / 2) * (q + k),
+        Math.sin(t) * l + Math.sin((a + b) / 2) * (q + k)
+      ];
+    return [f(a, 0.34), f(a, 0.92), f(b, 0.92), f(b, 0.34)];
+  };
+  /* 機体ごとのマークと色、吊り具の幅 w、足の固定具の位置 l、点検の動き v */
+  const MK = {
+    std: { c: CY, w: 5.7, v: ['grip', 'peek'], p: [A1, mir(A1), A2, mir(A2), A3, mir(A3)] },
+    fast: {
+      c: '#ff6a4d',
+      w: 4.9,
+      v: ['ripple', 'sink'],
+      p: [
+        [
+          [-0.95, -0.35],
+          [0.35, -0.75],
+          [1, -0.95],
+          [0.2, -0.4]
+        ],
+        [
+          [-1, 0.08],
+          [0.2, -0.28],
+          [0.9, -0.42],
+          [0.1, 0.1]
+        ],
+        [
+          [-0.8, 0.5],
+          [0.1, 0.22],
+          [0.72, 0.1],
+          [0, 0.56]
+        ],
+        [
+          [-0.5, 0.92],
+          [0, 0.68],
+          [0.45, 0.6],
+          [-0.05, 0.95]
+        ]
+      ]
+    },
+    heavy: { c: AM, w: 7.6, l: 5.6, v: ['barrel', 'sink'], p: [H1, mir(H1), H2, mir(H2), H3, mir(H3), H4, mir(H4)] },
+    guard: { c: '#5b9dff', w: 6.6, l: 5, v: ['shield', 'peek'], p: [G1, mir(G1), G2, mir(G2), G3, mir(G3)] },
+    lady: { c: '#ff8fa6', w: 3.4, l: 4.2, v: ['ripple', 'peek'], p: [L1, mir(L1), L2, mir(L2), L3, mir(L3)] },
+    quad: {
+      c: '#d8c27a',
+      w: 6.4,
+      l: 10.4,
+      v: ['sink', 'turn'],
+      p: [
+        Q1,
+        mir(Q1),
+        flip(Q1),
+        flip(mir(Q1)),
+        [
+          [0, -0.24],
+          [0.24, 0],
+          [0, 0.24],
+          [-0.24, 0]
+        ]
+      ]
+    },
+    drone: {
+      c: '#a9c46c',
+      w: 5.6,
+      v: ['bit', 'grip'],
+      p: [
+        D1(0, -0.36, 0.95),
+        D1(-0.58, 0.56, 0.7),
+        D1(0.58, 0.56, 0.7),
+        [
+          [-0.3, 0.12],
+          [0, -0.02],
+          [0.3, 0.12],
+          [0, 0.24]
+        ]
+      ]
+    },
+    cus: { c: CY, w: 6, v: ['grip'], p: [0, 1, 2, 3, 4, 5].map(i => K1(i, i === 1 ? 0.14 : 0)) }
+  };
+  const lum = h => {
+    const q = new T.Color(h);
+    return q.r * 0.3 + q.g * 0.6 + q.b * 0.1;
+  };
+  function setup() {
+    const k = me.mech in MK ? me.mech : 'std',
+      q = MK[k];
+    m = { ...q, k, n: MECHS[k].name };
+    if (k === 'cus') {
+      const b = CUS.mine(),
+        n = my.cu;
+      m.n = b.name || 'カスタム';
+      m.c = [b.c[2], b.c[1], b.c[0]].find(x => lum(x) > 0.16) || CY;
+      m.w = Math.max(4, Math.min(8, MECHS.cus.bw * 0.95));
+      m.l = b.p.legs === 'quad' ? 10.4 : b.p.legs === 'heavy' ? 5.6 : n.rig.custom ? 6.4 : 4.7;
+      m.v = n.arms.length
+        ? [
+            ...(n.fing && n.fing.G.parent && inTree(n.fing.G) && b.p.left !== 'shield' && b.p.right !== 'uzi'
+              ? ['grip', 'ripple']
+              : ['sink']),
+            ...(b.p.right !== 'none' ? ['peek'] : [])
+          ]
+        : ['turn', 'sink'];
+    }
+    mv = m.v[(R() * m.v.length) | 0];
+  }
+  const inTree = o => {
+    while (o && o !== my.root) o = o.parent;
+    return !!o;
+  };
+  /* 目の位置。目のない頭(カスタムの一部)は、頭の前あたりで代わりにする */
+  const eyeP = v => {
+    const o = my.eye;
+    if (!o || !inTree(o)) return parts().head.localToWorld(v.set(0, 1.1, -1.3));
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    o.updateWorldMatrix(true, false);
+    return o.localToWorld(v.copy(o.geometry.boundingSphere.center));
+  };
+  const parts = () => {
+    const n = my.cu && me.mech === 'cus' ? my.cu : null,
+      g = my.rig;
+    return n
+      ? { aL: n.arms[0], aR: n.arms[1], head: n.head, torso: n.torso, fing: n.fing, rigs: n.rigs, ps: n.pi }
+      : { aL: my.aL, aR: my.aR, head: my.head, torso: my.torso, fing: g.fing, rigs: [g], ps: [g] };
+  };
+
+  /* ================= 前半: 俯瞰 ================= */
+  let vc, hem, key, rim, war, tun, rails, tl, ceil, mouth, sled, sl, locks, crane, claw, cr, ey, pf, sk, jl;
+  const lamp = (p, w, h, d, x, y, z, col) => {
+      const o = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: '#000', fog: true }));
+      o.position.set(x, y, z);
+      o.userData.c = new T.Color(col);
+      p.add(o);
+      return o;
+    },
+    lit = (o, k) => o.material.color.copy(o.userData.c).multiplyScalar(k),
+    Bx = (l, p = S) => {
+      const o = mesh(boxes(l));
+      p.add(o);
+      return o;
+    };
+  function stage() {
+    S = new T.Scene();
+    S.background = new T.Color('#06080b');
+    S.fog = new T.Fog('#06080b', 90, 330);
+    vc = new T.PerspectiveCamera(38, 16 / 9, 0.5, 700);
+    hem = new T.HemisphereLight('#a9c0dc', '#20242e', 0.2);
+    S.add(hem);
+    key = new T.SpotLight('#ffeccc', 0, 170, 0.62, 0.55, 1.6);
+    key.position.set(-20, 68, -26);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.bias = -0.0008;
+    key.shadow.normalBias = 0.3;
+    S.add(key, key.target);
+    rim = new T.PointLight('#5fe3d2', 0, 95, 1.6);
+    war = new T.PointLight('#ff9a3c', 0, 95, 1.6);
+    tun = new T.PointLight('#ffb85a', 0, 120, 1.5);
+    rim.position.set(26, 22, 26);
+    war.position.set(-27, 16, 14);
+    tun.position.set(0, 16, -78);
+    S.add(rim, war, tun);
+
+    {
+      const B = [],
+        b = (...q) => B.push(q);
+      b(96, 2, 140, 0, -3, 6, '#39424f');
+      for (let i = -4; i <= 4; i++) if (i) b(0.3, 0.1, 140, i * 10.5, -1.95, 6, '#262d38');
+      for (let i = 0; i < 13; i++) b(96, 0.1, 0.3, 0, -1.94, -58 + i * 10.5, '#262d38');
+      /* 発射の溝と床板 */ b(20, 1, 300, 0, -2.1, -110, '#232a34');
+      for (const x of [-1, 1]) {
+        b(1.6, 1.6, 300, x * 7, -1.5, -110, '#59657a');
+        b(0.5, 2, 300, x * 10.4, -1.6, -110, '#8a90a6');
+        for (let i = 0; i < 26; i++) b(2, 0.24, 3, x * 13, -1.9, -58 + i * 4.6, i % 2 ? '#b98a2c' : '#23222e');
+      }
+      for (let i = 0; i < 40; i++) b(11, 0.5, 1.1, 0, -1.7, 36 - i * 7.4, '#3d4858');
+      for (const x of [-1, 1]) {
+        b(2, 80, 140, x * 48, 36, 6, '#2a3340');
+        for (let i = 0; i < 7; i++) {
+          b(3, 80, 3, x * 46, 36, -56 + i * 21, '#3b4654');
+          b(1.2, 1.2, 140, x * 45, 14 + i * 8, 6, i % 3 ? '#4a5666' : '#9a5a34');
+        }
+        /* 作業通路と人 */ b(9, 0.8, 120, x * 30, 15, 8, '#59657a');
+        b(0.3, 2.2, 120, x * 25.6, 17, 8, '#b98a2c');
+        for (let i = 0; i < 8; i++) b(1.2, 17, 1.2, x * 33, 6, -46 + i * 15, '#8a5434');
+        for (const [z, k] of [
+          [-12, '#b98a2c'],
+          [-8.5, '#e8ecf4'],
+          [14, '#ff8a3c']
+        ])
+          (b(0.8, 1.2, 0.6, x * 27.4, 16.9, z, k),
+            b(0.5, 0.5, 0.5, x * 27.4, 17.8, z, '#e8b48f'),
+            b(0.7, 0.9, 0.5, x * 27.4, 15.9, z, '#2f3b55'));
+        for (const [z, k] of [
+          [-20, '#e8ecf4'],
+          [20, '#b98a2c']
+        ])
+          (b(0.8, 1.2, 0.6, x * 18, -0.3, z, k),
+            b(0.5, 0.5, 0.5, x * 18, 0.6, z, '#e8b48f'),
+            b(0.7, 0.9, 0.5, x * 18, -1.4, z, '#2f3b55'));
+        b(7, 5, 9, x * 37, 0.6, -26, '#4a5672');
+        b(6, 4, 6, x * 37, 5, -26, '#c86a34');
+        b(8, 3, 8, x * 38, -0.4, 30, '#59657a');
+      }
+      b(96, 80, 2, 0, 36, 76, '#2a3340');
+      /* 正面の壁と射出口 */ b(31, 80, 4, -32.5, 36, -64, '#2f3946');
+      b(31, 80, 4, 32.5, 36, -64, '#2f3946');
+      b(34, 48, 4, 0, 56, -64, '#2f3946');
+      b(38, 3, 5, 0, 33, -63, '#c86a34');
+      for (const x of [-1, 1]) b(3, 36, 5, x * 18.5, 15, -63, '#c86a34');
+      for (const x of [-1, 1]) b(2, 34, 240, x * 18, 15, -186, '#1f2731');
+      b(36, 2, 240, 0, 33, -186, '#1f2731');
+      for (let i = 0; i < 10; i++) {
+        const z = -80 - i * 22;
+        for (const x of [-1, 1]) b(2.4, 34, 2.4, x * 16.6, 15, z, '#4a5666');
+        b(36, 2.4, 2.4, 0, 31, z, '#4a5666');
+      }
+      for (let i = 0; i < 5; i++) b(96, 2, 2, 0, 70, -50 + i * 26, '#39455f');
+      Bx(B);
+    }
+    rails = [-1, 1].map(x => lamp(S, 0.5, 0.3, 300, x * 4.6, -1.4, -110, CY));
+    tl = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => lamp(S, 22, 0.7, 0.7, 0, 29.4, -80 - i * 22, i % 4 ? '#5e7282' : AM));
+    ceil = [0, 1, 2, 3, 4].map(i => [-26, 26].map(x => lamp(S, 14, 0.6, 3, x, 69, -50 + i * 26, '#fff2d8')));
+    mouth = [-1, 1].map(x => lamp(S, 0.6, 30, 0.6, x * 16.6, 14, -60.6, AM));
+    /* 滑走台 */
+    sled = new T.Group();
+    S.add(sled);
+    Bx(
+      [
+        [15, 1.3, 17, 0, -0.75, 0, '#4d596b'],
+        [12.6, 0.3, 14.4, 0, -0.1, 0, '#2c343f'],
+        [15.6, 0.7, 2, 0, -0.5, -9, '#b98a2c'],
+        [15.6, 0.7, 2, 0, -0.5, 9, '#b98a2c'],
+        [4, 2.2, 5, 0, -0.4, 11.5, '#8a5434'],
+        ...[-1, 1].flatMap(x => [
+          [1.3, 1.6, 15, x * 7.4, -0.3, 0, '#6d798c'],
+          [2.4, 1, 3, x * 7, -0.9, -6.5, '#23222e'],
+          [2.4, 1, 3, x * 7, -0.9, 6.5, '#23222e']
+        ])
+      ],
+      sled
+    );
+    sl = [-1, 1].flatMap(x => [-6, -2, 2, 6].map(z => lamp(sled, 0.35, 0.35, 1.6, x * 8.2, 0.2, z, AM)));
+    locks = [-1, 1].map(x => {
+      const o = new T.Group();
+      sled.add(o);
+      Bx(
+        [
+          [4.4, 1.5, 5.4, x * 2.4, 0.95, 0, '#c86a34'],
+          [1, 2.3, 6, x * 0.4, 1.3, 0, '#8a90a6'],
+          [1.5, 0.8, 1.4, -x * 0.4, 2, -1.7, '#d5d9df'],
+          [1.5, 0.8, 1.4, -x * 0.4, 2, 1.7, '#d5d9df'],
+          [3.4, 0.5, 0.7, x * 2.6, 1.95, 0, '#b98a2c']
+        ],
+        o
+      );
+      return o;
+    });
+    /* 吊り上げ機 */
+    crane = new T.Group();
+    S.add(crane);
+    Bx(
+      [
+        [34, 3, 6, 0, 31, 2, '#59657a'],
+        [36, 1, 1.4, 0, 33, -0.4, '#b98a2c'],
+        [6, 5, 8, 0, 34, 2, '#c86a34'],
+        [1, 60, 1, -10, 64, 2, '#8a90a6'],
+        [1, 60, 1, 10, 64, 2, '#8a90a6']
+      ],
+      crane
+    );
+    claw = [-1, 1].map(x => {
+      const o = new T.Group();
+      crane.add(o);
+      Bx(
+        [
+          [2, 17, 2.4, x * 3.2, 22, 2, '#6d798c'],
+          [1.2, 9, 1.4, x * 3.2, 17, 0.4, '#d5d9df'],
+          [4.4, 1.8, 2.4, x * 1.6, 14, 2, '#c86a34'],
+          [1.2, 4.4, 5.2, -x * 0.4, 13.6, 1, '#8a90a6'],
+          [2.6, 2.6, 2.6, x * 3.2, 30, 2, '#23222e']
+        ],
+        o
+      );
+      return o;
+    });
+    cr = [-1, 1].map(x => lamp(crane, 1, 1, 0.5, x * 14, 31, -1.3, '#ff4b36'));
+    /* 光と煙 */
+    ey = [glow('#ffffff', 1), glow('#ffffff', 1)];
+    S.add(...ey);
+    pf = [...Array(46)].map(() => {
+      const o = new T.Sprite(
+        new T.SpriteMaterial({ map: glowTex, color: '#b9c4cf', transparent: true, depthWrite: false, opacity: 0 })
+      );
+      S.add(o);
+      return o;
+    });
+    sk = [...Array(54)].map((_, i) => {
+      const o = glow(i % 3 ? '#ffb45a' : '#fff2cc', 0.5);
+      S.add(o);
+      return o;
+    });
+    jl = new T.PointLight('#ffb060', 0, 45, 1.6);
+    S.add(jl);
+  }
+  const bump2 = (t, a, b, c2, d) => sm(sp(t, a, b)) * (1 - sm(sp(t, c2, d)));
+  const io2 = x => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+    PUFF = t => sm(sp(t, 4.98, 5.03)) * (1 - sp(t, 5.1, 5.28)) + 0.55 * sm(sp(t, 5.3, 5.33)) * (1 - sp(t, 5.36, 5.46));
+  /* 手のひらを自分の顔に向けて、目の前に持ってくる。前腕のひねりは機体ごとに計算して決める */
+  const HAND = [1.0, -0.34, 1.92];
+  function palm(q) {
+    const { aL, fing } = q,
+      o = [aL.u.rotation.clone(), aL.f.rotation.clone()],
+      e = V(),
+      h = V(),
+      n = V(),
+      qq = new T.Quaternion();
+    let b = -9;
+    roll = 0;
+    eyeP(e);
+    aL.u.rotation.set(HAND[0], 0, HAND[1]);
+    for (let r = -2.4; r <= 2.4; r += 0.15) {
+      aL.f.rotation.set(HAND[2], r, 0);
+      fing.G.updateWorldMatrix(true, false);
+      fing.G.getWorldPosition(h);
+      n.set(-1, 0, 0).applyQuaternion(fing.G.getWorldQuaternion(qq));
+      const d = n.dot(e.clone().sub(h).normalize()) - Math.abs(r) * 0.04;
+      if (d > b) {
+        b = d;
+        roll = r;
+      }
+    }
+    aL.u.rotation.copy(o[0]);
+    aL.f.rotation.copy(o[1]);
+    aL.u.updateWorldMatrix(false, true);
+  }
+  function mech(t, dt) {
+    const k = m.k;
+    hm.mech = k;
+    hm.yaw = hm.face = 0;
+    hm.sl = 'right';
+    hm.bare = false;
+    hm.side = k !== 'heavy' && k !== 'quad' ? 1 : 0;
+    hm.ads = hm.recoil = hm.sw = hm.rel = 0;
+    hm.wep = k === 'cus' ? MECHS.cus.gun : k === 'drone' ? kit.far : MECHS[k].gun;
+    const h = t < 2.7 ? lp(36, 0.05, sm(sp(t, 0.1, 2.45))) : 0.05,
+      a = io2(sp(t, 5.95, 6.75)) * (1 - io2(sp(t, 8.05, 8.75))),
+      lk = sm(sp(t, 6.05, 6.6)) * (1 - sm(sp(t, 8.1, 8.6))),
+      dn = 1 - sm(sp(t, 5.6, 5.95));
+    hm.pos.set(Math.sin(t * 2.1) * 0.25 * (1 - sp(t, 1.6, 2.6)), h, 0);
+    const dip = mv === 'sink' ? bump2(t, 6.1, 6.8, 7.1, 7.8) + 0.35 * bump2(t, 7.75, 7.95, 8, 8.3) : 0;
+    hm.crouch = bump2(t, 2.45, 2.58, 2.62, 3.2) * 0.42 + dip * 0.95;
+    hm.guard = mv === 'shield' && t > 6.1 && t < 8.1;
+    let q = parts();
+    if (sv) {
+      for (const [o, x] of sv) o.rotation.copy(x);
+      sv = null;
+    }
+    pose(my, hm, dt, false, 0, 0);
+    my.root.visible = true;
+    my.wall.visible = false;
+    q = parts();
+    sv = [q.aL && q.aL.u, q.aL && q.aL.f, q.aR && q.aR.u, q.aR && q.aR.f, q.head, q.torso]
+      .filter(Boolean)
+      .map(o => [o, o.rotation.clone()]);
+    for (const r of q.rigs) RIG.show(r, true);
+    const { aL, aR, head, torso, fing } = q;
+    head.rotation.x -= 0.34 * dn;
+    torso.rotation.x -= dn * 0.06;
+    if (mv === 'grip' || mv === 'ripple') {
+      if (roll === null) palm(q);
+      head.rotation.x -= 0.24 * lk;
+      head.rotation.y += 0.4 * lk;
+      torso.rotation.y += lk * 0.06;
+      aL.u.rotation.set(lp(aL.u.rotation.x, HAND[0], a), lp(aL.u.rotation.y, 0, a), lp(aL.u.rotation.z, HAND[1], a));
+      aL.f.rotation.set(lp(aL.f.rotation.x, HAND[2], a), lp(aL.f.rotation.y, roll, a), lp(aL.f.rotation.z, 0, a));
+      const op = sm(sp(t, 6.2, 6.75)),
+        end = sm(sp(t, 8.2, 8.6));
+      if (mv === 'grip') fing.set(1 - op + sp(t, 6.95, 7.5) - 0.62 * sm(sp(t, 7.8, 8.1)) + 0.62 * end);
+      else
+        fing.set(
+          [0, 1, 2, 3, 4].map(i => {
+            const s = i === 4 ? 7.52 : 6.86 + i * 0.15;
+            return cl(1 - op + sm(sp(t, s, s + 0.2)) - sm(sp(t, 7.72 + i * 0.05, 7.95 + i * 0.05)) * (1 - end));
+          })
+        );
+    } else if (fing) fing.set(1);
+    if (mv === 'peek' && aR) {
+      head.rotation.x -= 0.2 * lk;
+      head.rotation.y -= 0.44 * lk;
+      aR.u.rotation.x += 0.5 * a;
+      aR.f.rotation.x += 1.15 * a;
+      aR.f.rotation.y += (0.5 * bump2(t, 6.8, 7.1, 7.35, 7.6) - 0.35 * bump2(t, 7.4, 7.65, 7.8, 8.05)) * a;
+    }
+    if (k === 'heavy') {
+      my.barrel.rotation.y = mv === 'barrel' ? (io2(sp(t, 6.5, 8.1)) * Math.PI * 4) / 3 : 0;
+      if (mv === 'barrel') {
+        head.rotation.y -= 0.42 * lk;
+        head.rotation.x -= 0.2 * lk;
+      }
+    }
+    if (mv === 'shield') {
+      head.rotation.y += 0.36 * lk;
+      head.rotation.x -= 0.1 * lk;
+    }
+    if (mv === 'turn') torso.rotation.y += 0.5 * bump2(t, 6.1, 6.6, 6.75, 7.2) - 0.5 * bump2(t, 6.85, 7.35, 7.5, 8);
+    if (my.bk && k === 'drone') {
+      if (mv === 'bit') {
+        const y = bump2(t, 6.1, 6.7, 7.6, 8.3);
+        my.bk.position.set(0, 5.55 + y * 3.2, 3.75 + Math.sin(t * 3) * 0.12 * y);
+        my.bk.rotation.y = y * 0.5 * Math.sin((t - 6.1) * 2);
+        head.rotation.x += 0.25 * lk;
+      }
+    }
+    const sw = (d, x) =>
+        bump2(t, 4.05 + d, 4.25 + d, 4.33 + d, 4.5 + d) * x - bump2(t, 4.4 + d, 4.6 + d, 4.68 + d, 4.85 + d) * x,
+      p2 = PUFF(t);
+    let ni = 0;
+    for (const r of q.rigs)
+      for (const o of r.piv) {
+        ni++;
+        o.quaternion.copy(o.userData.q);
+        o.rotateX(sw((ni % 3) * 0.05, 0.3));
+        o.rotateZ(sw(0.09 + (ni % 2) * 0.04, 0.12));
+      }
+    my.jets.forEach((o, i) => {
+      o.visible = p2 > 0.02;
+      const n = p2 * ((k === 'std' ? 0.85 : 0.4) + 0.07 * Math.sin(t * 70 + i * 2));
+      o.scale.set(0.75, Math.max(0.01, n), 0.75);
+    });
+    for (const g2 of q.ps) RIG.pist(g2);
+  }
+  function stage3(t) {
+    const on = [0.25, 0.5, 0.72, 0.9, 1.05];
+    ceil.forEach((q, i) =>
+      q.forEach(o => lit(o, t > on[i] ? (t < on[i] + 0.07 ? 1.6 : t < on[i] + 0.12 ? 0.2 : 1) : 0.02))
+    );
+    const amb = on.filter(a => t > a).length / 5;
+    hem.intensity = 0.25 + amb * 1.25;
+    key.intensity = amb * 7200;
+    key.target.position.set(0, 6, 0);
+    rim.intensity = amb * 900;
+    war.intensity = amb * 1100;
+    const rl = sp(t, 3.1, 3.9);
+    rails.forEach(o => lit(o, 0.05 + rl * 0.95));
+    tl.forEach((o, i) => lit(o, t > 8.0 + i * 0.07 ? 1 : 0.05));
+    tun.intensity = 400 * sp(t, 8, 8.3);
+    mouth.forEach(o => lit(o, t > 8 ? 1 : t > 2.4 ? (Math.sin(t * 14) > 0 ? 1 : 0.1) : 0.05));
+    /* 吊り上げ機: 降ろす → 開く → 上へ退く */
+    const hy = hm.pos.y,
+      op = sm(sp(t, 3.25, 3.65)),
+      up = sm(sp(t, 3.5, 4.6));
+    crane.position.set(hm.pos.x * (1 - up), hy + up * 46, 0);
+    claw.forEach((o, i) => (o.position.x = (i ? 1 : -1) * (m.w + op * 5)));
+    cr.forEach(o => lit(o, Math.sin(t * 11) > 0 ? 1 : 0.1));
+    const lk = t < 3.2 ? back(sp(t, 2.8, 3.05)) : 1;
+    locks.forEach(
+      (o, i) => (o.position.x = (i ? 1 : -1) * lp(Math.max(11.5, (m.l || 0) + 3), m.l || 4.7, cl(lk, 0, 1.05)))
+    );
+    sl.forEach((o, i) => {
+      o.userData.c.set(t > 8.3 ? CY : AM);
+      lit(o, t > 3.05 + (i % 4) * 0.06 ? 1 : 0.08);
+    });
+    const p = hm.pos;
+    pf.forEach((o, i) => {
+      const s = i < 26 ? 2.45 : i < 36 ? 2.98 : 3.3,
+        k = (t - s - rn(i) * 0.12) / (1.1 + rn(i + 9) * 0.8);
+      if (k < 0 || k > 1) {
+        o.visible = false;
+        return;
+      }
+      o.visible = true;
+      const a = i * 2.4,
+        r = i < 26 ? 6 + out(k) * 13 : 7 + out(k) * 6,
+        x = i < 26 ? Math.cos(a) * r : (i % 2 ? 1 : -1) * (i < 36 ? r : m.w + k * 5),
+        z = i < 26 ? Math.sin(a) * r : (rn(i + 3) - 0.5) * (i < 36 ? 8 : 4);
+      o.position.set(x, i < 36 ? 0.4 + k * 2.4 : 15 + k * 6, z);
+      o.scale.setScalar(3 + k * 7);
+      o.material.opacity = 0.34 * (1 - k) * Math.min(1, k * 8);
+    });
+    sk.forEach((o, i) => {
+      const s = i < 36 ? 2.98 : 3.27,
+        k = t - s - rn(i) * 0.1,
+        l = 0.35 + rn(i + 5) * 0.4;
+      if (k < 0 || k > l) {
+        o.visible = false;
+        return;
+      }
+      o.visible = true;
+      const q = i % 2 ? 1 : -1,
+        vx = q * (6 + rn(i + 1) * 18),
+        vy = 8 + rn(i + 2) * 16,
+        vz = (rn(i + 4) - 0.5) * 26,
+        b = i < 36 ? [q * 5, 1.6, 0] : [q * m.w, 14, 0];
+      o.position.set(b[0] + vx * k, Math.max(0, b[1] + vy * k - 28 * k * k), b[2] + vz * k);
+      o.scale.setScalar(0.9 * (1 - k / l) + 0.2);
+    });
+    /* 目が点く */
+    const e = eyeP(V()),
+      bt = t < 5.72 ? 0 : t < 5.79 ? 1.2 : t < 5.88 ? 0.1 : 1,
+      fl = t > 5.88 ? Math.exp(-(t - 5.88) * 2.6) : 0,
+      dv = sp(t, 8.7, CUT);
+    (my.eye.userData.m0 || my.eye.material).color.set(my.eye.userData.c).multiplyScalar(0.08 + bt * (0.92 + fl));
+    /* カメラ: 真上寄り → 固定具 → 俯瞰で回りながら点検 → 頭へ飛び込む */
+    let P,
+      K,
+      fv = 38;
+    if (t < 2.72) {
+      const k = sm(sp(t, 0, 2.72));
+      P = V(lp(30, 20, k), lp(66, 46, k), lp(-26, -38, k));
+      K = V(0, lp(22, 7, k), -2);
+      fv = lp(44, 38, k);
+    } else if (t < 3.72) {
+      const k = sp(t, 2.72, 3.72);
+      P = V(lp(-19, -16, k), lp(21, 19, k), lp(-24, -25.5, k));
+      K = V(0, 3.2, 0);
+      fv = 36;
+    } else if (t < 5.5) {
+      const k = sp(t, 3.72, 5.5);
+      P = V(lp(15, 12.5, k), lp(25, 23, k), lp(21, 19, k));
+      K = V(0, lp(10.5, 11.2, k), 2);
+      if (m.w > 6.2) P.multiplyScalar(1.25);
+      fv = 36;
+    } else {
+      /* 点検: 手や銃を見る時は寄る。脚や旋回は全身が入る距離のまま */ const k = sm(sp(t, 5.5, 7.1)),
+        q = parts(),
+        hand = (mv === 'grip' || mv === 'ripple') && q.fing,
+        h = hand
+          ? q.fing.G.getWorldPosition(V())
+          : (mv === 'peek' || mv === 'barrel') && q.aR
+            ? q.aR.f.getWorldPosition(V())
+            : null,
+        right = mv === 'peek' || mv === 'barrel',
+        far = lp(
+          mv === 'sink' || mv === 'turn' ? 38 : 34,
+          hand
+            ? m.w < 4
+              ? 14
+              : 18
+            : mv === 'peek'
+              ? 24
+              : mv === 'barrel'
+                ? 37
+                : mv === 'sink' || mv === 'turn'
+                  ? 34
+                  : 29,
+          k
+        );
+      K = V(0, mv === 'sink' || mv === 'turn' ? 9 : 11.5, 0);
+      if (h) K.lerp(e.clone().lerp(h, mv === 'barrel' ? 0.95 : 0.5), k);
+      P = K.clone().add(
+        V(right ? 0.42 : -0.4, 0.72, -0.72)
+          .normalize()
+          .multiplyScalar(far)
+      );
+      fv = 35;
+    }
+    jl.intensity = PUFF(t) * 260;
+    jl.position.set(0, 9, 9);
+    if (dv > 0) {
+      const k = io(dv) * 0.999;
+      P.lerp(e.clone().add(V(0, 0.15, -1.3)), k);
+      K.lerp(e, sm(sp(dv, 0, 0.5)));
+      fv = lp(fv, 56, k);
+    }
+    const s =
+      (1 - sp(t, 2.47, 2.9)) * (t > 2.47 ? 1 : 0) * 0.55 +
+      (t > 2.98 && t < 3.2 ? 0.22 * (1 - sp(t, 2.98, 3.2)) : 0) +
+      PUFF(t) * 0.12;
+    P.x += Math.sin(t * 91) * s;
+    P.y += Math.sin(t * 77) * s;
+    vc.position.copy(P);
+    vc.fov = fv;
+    vc.near = dv > 0.6 ? 0.05 : 0.5;
+    vc.updateProjectionMatrix();
+    vc.lookAt(K);
+    const d = P.clone().sub(e).normalize();
+    ey.forEach((o, i) => {
+      o.position.copy(e).addScaledVector(d, 1.2);
+      o.material.color.set(i ? '#ffffff' : my.eye.userData.c);
+      const g2 = dv > 0 ? 0.12 * (1 - dv) : fl * 0.9;
+      o.visible = g2 > 0.02;
+      o.material.opacity = g2;
+      o.scale.set((i ? 3 : 14) * (fl + 0.3), (i ? 1.6 : 1.2) * (fl + 0.3), 1);
+    });
+    main.clearRect(0, 0, W, H);
+    const bk = Math.max(1 - sp(t, 0.05, 0.35), sp(t, CUT - 0.22, CUT - 0.03));
+    if (bk > 0) {
+      main.globalAlpha = bk;
+      main.fillStyle = BG;
+      main.fillRect(0, 0, W, H);
+      main.globalAlpha = 1;
+    }
+  }
+
+  /* ================= 後半: 操縦席 ================= */
+  /* 六角形のタイル。1〜5枚のかたまりで入る。順番はだいたい中心から */
+  function tiles() {
+    HR = W / 33;
+    const dx = HR * 1.5,
+      dy = HR * Math.sqrt(3),
+      L = [],
+      N = Math.ceil(W / dx) + 1,
+      K = Math.ceil(H / dy) + 1,
+      at = {};
+    for (let i = 0; i <= N; i++)
+      for (let j = 0; j <= K; j++) {
+        const x = i * dx - HR * 0.25,
+          y = (j + (i % 2 ? 0.5 : 0)) * dy - HR * 0.2;
+        at[i + ',' + j] = L.length;
+        L.push({
+          i,
+          j,
+          x,
+          y,
+          d: Math.hypot(x / W - 0.5, (y / H - 0.47) * 0.72) / 0.6,
+          g: -1,
+          r: rn(i * 37.3 + j * 11.9)
+        });
+      }
+    let gi = 0;
+    const nb = o =>
+      (o.i % 2
+        ? [
+            [0, -1],
+            [0, 1],
+            [1, 0],
+            [1, 1],
+            [-1, 0],
+            [-1, 1]
+          ]
+        : [
+            [0, -1],
+            [0, 1],
+            [1, -1],
+            [1, 0],
+            [-1, -1],
+            [-1, 0]
+          ]
+      )
+        .map(([a, b]) => L[at[o.i + a + ',' + (o.j + b)]])
+        .filter(Boolean);
+    [...L]
+      .sort((a, b) => a.r - b.r)
+      .forEach(o => {
+        if (o.g >= 0) return;
+        gi++;
+        const q = rn(gi * 3.1),
+          n = q > 0.9 ? 5 : q > 0.72 ? 3 : q > 0.45 ? 2 : 1,
+          late = rn(gi * 9.7) > 0.93 ? 0.45 : 0,
+          tm = Math.max(2, 2.02 + o.d * 0.95 + (rn(gi * 5.3) - 0.5) * 0.5 + late),
+          G = [o];
+        let cur = o;
+        o.g = gi;
+        while (G.length < n) {
+          const w = nb(cur).filter(z => z.g < 0);
+          if (!w.length) break;
+          cur = w[(rn(gi * 1.7 + G.length) * w.length) | 0];
+          cur.g = gi;
+          G.push(cur);
+        }
+        G.forEach((z, i) => {
+          z.at = Math.min(LAY - 0.25, tm + i * 0.028);
+          z.sx = (rn(gi * 2.2) - 0.5) * 0.16;
+          z.sy = (rn(gi * 4.4) - 0.5) * 0.1;
+          z.k = rn(gi * 7.7);
+        });
+      });
+    TL = L;
+  }
+  const hex = (p, x, y, r) => {
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3;
+      p[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    p.closePath();
+  };
+  function size() {
+    W = innerWidth;
+    H = innerHeight;
+    D = Math.min(1.5, devicePixelRatio || 1);
+    U = Math.min(W / 640, H / 360);
+    for (const q of [c, off, mid]) {
+      q.width = W * D;
+      q.height = H * D;
+    }
+    for (const q of [main, og, mg]) q.setTransform(D, 0, 0, D, 0, 0);
+    LW = low.width = 104;
+    LH = low.height = 58;
+    bl.width = 160;
+    bl.height = 90;
+    vc.aspect = W / H;
+    tiles();
+  }
+  const poly = (p, s = 1, x = 0, y = 0) => {
+    g.beginPath();
+    p.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](x + a * s, y + b * s));
+    g.closePath();
+  };
+  const txt = (s, x, y, z, col, al = 'left', f = '"Dela Gothic One",sans-serif') => {
+    g.font = z * U + 'px ' + f;
+    g.textAlign = al;
+    g.fillStyle = col;
+    g.fillText(s, x, y);
+  };
+  /* 射出路の隔壁。左右に割れて開く */
+  function gate(d, n, k) {
+    if (k >= 1) return;
+    const X = W / 2,
+      Y = H * 0.47,
+      s = 1 / d,
+      w = W * 0.2 * s,
+      h = H * 0.24 * s;
+    g.save();
+    g.beginPath();
+    g.rect(X - w, Y - h, w * 2, h * 2);
+    g.clip();
+    for (const q of [-1, 1]) {
+      g.save();
+      g.translate(X + q * w * 1.12 * k, Y);
+      g.scale(q, 1);
+      const c0 = w * 0.1;
+      g.beginPath();
+      g.moveTo(w, -h);
+      g.lineTo(c0, -h);
+      g.lineTo(c0, -h * 0.45);
+      g.lineTo(-c0 * q * 0, -h * 0.3);
+      g.lineTo(0, h * 0.3);
+      g.lineTo(c0, h * 0.45);
+      g.lineTo(c0, h);
+      g.lineTo(w, h);
+      g.closePath();
+      g.fillStyle = '#2b3541';
+      g.fill();
+      g.strokeStyle = '#0b0f14';
+      g.lineWidth = 2.5 * s * U;
+      g.stroke();
+      g.save();
+      g.clip();
+      g.fillStyle = '#394655';
+      g.fillRect(w * 0.3, -h * 0.8, w * 0.56, h * 0.55);
+      g.fillRect(w * 0.3, h * 0.25, w * 0.56, h * 0.55);
+      g.fillStyle = '#1a2129';
+      for (let i = 0; i < 4; i++) g.fillRect(w * 0.38, h * (0.34 + i * 0.1), w * 0.4, h * 0.04);
+      g.fillStyle = AM;
+      g.fillRect(0, -h * 0.13, w, h * 0.26);
+      g.fillStyle = '#1b1f26';
+      for (let i = -1; i < 9; i++) {
+        g.beginPath();
+        const x = i * w * 0.15;
+        g.moveTo(x, h * 0.13);
+        g.lineTo(x + w * 0.075, h * 0.13);
+        g.lineTo(x + w * 0.15, -h * 0.13);
+        g.lineTo(x + w * 0.075, -h * 0.13);
+        g.fill();
+      }
+      g.restore();
+      g.restore();
+    }
+    g.font = h * 0.42 + 'px "Dela Gothic One",sans-serif';
+    g.fillStyle = INK;
+    g.textAlign = 'center';
+    g.fillText(n, X - w * 0.58 - w * 1.12 * k, Y - h * 0.37);
+    g.restore();
+    const f = k > 0 ? 1 - k : 0;
+    g.fillStyle = k > 0 ? CY : '#ff5a3c';
+    for (const q of [-1, 1]) g.fillRect(X + q * w * 0.5 - w * 0.1, Y - h * 1.0, w * 0.2, h * 0.06);
+    if (f > 0) {
+      g.globalAlpha = f * 0.5;
+      g.fillStyle = '#ffe9c2';
+      g.fillRect(X - w * 1.12 * k, Y - h, w * 2.24 * k, h * 2);
+      g.globalAlpha = 1;
+    }
+  }
+  function tunnel(t, z, v, b) {
+    g.fillStyle = '#131b23';
+    g.fillRect(0, 0, W, H);
+    const X = W / 2,
+      Y = H * 0.47,
+      L = [];
+    for (const [col, a] of [
+      [
+        '#1d2832',
+        [
+          [-0.012, 0.03],
+          [-0.9, 1.2],
+          [0.9, 1.2],
+          [0.012, 0.03]
+        ]
+      ],
+      [
+        '#0f161d',
+        [
+          [-0.012, -0.03],
+          [-0.9, -1.2],
+          [0.9, -1.2],
+          [0.012, -0.03]
+        ]
+      ]
+    ]) {
+      g.fillStyle = col;
+      g.beginPath();
+      a.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X + x * W, Y + y * H));
+      g.fill();
+    }
+    for (let i = 0; i < 13; i++) {
+      const d = (i - (z % 1)) * 0.55 + 0.25;
+      if (d > 0.12) L.push([d, (i + Math.floor(z)) % 4]);
+    }
+    [1.35, 2.45, 3.55].forEach((d, i) => L.push([d, -1, i]));
+    L.sort((a, q) => q[0] - a[0]);
+    for (const [d, n, q0] of L) {
+      if (n < 0) {
+        gate(d, '0' + (q0 + 1), io(sp(b, GATE[q0], GATE[q0] + 0.34)));
+        continue;
+      }
+      const s = 1 / d,
+        w = W * 0.2 * s,
+        h = H * 0.24 * s,
+        a = cl(1.25 - d / 6);
+      g.strokeStyle = n ? `rgba(94,114,130,${a})` : `rgba(255,178,56,${a})`;
+      g.lineWidth = (n ? 2.6 : 4) * s * U;
+      g.strokeRect(X - w, Y - h, w * 2, h * 2);
+      if (!n) {
+        g.fillStyle = `rgba(255,226,170,${a})`;
+        for (const q of [-1, 1]) g.fillRect(X + q * w * 0.72 - w * 0.09, Y - h * 0.96, w * 0.18, h * 0.05);
+      }
+    }
+    g.strokeStyle = CY;
+    for (const q of [-1, 1]) {
+      g.globalAlpha = 0.85;
+      g.lineWidth = 3 * U;
+      const k = io(sp(b, GATE[0], GATE[0] + 0.34)),
+        y0 = lp(H * 0.178, H * 0.03, k),
+        x0 = lp(W * 0.165, W * 0.012, k);
+      g.beginPath();
+      g.moveTo(X + q * x0, Y + y0);
+      g.lineTo(X + q * W * 0.34, H);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    if (v > 0.05) {
+      g.strokeStyle = '#dff';
+      for (let i = 0; i < 44; i++) {
+        const a = i * 2.399,
+          r = (i * 0.137 + t * (2.2 + v * 3)) % 1,
+          R = W * (0.05 + r * 0.75),
+          l = W * 0.16 * v * r;
+        g.globalAlpha = v * r * 0.8;
+        g.lineWidth = (0.8 + r * 2.4) * U;
+        g.beginPath();
+        g.moveTo(X + Math.cos(a) * R, Y + Math.sin(a) * R * 0.7);
+        g.lineTo(X + Math.cos(a) * (R + l), Y + Math.sin(a) * (R + l) * 0.7);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+  }
+  const OUT = 1.5;
+  function mark(t, m) {
+    if (t < 0.15 || t > 2.35) return;
+    const x = W / 2,
+      y = H * 0.45,
+      s = H * 0.25;
+    const rr = out(sp(t, 0.15, 1)),
+      ro = io(sp(t, OUT, OUT + 0.5));
+    if (ro < 1) {
+      g.strokeStyle = m.c;
+      g.globalAlpha = 0.7;
+      g.lineWidth = 1.4 * U;
+      const a0 = -Math.PI / 2 + t * 0.5,
+        L = rr * Math.PI * 1.5;
+      g.beginPath();
+      g.arc(x, y, s * (1.52 + ro * 0.12), a0 + L * ro, a0 + L);
+      g.stroke();
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * 6.283 - t * 0.25,
+          q = i % 6 ? 1.62 : 1.56;
+        if (i / 48 > rr || i / 48 < ro) continue;
+        g.beginPath();
+        g.moveTo(x + Math.cos(a) * s * q, y + Math.sin(a) * s * q);
+        g.lineTo(x + Math.cos(a) * s * 1.7, y + Math.sin(a) * s * 1.7);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    m.p.forEach((p, i) => {
+      const d = 0.2 + i * 0.055,
+        e0 = OUT + 0.04 + i * 0.045,
+        tr = out(sp(t, d, d + 0.55)),
+        f = out(sp(t, d + 0.38, d + 0.8)),
+        w = out(sp(t, d + 0.5, d + 1)),
+        of = io(sp(t, e0, e0 + 0.3)),
+        ow = io(sp(t, e0 + 0.07, e0 + 0.38)),
+        ol = inn(sp(t, e0 + 0.16, e0 + 0.5)),
+        cx = p.reduce((a, q) => a + q[0], 0) / p.length,
+        cy = p.reduce((a, q) => a + q[1], 0) / p.length;
+      if (ol >= 1) return;
+      const e = (1 - back(sp(t, d, d + 0.7))) * 0.9 + ol * 0.55,
+        X = x + cx * e * s,
+        Y = y + cy * e * s,
+        P = s * 4;
+      g.strokeStyle = of > 0 ? m.c : INK;
+      g.lineWidth = 1.8 * U;
+      if (f < 1 || of > 0) {
+        g.setLineDash(of > 0 ? [P * (1 - ol) * 0.95, P] : [P * tr, P]);
+        g.lineDashOffset = of > 0 ? -P * ol * 0.5 : 0;
+        poly(p, s, X, Y);
+        g.stroke();
+        g.setLineDash([]);
+        g.lineDashOffset = 0;
+      }
+      for (const [k, o, col] of [
+        [f, ow, m.c],
+        [w, of, i % 3 === 2 ? m.c : INK]
+      ])
+        if (k > 0 && o < 1) {
+          g.save();
+          poly(p, s, X, Y);
+          g.clip();
+          g.fillStyle = col;
+          const B = s * 2.6;
+          g.translate(x, y);
+          g.rotate(-0.5);
+          g.fillRect(-B + B * 2 * o, -B, Math.max(0, B * 2 * k - B * 2 * o), B * 2);
+          g.restore();
+        }
+    });
+    const a = sp(t, 0.75, 1.2);
+    if (a > 0) {
+      HX = Math.max(W * 0.09, ([...m.n].length * Math.min(38, 330 / [...m.n].length) * U) / 2 + W * 0.02);
+      const q = out(sp(t, 0.75, 1.35)),
+        z = io(sp(t, OUT, OUT + 0.42)),
+        ch = [...m.n];
+      g.save();
+      g.beginPath();
+      g.rect(0, H * 0.8, W, H * 0.2);
+      g.clip();
+      g.globalAlpha = a;
+      ch.forEach((k, i) =>
+        txt(
+          k,
+          W / 2 + (i - (ch.length - 1) / 2) * lp(2.1, 1, q) * Math.min(38, 330 / ch.length) * U,
+          H * 0.93 + io(cl(z * 1.5 - i * 0.3)) * H * 0.16,
+          Math.min(26, 300 / ch.length),
+          INK,
+          'center'
+        )
+      );
+      g.restore();
+      g.fillStyle = m.c;
+      const lw = W * 0.2 * q * (1 - z);
+      g.fillRect(W / 2 - HX - W * 0.2 * q, H * 0.9, lw, 2 * U);
+      g.fillRect(W / 2 + HX + W * 0.2 * q - lw, H * 0.9, lw, 2 * U);
+    }
+  }
+  /* 映像の3段階: off=本来 / mid=くっきり・白黒 / low=粗い・白黒・走査線 */
+  function grade(b) {
+    mg.globalCompositeOperation = 'source-over';
+    mg.globalAlpha = 1;
+    mg.drawImage(off, 0, 0, W, H);
+    mg.globalCompositeOperation = 'saturation';
+    mg.fillStyle = '#808080';
+    mg.fillRect(0, 0, W, H);
+    mg.globalCompositeOperation = 'multiply';
+    mg.fillStyle = '#a3b3a4';
+    mg.fillRect(0, 0, W, H);
+    mg.globalCompositeOperation = 'source-over';
+    lg.imageSmoothingEnabled = true;
+    lg.drawImage(mid, 0, 0, LW, LH);
+    lg.globalCompositeOperation = 'lighter';
+    lg.globalAlpha = 0.75;
+    lg.drawImage(mid, 0, 0, LW, LH);
+    lg.globalAlpha = 1;
+    lg.globalCompositeOperation = 'source-over';
+    lg.globalAlpha = 0.1;
+    for (let i = 0; i < 26; i++) {
+      lg.fillStyle = i % 2 ? '#fff' : '#000';
+      lg.fillRect(
+        (rn(i + Math.floor(b * 18) * 0.37) * LW) | 0,
+        (rn(i * 3 + Math.floor(b * 18) * 0.91) * LH) | 0,
+        6 + rn(i) * 16,
+        1
+      );
+    }
+    lg.globalAlpha = 1;
+  }
+  function bloom(a) {
+    bg.globalCompositeOperation = 'source-over';
+    bg.drawImage(off, 0, 0, 160, 90);
+    bg.globalCompositeOperation = 'multiply';
+    bg.drawImage(bl, 0, 0);
+    main.save();
+    main.globalCompositeOperation = 'lighter';
+    main.globalAlpha = a;
+    main.drawImage(bl, 0, 0, W, H);
+    main.restore();
+  }
+  const lowTo = (x = 0, y = 0) => {
+    main.imageSmoothingEnabled = false;
+    main.drawImage(low, x, y, W, H);
+    main.imageSmoothingEnabled = true;
+    main.fillStyle = 'rgba(0,0,0,.24)';
+    for (let i = 0; i < H; i += 3 * U) main.fillRect(0, i, W, 1.2 * U);
+  };
+  function load(b) {
+    const gp = 1 - sp(b, LAY + 0.1, LAY + 0.35) * 0.0,
+      done = [];
+    main.lineWidth = U;
+    for (const q of TL) {
+      const k = b - q.at;
+      if (k < 0) continue;
+      let a = 1,
+        sh = 0;
+      if (k < 0.05) {
+        a = 0.34;
+        sh = 1;
+      } else if (k < 0.085 + q.k * 0.05) continue;
+      else if (k < 0.17 + q.k * 0.09) {
+        a = 0.55;
+        sh = 0.22;
+      } else if (q.k > 0.8 && k < 0.22 + q.k * 0.12) a = 0.12;
+      else {
+        done.push(q);
+        continue;
+      }
+      main.save();
+      main.beginPath();
+      hex(main, q.x, q.y, HR * 0.95);
+      main.clip();
+      main.globalAlpha = a;
+      main.imageSmoothingEnabled = false;
+      main.drawImage(low, q.sx * W * sh, q.sy * H * sh, W, H);
+      main.restore();
+      if (k < 0.1) {
+        main.globalAlpha = 0.55 * (1 - k / 0.1);
+        main.strokeStyle = '#b9c4c8';
+        main.beginPath();
+        hex(main, q.x, q.y, HR * 0.9);
+        main.stroke();
+        main.globalAlpha = 1;
+      }
+    }
+    if (done.length) {
+      main.save();
+      main.beginPath();
+      for (const q of done) hex(main, q.x, q.y, HR * 0.955);
+      main.clip();
+      lowTo();
+      main.restore();
+    }
+    /* 同期: 中心から2つの波。1つ目でくっきり、2つ目で色が入る */
+    const w1 = sp(b, SY, SY + 0.85) * 1.5,
+      w2 = sp(b, SY + 0.5, SY + 1.3) * 1.5;
+    for (const [w, im, col] of [
+      [w1, mid, '#dfe9e6'],
+      [w2, off, m.c]
+    ]) {
+      if (w <= 0) continue;
+      main.save();
+      main.beginPath();
+      let e = [];
+      for (const q of TL) {
+        const k = w - q.d - (q.r - 0.5) * 0.16;
+        if (k > 0) {
+          hex(main, q.x, q.y, HR * 1.03);
+          if (k < 0.13) e.push([q, k / 0.13]);
+        }
+      }
+      main.clip();
+      main.drawImage(im, 0, 0, W, H);
+      main.restore();
+      for (const [q, k] of e) {
+        main.globalAlpha = (1 - k) * 0.8;
+        main.strokeStyle = col;
+        main.lineWidth = 1.6 * U;
+        main.beginPath();
+        hex(main, q.x, q.y, HR * lp(0.5, 0.95, k));
+        main.stroke();
+        main.globalAlpha = (1 - k) * 0.2;
+        main.fillStyle = col;
+        main.fill();
+        main.globalAlpha = 1;
+      }
+    }
+  }
+  function hud(b, m, fo) {
+    const t = b - HS,
+      L = b - LS0,
+      o = out(sp(t, 2.95, 3.35)) * fo;
+    if (o <= 0) return;
+    const ld = io(sp(t, 3, 4.05)),
+      v = sp(L, 4.35, 4.9),
+      j = v * 3 * U;
+    g.save();
+    g.globalAlpha = o;
+    g.translate(Math.sin(b * 91) * j, Math.sin(b * 77) * j);
+    for (const q of [-1, 1]) {
+      const R = H * 0.31;
+      for (let k = 0; k < 3; k++) {
+        const val = cl([ld, ld * 0.82 + Math.sin(t * 3) * 0.03, io(sp(t, 3.2, 4.25))][k]),
+          a0 = q < 0 ? Math.PI * 0.72 : Math.PI * 0.28,
+          dir = q < 0 ? 1 : -1,
+          r = R - k * 9 * U + W * 0.06,
+          X = W / 2 + q * W * 0.04;
+        g.lineWidth = 5 * U;
+        g.strokeStyle = '#ffffff22';
+        g.beginPath();
+        g.arc(X, H * 0.47, r, Math.min(a0, a0 + dir * 1.76), Math.max(a0, a0 + dir * 1.76));
+        g.stroke();
+        g.strokeStyle = k === 1 ? AM : m.c;
+        const e = a0 + dir * 1.76 * val * o;
+        g.beginPath();
+        g.arc(X, H * 0.47, r, Math.min(a0, e), Math.max(a0, e));
+        g.stroke();
+      }
+    }
+    for (let i = 0; i < 14; i++) {
+      const h = (0.25 + 0.75 * Math.abs(Math.sin(i * 1.7 + t * 5))) * ld,
+        h2 = Math.abs(Math.sin(i * 2.3 - t * 4)) * ld,
+        y = H * 0.72 - i * H * 0.028;
+      g.fillStyle = h > 0.8 ? AM : m.c;
+      g.fillRect(W * 0.035, y, W * 0.1 * h, H * 0.015);
+      g.fillRect(W * 0.965 - W * 0.1 * h2, y, W * 0.1 * h2, H * 0.015);
+    }
+    g.strokeStyle = m.c;
+    g.lineWidth = 2 * U;
+    g.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const x = W * 0.36 + (i * W * 0.28) / 60,
+        y = H * 0.13 + Math.sin(i * 0.5 + t * 9) * Math.sin(i * 0.13 + t * 2) * H * 0.035 * ld;
+      g[i ? 'lineTo' : 'moveTo'](x, y);
+    }
+    g.stroke();
+    const k = 1.9 - 0.9 * back(sp(t, 3.1, 3.7)),
+      s = H * 0.075 * k;
+    g.strokeStyle = INK;
+    for (let i = 0; i < 4; i++) {
+      g.save();
+      g.translate(W / 2, H * 0.47);
+      g.rotate((i * Math.PI) / 2 + (1 - sp(t, 3.1, 3.7)) * 1.2);
+      g.beginPath();
+      g.moveTo(s, s * 0.45);
+      g.lineTo(s, s);
+      g.lineTo(s * 0.45, s);
+      g.stroke();
+      g.restore();
+    }
+    txt(String(Math.round(ld * 100)).padStart(3, '0'), W * 0.965, H * 0.2, 28, INK, 'right');
+    txt('出力', W * 0.965, H * 0.25, 15, INK, 'right', 'sans-serif');
+    for (let i = 0; i < 3; i++) {
+      const a = GATE[i],
+        on = b > a,
+        go = L > 4.35,
+        x = W / 2 + (i - 1) * W * 0.075,
+        r = W * 0.025 * (on ? lp(1.35, 1, out(sp(b, a, a + 0.3))) : 1);
+      g.strokeStyle = go ? CY : AM;
+      g.lineWidth = 2 * U;
+      g.beginPath();
+      hex(g, x, H * 0.86, r);
+      g.stroke();
+      if (on) {
+        g.fillStyle = go ? CY : AM;
+        g.beginPath();
+        hex(g, x, H * 0.86, r * 0.74);
+        g.fill();
+      }
+    }
+    g.restore();
+    const f = sp(L, 4.32, 4.42) * (1 - sp(L, 5, 5.2));
+    if (f > 0) {
+      g.globalAlpha = f;
+      txt('射出', W / 2, H * 0.52, lp(76, 54, out(sp(L, 4.32, 4.7))), INK, 'center');
+      g.globalAlpha = 1;
+    }
+  }
+  function frame() {
+    g.fillStyle = '#1a222b';
+    for (const q of [-1, 1]) {
+      g.save();
+      g.translate(W / 2, 0);
+      g.scale(q, 1);
+      poly([
+        [W * 0.5, 0],
+        [W * 0.38, 0],
+        [W * 0.475, H * 0.12],
+        [W * 0.475, H * 0.8],
+        [W * 0.36, H * 1.01],
+        [W * 0.5, H * 1.01]
+      ]);
+      g.fill();
+      g.restore();
+    }
+    poly([
+      [W * 0.2, H * 1.01],
+      [W * 0.27, H * 0.95],
+      [W * 0.73, H * 0.95],
+      [W * 0.8, H * 1.01]
+    ]);
+    g.fill();
+  }
+  function outside(t, q, b) {
+    const ex = sp(b, BX, BX + 0.6);
+    tunnel(t, t < 4.35 ? 0 : (t - 4.35) ** 2 * 14, q, b);
+    if (ex > 0) {
+      const e = ex ** 3,
+        w = W * (0.03 + e * 1.2),
+        h = H * (0.04 + e * 1.2);
+      g.clearRect(W / 2 - w / 2, H * 0.47 - h / 2, w, h);
+    }
+  }
+  function cock(b) {
+    const L = b - LS0,
+      v = sp(L, 4.35, 5.1),
+      q = v * v,
+      ex = b > BX,
+      gk = GATE.reduce((a, x) => a + (b > x && b < x + 0.3 ? 1 - (b - x) / 0.3 : 0), 0),
+      sh = q * (1 - sp(L, 5.3, 6)) * 6 * U + gk * 2.4 * U,
+      fo = 1 - sp(b, BX + 1, BX + 1.55);
+    g = main;
+    g.clearRect(0, 0, W, H);
+    if (!ex) {
+      g.fillStyle = BG;
+      g.fillRect(0, 0, W, H);
+    }
+    if (b > 1.95 && b < BX + 0.62) {
+      g = og;
+      outside(L, q, b);
+      g = main;
+      const bA = 0.55 * (1 - sp(L, 4.7, 5.1));
+      if (b < SY + 1.6) {
+        grade(b);
+        load(b);
+        if (b > SY + 0.9) bloom(bA * sp(b, SY + 0.9, SY + 1.55));
+      } else {
+        g.save();
+        g.translate(W / 2 + Math.sin(b * 83) * sh, H / 2 + Math.cos(b * 97) * sh);
+        g.scale(1 + (sh / W) * 2.4, 1 + (sh / W) * 2.4);
+        g.translate(-W / 2, -H / 2);
+        g.drawImage(off, 0, 0, W, H);
+        g.restore();
+        if (bA > 0 && !ex) bloom(bA);
+      }
+    }
+    const wh = sp(b, BX + 0.25, BX + 0.5) * (1 - sp(b, BX + 0.55, BX + 1.1));
+    if (wh > 0) {
+      g.globalAlpha = wh * 0.8;
+      g.fillStyle = '#fff6e6';
+      g.fillRect(0, 0, W, H);
+      g.globalAlpha = 1;
+    }
+    if (fo > 0) {
+      hud(b, m, fo);
+      if (b > 2) {
+        g.globalAlpha = sp(b, 2.2, 3) * fo;
+        frame();
+        g.globalAlpha = 1;
+      }
+    }
+    mark(b, m);
+    const f = sp(b, 1.18, 1.22) * (1 - sp(b, 1.22, 1.5));
+    if (f > 0) {
+      g.globalAlpha = f * 0.35;
+      g.fillStyle = m.c;
+      g.fillRect(0, 0, W, H);
+      g.globalAlpha = 1;
+    }
+  }
+  /* ================= 音 ================= */
+  const clunk = (v, f = 90) => {
+      tone('square', f, f * 0.45, 0.12, 0.16 * v);
+      hiss('lowpass', 1400, 120, 0.16, 0.4 * v);
+    },
+    servo = (a, b, d, v = 0.05) => {
+      tone('sawtooth', a, b, d, v);
+      hiss('bandpass', a * 6, b * 6, d, v * 0.9);
+    },
+    bigHit = v => {
+      tone('sine', 95, 26, 0.6, 0.9 * v);
+      hiss('lowpass', 1800, 70, 0.6, 0.7 * v);
+      tone('square', 160, 40, 0.14, 0.2 * v);
+    };
+  const SA = [
+    ...[0.25, 0.5, 0.72, 0.9, 1.05].map(t => [t, () => clunk(0.6, 140)]),
+    [
+      0.12,
+      () => {
+        tone('sawtooth', 58, 46, 2.3, 0.1);
+        hiss('bandpass', 260, 180, 2.3, 0.16);
+      }
+    ],
+    [2.46, () => bigHit(1)],
+    [2.8, () => servo(210, 120, 0.2)],
+    [
+      2.98,
+      () => {
+        clunk(1.4, 70);
+        hiss('highpass', 5200, 1800, 0.35, 0.3);
+      }
+    ],
+    [
+      3.28,
+      () => {
+        clunk(1, 110);
+        servo(140, 260, 0.5);
+      }
+    ],
+    [4.05, () => servo(260, 340, 0.2)],
+    [4.4, () => servo(340, 240, 0.2)],
+    [
+      4.98,
+      () => {
+        hiss('lowpass', 1500, 200, 0.35, 0.7);
+        tone('sine', 90, 40, 0.3, 0.5);
+      }
+    ],
+    [
+      5.3,
+      () => {
+        hiss('lowpass', 1300, 200, 0.22, 0.45);
+        tone('sine', 80, 40, 0.2, 0.3);
+      }
+    ],
+    [
+      5.72,
+      () => {
+        tone('sine', 420, 1500, 0.3, 0.16);
+        tone('triangle', 1500, 1500, 0.5, 0.06);
+      }
+    ],
+    [5.98, () => servo(170, 230, 0.65, 0.06)],
+    [6.9, () => servo(mv === 'barrel' ? 120 : 240, mv === 'barrel' ? 190 : 200, mv === 'barrel' ? 1.1 : 0.55, 0.07)],
+    [7.5, () => clunk(mv === 'grip' || mv === 'ripple' ? 0.7 : 0.35, 170)],
+    [8.1, () => servo(230, 160, 0.55, 0.05)],
+    [8.75, () => hiss('bandpass', 200, 2600, 0.85, 0.5)]
+  ]
+    .sort((a, b) => a[0] - b[0])
+    .map(([t, f]) => [t, f]);
+  const SB = [
+    [
+      0.2,
+      () => {
+        hiss('bandpass', 500, 3800, 0.8, 0.22);
+        tone('sine', 180, 720, 0.85, 0.12);
+      }
+    ],
+    [
+      1.18,
+      () => {
+        bigHit(0.6);
+        tone('triangle', 1240, 1240, 0.6, 0.14);
+        tone('triangle', 1860, 1860, 0.5, 0.08);
+      }
+    ],
+    [
+      1.52,
+      () => {
+        hiss('bandpass', 3600, 400, 0.5, 0.2);
+        tone('sine', 760, 190, 0.45, 0.1);
+      }
+    ],
+    ...[...Array(20)].map((_, i) => [
+      2.02 + i * 0.086 + rn(i) * 0.05,
+      () => {
+        tone('square', 1500 + rn(i + 3) * 1700, 900, 0.03, 0.045);
+        if (i % 4 === 0) hiss('highpass', 4000, 3000, 0.04, 0.12);
+      }
+    ]),
+    [
+      SY,
+      () => {
+        tone('sine', 140, 560, 1.1, 0.2);
+        hiss('bandpass', 400, 3000, 1.1, 0.2);
+      }
+    ],
+    [
+      SY + 1.25,
+      () => {
+        tone('triangle', 880, 880, 0.3, 0.14);
+        tone('triangle', 1320, 1320, 0.45, 0.12);
+      }
+    ],
+    [5.6, () => servo(90, 330, 1.05, 0.07)],
+    ...GATE.map((t, i) => [
+      t,
+      () => {
+        clunk(1.5, 80 + i * 14);
+        tone('square', 520 + i * 130, 520 + i * 130, 0.09, 0.12);
+        hiss('lowpass', 900, 200, 0.3, 0.5);
+      }
+    ]),
+    [
+      LS0 + 4.35,
+      () => {
+        bigHit(1.5);
+        tone('sawtooth', 70, 320, 0.9, 0.3);
+        hiss('bandpass', 260, 3200, 1.1, 1);
+      }
+    ],
+    [
+      BX + 0.2,
+      () => {
+        hiss('highpass', 1200, 5200, 0.7, 0.6);
+        tone('sine', 240, 60, 0.8, 0.4);
+      }
+    ]
+  ]
+    .sort((a, b) => a[0] - b[0])
+    .map(([t, f]) => [t + CUT, f]);
+  const EV = [...SA, ...SB];
+  /* ================= 街へ飛び出す ================= */
+  /* 開始位置の後ろの高い所から、建物に当たらない道を探す */
+  function route() {
+    const y = home.yaw,
+      b = V(Math.sin(y), 0, Math.cos(y)),
+      h = home.p.clone(),
+      e = h.clone().setY(h.y + 9);
+    for (const d of [120, 90, 60])
+      for (const u of [62, 80, 44, 30]) {
+        const s = e.clone().addScaledVector(b, d);
+        s.y += u;
+        if (Math.abs(s.x) > LIM || Math.abs(s.z) > LIM || s.y > MP.cap) continue;
+        const v = s.clone().sub(e),
+          l = v.length();
+        if (cast(e, v.normalize(), l) >= l - 1) return s.setY(s.y - 9);
+      }
+    const up = ceilAt(h, h.y, 4, 17) - h.y - 18;
+    return h.clone().setY(h.y + cl(up, 0, 60));
+  }
+  function out3(b, dt) {
+    if (!fly) {
+      fly = route();
+      if (sv) {
+        for (const [o, x] of sv) o.rotation.copy(x);
+        sv = null;
+      }
+      for (const r of parts().rigs) RIG.show(r, false);
+      my.jets.forEach(o => (o.visible = true));
+      scene.add(my.root, my.ham);
+      skin(my, null);
+      hm.side = 0;
+      hm.guard = false;
+    }
+    const k = sp(b, BX - 0.05, END - 0.12),
+      z = k * (2 - k),
+      o = me.pos.clone();
+    me.pos.copy(fly).lerp(home.p, z);
+    me.pos.y += Math.sin(k * Math.PI) * 7;
+    if (dt > 0) me.vel.copy(me.pos).sub(o).divideScalar(dt).clampLength(0, 215);
+    me.ground = k >= 1;
+    me.boost = k < 0.93;
+    me.jet = k > 0.6 && k < 1;
+    me.tb = k < 0.4 ? 0.2 : 0;
+    time += dt;
+    pose(my, me, dt, false, 0, 0);
+    camera(dt);
+    /* 操縦席の目線から、いつもの後ろの視点へ */
+    const w = 1 - sm(sp(b, BX + 0.75, BX + 1.5));
+    if (w > 0) {
+      tmp.set(me.pos.x, me.pos.y + 15, me.pos.z).addScaledVector(camDir, 3);
+      cam.position.lerp(tmp, w);
+      my.root.visible = w < 0.55;
+    }
+    cam.fov = lerp(cam.fov, 96, w * 0.8);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+  }
+  /* ================= 進行 ================= */
+  const at = () => (quick2 ? CUT + 0.1 + T0 * 1.25 : T0);
+  function start(sec) {
+    if (on) stop();
+    if (!S) stage();
+    on = true;
+    T0 = 0;
+    ei = 0;
+    roll = null;
+    fly = null;
+    quick2 = sec < FULL - 2;
+    home = { p: me.pos.clone(), yaw: me.yaw };
+    /* 選んだ機体の体がまだ組まれていなければ、ここで組む */ pose(my, me, 0.001, false, 0, 0);
+    setup();
+    size();
+    c.style.display = 'block';
+    document.body.classList.add('launch');
+    if (quick2) while (ei < EV.length && EV[ei][0] < CUT) ei++;
+  }
+  function stop() {
+    if (!on) return;
+    on = false;
+    c.style.display = 'none';
+    document.body.classList.remove('launch');
+    main.clearRect(0, 0, W, H);
+    if (sv) {
+      for (const [o, x] of sv) o.rotation.copy(x);
+      sv = null;
+    }
+    for (const r of parts().rigs) RIG.show(r, false);
+    my.jets.forEach(o => (o.visible = true));
+    hm.side = 0;
+    hm.guard = false;
+    hm.pos.set(0, 0, 0);
+    if (my.bk && me.mech === 'drone') {
+      my.bk.position.set(0, 5.55, 3.75);
+      my.bk.rotation.y = 0;
+    }
+    if (my.root.parent === S) scene.add(my.root, my.ham);
+    if (home) {
+      me.pos.copy(home.p);
+      me.vel.set(0, 0, 0);
+      me.ground = true;
+      me.boost = me.jet = false;
+      me.tb = 0;
+      if (fly && fly.distanceTo(home.p) > 8 && net.on) {
+        wave(tmp.copy(me.pos).setY(me.pos.y + 1), 24, '#ffe0b0');
+        bump(0.8);
+      }
+    }
+  }
+  /* true を返した時は、いつもの更新や描画をしない */
+  function tick(dt) {
+    if (!on) return false;
+    if (!net.on || ref.phase !== 'count') {
+      stop();
+      return false;
+    }
+    T0 += dt;
+    const t = at();
+    while (ei < EV.length && EV[ei][0] <= t) {
+      if (t - EV[ei][0] < 0.3) EV[ei][1]();
+      ei++;
+    }
+    if (t < CUT) {
+      if (my.root.parent !== S) S.add(my.root);
+      mech(t, dt);
+      return true;
+    }
+    if (t - CUT >= BX) {
+      out3(t - CUT, dt);
+      document.body.classList.toggle('launch', t - CUT < END - 0.5);
+    } else time += dt;
+    return true;
+  }
+  function draw() {
+    if (!on) return false;
+    const t = at();
+    if (t < CUT) {
+      stage3(t);
+      ren.render(S, vc);
+      return true;
+    }
+    cock(t - CUT);
+    return t - CUT < BX;
+  }
+  addEventListener('resize', () => on && size());
+  return {
+    FULL,
+    SHORT,
+    start,
+    stop,
+    tick,
+    draw,
+    get on() {
+      return on;
+    },
+    get t() {
+      return at();
+    },
+    set mv(v) {
+      mv = v;
+      roll = null;
+    },
+    get mv() {
+      return mv;
+    }
+  };
+})();

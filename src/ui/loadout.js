@@ -95,6 +95,56 @@ const RG = { 近: '近距離', 中: '中距離', 遠: '遠距離' };
 const SN = { far: ['2', '遠・中距離'], near: ['3', '近距離の銃'], mel: ['4', '近接'] },
   wk = (q, v) => (v === 'own' ? MECHS[kit.mech].mel : v);
 let armSel = 'far';
+/* 武器の分類。選ぶ画面はこの順に並ぶ */
+const GRP = [
+  ['連射', ['mg', 'rifle', 'smg', 'lmg', 'uzi', 'mini']],
+  ['単発', ['pistol', 'revolver', 'burst', 'dmr', 'sniper']],
+  ['散弾', ['shotgun', 'auto']],
+  ['ビーム', ['beam', 'mega', 'charge']],
+  ['特殊', ['bazooka', 'launcher', 'bounce', 'flamer']],
+  ['近接', ['blade', 'saber', 'drill', 'hammer', 'pile']],
+  ['その他', ['shield', 'none']]
+];
+const grouped = (ids, f) =>
+  GRP.map(([n, l]) => [n, l.filter(k => ids.includes(k))])
+    .filter(g => g[1].length)
+    .map(([n, l]) => `<div class="gr"><h4>${n}</h4><div>${l.map(f).join('')}</div></div>`)
+    .join('');
+/* 数値から出す簡単なスペック: [名前, 棒の長さ0〜1, 表示] */
+function specOf(k) {
+  const w = WEAPONS[k],
+    m = MEL[k];
+  if (!w) return [];
+  if (m) {
+    const all = m.hits.reduce((a, h) => a + h.d, 0);
+    return [
+      ['威力', all / 70, m.hits.length > 1 ? `${m.hits.length}連撃で${all}` : k === 'pile' ? '一撃' : all],
+      ['間合い', m.reach / 32, m.reach + 'm'],
+      ['隙', (m.miss + m.cool) / 4, m.cool < 1.5 ? '小' : m.cool < 2 ? '中' : '大']
+    ];
+  }
+  if (w.type === 'hammer')
+    return [
+      ['威力', 1, w.dmg],
+      ['連射', 0.08, '溜め2秒'],
+      ['射程', 0.25, '中']
+    ];
+  const d = w.rocket ? BLAST[w.blast || 'rocket'].dmg : k === 'launcher' ? LOB.gl.dmg : w.dmg * (w.burst || 1),
+    n = k === 'mini' ? 20 : w.type === 'charge' ? 1 / w.time : 1 / (w.rate + (w.burst ? (w.burst - 1) * 0.07 : 0)),
+    r = w.rocket || w.lob ? 220 : w.near;
+  return [
+    ['威力', d / 70, w.burst ? `${w.dmg}×${w.burst}` : d],
+    ['連射', Math.sqrt(n / 20), n >= 1.5 ? `毎秒${Math.round(n)}発` : `${(1 / n).toFixed(1)}秒に1発`],
+    ['射程', r / 300, r < 80 ? '近' : r < 200 ? '中' : '遠'],
+    ['弾数', Math.sqrt(w.mag / 200), w.mag + '発']
+  ];
+}
+const spec = k => {
+  const s = specOf(k);
+  return s.length
+    ? `<span class="spec">${s.map(([n, v, t]) => `<span><i>${n}</i><u><s style="width:${Math.round(clamp(v, 0.06, 1) * 100)}%"></s></u><em>${t}</em></span>`).join('')}</span>`
+    : '';
+};
 function drawArms() {
   if (kit.mech === 'cus') return drawArmsC();
   fixKit();
@@ -106,7 +156,7 @@ function drawArms() {
       return `<button data-s="${q}" data-v="${v}" aria-pressed="${kit[q] === v}"${own ? ' disabled' : ''} class="${o ? 'oth' : ''}">${ICON[k]}<span>${WEAPONS[k].name}</span></button>`;
     };
   $('ag').innerHTML =
-    `<div class="two">${['far', 'near'].map((q, i) => `<button data-q="${q}" aria-pressed="${armSel === q}"><b>${i + 2}</b>${ICON[kit[q]]}<span>${WEAPONS[kit[q]].name}</span></button>`).join('')}</div><div class="pool">${POOL.map(v => B(armSel, v)).join('')}</div><div class="sg"><h3><b>4</b>近接</h3><div>${SL.mel.map(v => B('mel', v)).join('')}</div></div>`;
+    `<div class="two">${['far', 'near'].map((q, i) => `<button data-q="${q}" aria-pressed="${armSel === q}"><b>${i + 2}</b>${ICON[kit[q]]}<span>${WEAPONS[kit[q]].name}</span></button>`).join('')}</div><div class="pool">${grouped(POOL, v => B(armSel, v))}</div><div class="sg"><h3><b>4</b>近接</h3><div>${SL.mel.map(v => B('mel', v)).join('')}</div></div>`;
 }
 $('an').innerHTML = NK.map(k => `<button data-v="${k}">${NADES[k].name}</button>`).join('');
 /* 格納庫 */
@@ -305,15 +355,18 @@ function drawPick() {
   ])
     for (const b of $(i).children) b.setAttribute('aria-pressed', b.dataset.v === kit[k]);
 }
+const nadeInfo = () => `<span>${NADES[kit.nade].name}×${NADES[kit.nade].n}: ${NADES[kit.nade].info}</span>`;
+/* 選ばなくても、マウスを乗せるだけでスペックが見える */
+$('ag').addEventListener('pointerover', e => {
+  const b = e.target.closest('button[data-v],button[data-c]');
+  if (!b) return;
+  if (b.dataset.c) infoC(b.dataset.c);
+  else armInfo(wk(b.dataset.s, b.dataset.v));
+});
+$('ag').addEventListener('pointerleave', () => armInfo(kit[armSel]));
 const armInfo = (g = kit.far) => {
   if (kit.mech === 'cus') return infoC();
-  $('ad').textContent =
-    (kit.mech === 'cus' ? '' : WEAPONS[g].name + ': ' + WEAPONS[g].info + '。 ') +
-    NADES[kit.nade].name +
-    '×' +
-    NADES[kit.nade].n +
-    ': ' +
-    NADES[kit.nade].info;
+  $('ad').innerHTML = `<b>${WEAPONS[g].name}</b>${spec(g)}<span>${WEAPONS[g].info}</span>${nadeInfo()}`;
 };
 function setMechPick(k, dir = 1) {
   if (deciding || scr !== 'mech') return;

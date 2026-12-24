@@ -183,6 +183,43 @@ const SND = {
     tone('sine', 120, 45, 0.3, 0.5 * v);
   }
 };
+/* 発射音の重み: 腹に来る低い音、空気が割れる破裂、街に響く残り。0=軽い 1=大砲 */
+const HEFT = {
+  uzi: 0.22,
+  smg: 0.26,
+  mini: 0.28,
+  mg: 0.42,
+  rifle: 0.46,
+  lmg: 0.5,
+  burst: 0.5,
+  pistol: 0.6,
+  revolver: 0.85,
+  dmr: 0.85,
+  shotgun: 1,
+  auto: 0.78,
+  sniper: 1,
+  bazooka: 0.95,
+  launcher: 0.65,
+  mortar: 0.95,
+  cannon: 0.7,
+  twin: 1,
+  mega: 0.8,
+  beam: 0.34,
+  bounce: 0.36,
+  swarm: 0.3
+};
+for (const k in HEFT) {
+  const f = SND[k],
+    w = HEFT[k];
+  if (f)
+    SND[k] = v => {
+      f(v * 0.8);
+      hiss('highpass', 5200, 2600, 0.018 + w * 0.012, (0.2 + w * 0.3) * v);
+      tone('triangle', 150 + w * 40, 30, 0.09 + w * 0.2, (0.3 + w * 0.55) * v);
+      hiss('lowpass', 1100 + w * 500, 70, 0.1 + w * 0.32, (0.22 + w * 0.5) * v);
+      if (w > 0.55) hiss('lowpass', 420, 60, 0.45 + w * 0.5, w * 0.3 * v);
+    };
+}
 function fire() {
   const k = me.wep,
     wp = W0();

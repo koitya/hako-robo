@@ -103,12 +103,16 @@ function step(dt) {
       v.x *= Math.exp(-12 * dt);
       v.z *= Math.exp(-12 * dt);
     }
-    /* ダッシュ: 押した瞬間に最高速を超えて踏み出し、押している間は滑り続ける。地上も空中も同じ。速い機体ほど伸びは控えめ */
+    /* ダッシュ: 押した瞬間に最高速を超えて踏み出し、押している間は滑り続ける。空中では見ている方向(上下も)へ飛ぶ。速い機体ほど伸びは控えめ */
     const Mm = MECHS[me.mech],
       air = !me.ground,
       dk0 = dspd(),
       top = TUNE.boost * (dk0 > 1 ? 1 + (dk0 - 1) * 0.62 : dk0),
-      free1 = !lk && !root0 && !spinning && !me.over;
+      free1 = !lk && !root0 && !spinning && !me.over,
+      /* 空中ダッシュの上下。前へ進む時だけカメラの上下に従い、横と後ろは水平 */
+      pu = air && (!mv || fz > 0) ? clamp(me.pitch, -0.62, 0.95) : 0,
+      puY = Math.sin(pu) * (pu > 0 ? 0.55 + 0.45 * Math.min(1, Mm.fly || 1) : 1),
+      puC = Math.cos(pu);
     me.tb = me.ground ? 0 : Math.max(0, (me.tb || 0) - dt);
     if (me.ground || !shift || lk || me.over) me.fall = false;
     if (dashQ && free1 && air && me.pitch < -0.6) {
@@ -121,9 +125,10 @@ function step(dt) {
     } else if (dashQ && free1 && me.gauge > TUNE.useDash) {
       me.gauge -= TUNE.useDash / tankOf();
       const q = Math.min(215, top * TUNE.kick);
-      v.x = dx * q;
-      v.z = dz * q;
-      if (v.y < 0) v.y *= 0.2;
+      v.x = dx * q * puC;
+      v.z = dz * q * puC;
+      if (air) v.y = puY * q;
+      else if (v.y < 0) v.y *= 0.2;
       if (air) me.tb = 0.32;
       fovK = 1.35;
       bump(0.45);
@@ -133,7 +138,7 @@ function step(dt) {
         emit(
           puffs,
           tmp.set(p.x, p.y + (me.ground ? 1 : 8), p.z).add(rv(3)),
-          V(-dx * 40, 6, -dz * 40).add(rv(18)),
+          V(-dx * 40 * puC, 6 - puY * 40, -dz * 40 * puC).add(rv(18)),
           0.5 + R() * 0.4,
           1.5 + R(),
           1.4,
@@ -158,7 +163,7 @@ function step(dt) {
     } else {
       if (shift && free1) {
         me.boost = true;
-        use += TUNE.useBoost;
+        use += TUNE.useBoost + (pu > 0.1 ? TUNE.useJet * 0.5 : 0);
       }
       const sp = me.boost
           ? top
@@ -174,8 +179,9 @@ function step(dt) {
                     : lerp(1, TUNE.adsWalk, me.ads))
             : 0,
         k = me.boost ? 4.5 : me.ground ? (mv ? 7 : 6) : 1.6;
-      v.x = damp(v.x, dx * sp, k, dt);
-      v.z = damp(v.z, dz * sp, k, dt);
+      const fly = me.boost && !me.ground;
+      v.x = damp(v.x, dx * sp * (fly ? puC : 1), k, dt);
+      v.z = damp(v.z, dz * sp * (fly ? puC : 1), k, dt);
       /* スペース: 跳んで、そのまま押し続けるか空中で押し直すと、真上へ噴かして上がる。ダッシュと同時に使える */
       if (spN) {
         const F = Mm.fly || 1;
@@ -191,7 +197,8 @@ function step(dt) {
           if (v.y < c) v.y = Math.min(v.y + (TUNE.gravity + 70 * F) * dt, c + TUNE.gravity * dt);
         }
       }
-      v.y -= TUNE.gravity * dt * (me.boost && !me.ground && v.y < 0 ? 0.35 : 1);
+      if (fly && !me.jet) v.y = damp(v.y, puY * top, k, dt);
+      else v.y -= TUNE.gravity * dt * (fly && v.y < 0 ? 0.35 : 1);
     }
     /* 早く離すと低く、長押しで高く跳ぶ */ if (!spN) {
       if (me.held && !me.ground && me.air < 0.3 && v.y > 12) v.y *= 0.5;

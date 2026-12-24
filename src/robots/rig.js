@@ -4119,7 +4119,7 @@ const RIG = (() => {
     w === 'uzi'
       ? 'side'
       : w === 'bazooka'
-        ? 'shoulder'
+        ? 'port'
         : k === 'fast'
           ? 'side'
           : k === 'guard'
@@ -4144,6 +4144,7 @@ const RIG = (() => {
   for (const k in REST) REST[k].q = look(REST[k].d, REST[k].u);
   const wc = V(),
     wd = V(),
+    tz = V(),
     qA = new T.Quaternion(),
     qT = new T.Quaternion(),
     qY = new T.Quaternion(),
@@ -4160,6 +4161,86 @@ const RIG = (() => {
     o.position.copy(o.userData.p0).lerp(z, w);
     o.quaternion.identity().slerp(h, w);
   };
+  /* 銃が体にめり込まないように: 体の表面を1度だけ測って(前面は奥行き、側面は幅)、銃が当たる分だけ外へずらす */
+  const GC = 0.4,
+    GN = 72,
+    gi = v => clamp(Math.round(v / GC) + GN / 2, 0, GN - 1);
+  function skinMap(g, org, qi) {
+    const F = new Float32Array(GN * GN).fill(1e3),
+      S = [new Float32Array(GN * GN).fill(-1e3), new Float32Array(GN * GN).fill(-1e3)],
+      A = V(),
+      B2 = V(),
+      C = V(),
+      m = new T.Matrix4(),
+      M0 = new T.Matrix4()
+        .makeRotationFromQuaternion(qi)
+        .multiply(new T.Matrix4().makeTranslation(-org.x, -org.y, -org.z)),
+      dot = (x, y, z) => {
+        const f = gi(x) * GN + gi(y),
+          q = gi(y) * GN + gi(z);
+        if (z < F[f]) F[f] = z;
+        if (x > S[1][q]) S[1][q] = x;
+        if (-x > S[0][q]) S[0][q] = -x;
+      };
+    g.hips.updateWorldMatrix(true, true);
+    const walk = o => {
+      if (o === g.aL.u || o === g.aR.u || !o.visible) return;
+      if (o.isMesh && !o.material.transparent) {
+        const p = o.geometry.attributes.position,
+          ix = o.geometry.index,
+          n = ix ? ix.count : p.count;
+        m.multiplyMatrices(M0, o.matrixWorld);
+        for (let i = 0; i < n; i += 3) {
+          A.fromBufferAttribute(p, ix ? ix.getX(i) : i).applyMatrix4(m);
+          B2.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1).applyMatrix4(m);
+          C.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2).applyMatrix4(m);
+          const k = Math.min(20, Math.ceil(Math.max(A.distanceTo(B2), A.distanceTo(C), B2.distanceTo(C)) / 0.35));
+          for (let a = 0; a <= k; a++)
+            for (let b = 0; b <= k - a; b++) {
+              const u = a / k,
+                w = b / k,
+                t = 1 - u - w;
+              dot(A.x * t + B2.x * u + C.x * w, A.y * t + B2.y * u + C.y * w, A.z * t + B2.z * u + C.z * w);
+            }
+        }
+      }
+      for (const c of o.children) walk(c);
+    };
+    walk(g.hips);
+    return { F, S };
+  }
+  /* p に置いた銃を、体に触れなくなるまで動かす量。ax='z'なら前へ、'x'なら外へ */
+  function clear(g, o, p, q, s, ax, lim) {
+    const Q = q.clone().multiply(qR),
+      v = V(),
+      sc = o.scale.x;
+    let L = o.userData.gp;
+    if (!L) {
+      L = o.userData.gp = [];
+      o.updateWorldMatrix(true, true);
+      const inv = o.matrixWorld.clone().invert(),
+        m = new T.Matrix4();
+      o.traverse(c => {
+        if (!c.isMesh || c.material.transparent) return;
+        const a = c.geometry.attributes.position,
+          st = Math.max(1, Math.floor(a.count / 160));
+        m.multiplyMatrices(inv, c.matrixWorld);
+        for (let i = 0; i < a.count; i += st) L.push(V().fromBufferAttribute(a, i).applyMatrix4(m));
+      });
+    }
+    let d = 0;
+    for (const w of L) {
+      v.copy(w).multiplyScalar(sc).applyQuaternion(Q).add(p);
+      if (ax === 'z') {
+        const f = g.sk.F[gi(v.x) * GN + gi(v.y)];
+        if (f < 900) d = Math.max(d, v.z - f + 0.22);
+      } else {
+        const f = g.sk.S[s > 0 ? 1 : 0][gi(v.y) * GN + gi(v.z)];
+        if (f > -900 && v.x * s > -0.5) d = Math.max(d, f - v.x * s + 0.22);
+      }
+    }
+    return Math.min(d, lim);
+  }
   function hold(B, me, dt, on, busyL, mine) {
     const g = B.rig,
       k = g.kind,
@@ -4214,14 +4295,45 @@ const RIG = (() => {
     qY.setFromEuler(eA.set(0, me.face, 0));
     qA.setFromEuler(eA.set(clamp(me.pitch, -1, 0.9) - rl * 0.3 - sw * 0.5 + me.recoil * 0.05, me.face, 0, 'YXZ'));
     g.torso.localToWorld(wc.set(0, lad ? 2.75 : cy - 0.15, 0));
+    if (!g.sk) {
+      g.sk = skinMap(g, wc, qY.clone().invert());
+      g.fx = {};
+    }
+    const fixOf = s => {
+      const o = G.o[s < 0 ? 1 : 0] || G.o[0],
+        key = me.wep + s + (two ? 2 : 1);
+      if (g.fx[key]) return g.fx[key];
+      const rq = s < 0 ? look([-R.d[0], R.d[1], R.d[2]], [-R.u[0], R.u[1], R.u[2]]) : R.q,
+        I0 = new T.Quaternion(),
+        a = V(P0[0] * s, P0[1], P0[2]),
+        b = V(P1[0] * s, P1[1], P1[2]);
+      a.x += s * clear(g, o, a, I0, s, 'x', 2.8);
+      if (R.one) {
+        /* 体の横へ下ろす。手が届かない分は、少し持ち上げる */
+        const l = len - 0.15;
+        for (let i = 0; i < 3; i++) {
+          b.x += s * clear(g, o, b, rq, s, 'x', 3.2);
+          const h = V(H.r[0] * s, H.r[1], H.r[2])
+              .multiplyScalar(sc)
+              .applyQuaternion(rq)
+              .add(b),
+            dx = h.x - s * sx,
+            y0 = 0.15 - Math.sqrt(Math.max(0.5, l * l - dx * dx - h.z * h.z));
+          if (rn === 'side' && h.y < y0) b.y += y0 - h.y;
+        }
+      } else b.z -= clear(g, o, b, rq, s, 'z', 2.4);
+      return (g.fx[key] = [a, b]);
+    };
     const qg = s =>
         qA
           .clone()
           .slerp(qY.clone().multiply(s < 0 ? look([-R.d[0], R.d[1], R.d[2]], [-R.u[0], R.u[1], R.u[2]]) : R.q), lo),
       pos = s =>
-        V(P0[0] * s, P0[1], P0[2] + me.recoil * 0.3)
+        fixOf(s)[0]
+          .clone()
+          .add(tz.set(0, 0, me.recoil * 0.3))
           .applyQuaternion(qA)
-          .lerp(V(P1[0] * s, P1[1], P1[2]).applyQuaternion(qY), lo)
+          .lerp(fixOf(s)[1].clone().applyQuaternion(qY), lo)
           .add(wc),
       loc = v => g.torso.worldToLocal(v),
       off = (x, y, z, q) => V(x * sc, y * sc, z * sc).applyQuaternion(q);

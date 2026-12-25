@@ -193,42 +193,48 @@ function mkShibuya(W, sol, roofs) {
     }
     land(a, true, new T.MeshLambertMaterial({ color: '#7f7b74' }), 0);
   }
-  /* 壁: 窓の並び。一部だけ明かりがつく */
-  const lit = [],
-    face = canvas(512, 512, g => {
-      g.fillStyle = '#fff';
-      g.fillRect(0, 0, 512, 512);
-      for (let j = 0; j < 8; j++) {
-        g.fillStyle = '#d0d0d0';
-        g.fillRect(0, j * 64, 512, 8);
-        for (let i = 0; i < 8; i++) {
-          const on = rnd() < 0.12;
-          lit.push(on);
-          g.fillStyle = on ? '#ffe6b8' : pick(['#46586c', '#3c4c60', '#54697d']);
-          g.fillRect(i * 64 + 5, j * 64 + 14, 54, 42);
-          g.fillStyle = 'rgba(255,255,255,.18)';
-          g.fillRect(i * 64 + 5, j * 64 + 14, 54, 10);
+  /* 壁4種類: ガラス張り、四角い窓、横長の窓、小さい窓がぎっしり */
+  const LIT = ['#ffe2ac', '#fff3da', '#cfe6ff', '#ffd08a'],
+    DIM = ['#26344a', '#1f2b3f', '#2f4058'],
+    faces = [0, 1, 2, 3].map(q => {
+      const cell = [];
+      for (let i = 0; i < 128; i++) cell.push(rnd() < [0.3, 0.38, 0.5, 0.55][q] ? pick(LIT) : null);
+      const draw = em => g => {
+        g.fillStyle = em ? '#000' : '#fff';
+        g.fillRect(0, 0, 512, 512);
+        for (let j = 0; j < 8; j++) {
+          if (!em) {
+            g.fillStyle = 'rgba(0,0,0,.16)';
+            g.fillRect(0, j * 64, 512, 6);
+          }
+          const n = q === 3 ? 16 : 8;
+          for (let i = 0; i < n; i++) {
+            const c = cell[q === 2 ? j * 8 + (i >> 2) : (j * n + i) % 128],
+              w = 512 / n,
+              [x, y, a, b] = [
+                [1, 3, w - 2, 58],
+                [9, 15, w - 18, 38],
+                [0, 20, w, 30],
+                [4, 12, w - 8, 40]
+              ][q];
+            if (em && !c) continue;
+            g.fillStyle = c || pick(DIM);
+            g.globalAlpha = em ? 0.55 + rnd() * 0.45 : 1;
+            g.fillRect(i * w + x, j * 64 + y, a, b);
+            g.globalAlpha = 1;
+          }
         }
-      }
-    }),
-    glowT = canvas(512, 512, g => {
-      g.fillStyle = '#000';
-      g.fillRect(0, 0, 512, 512);
-      g.fillStyle = '#ffb765';
-      for (let j = 0; j < 8; j++)
-        for (let i = 0; i < 8; i++) if (lit[j * 8 + i]) g.fillRect(i * 64 + 5, j * 64 + 14, 54, 42);
+      };
+      return [canvas(512, 512, draw(false)), canvas(512, 512, draw(true)), [], [], [], []];
     });
-  const PO = [],
-    NO = [],
-    UV = [],
-    CO = [],
-    P2 = [],
+  const P2 = [],
     N2 = [],
     C2 = [],
     k = new T.Color();
   /* 輪に沿って壁を立てる。t があれば窓なしの帯 */
-  function wall(r, y0, y1, c, out, t) {
-    const [P, N, C] = t ? [P2, N2, C2] : [PO, NO, CO],
+  function wall(r, y0, y1, c, out, t, st = 1) {
+    const [P, N, C] = t ? [P2, N2, C2] : faces[st].slice(2),
+      UV = faces[st][5],
       n = r.length,
       o = ((rnd() * 8) | 0) / 8,
       v = Math.max(1, Math.round((y1 - y0) / 9)) / 8;
@@ -285,6 +291,8 @@ function mkShibuya(W, sol, roofs) {
   const tone = ['#c9c2b4', '#a9b3ba', '#b99c84', '#8fa0ac', '#d2cbbf', '#a08d80', '#9aa89f'],
     glass = ['#7f97ab', '#8ca4b4', '#6f8598', '#94a3ad'],
     shade = (c, v) => '#' + new T.Color(c).multiplyScalar(v).getHexString();
+  const front = [];
+  const RL = D.rail;
   for (const [H, q, parts] of D.bl) {
     const r = [];
     for (let i = 0; i < q.length; i += 2) r.push([q[i] / 10, q[i + 1] / 10]);
@@ -295,7 +303,8 @@ function mkShibuya(W, sol, roofs) {
       t = lo + H,
       c = pick(H > 170 ? glass : tone),
       dk = shade(c, 0.45);
-    wall(r, lo - 2, t, c, 0);
+    wall(r, lo - 2, t, c, 0, 0, H > 170 ? 0 : pick(H < 40 ? [1, 3, 3, 2] : [1, 2, 3]));
+    front.push([r, lo, hi, t, H]);
     lid(r, t, shade(c, 0.85));
     /* 1階の腰壁と屋上の縁。体が引っかからない薄さ */
     wall(r, lo - 2, hi + 7, dk, 0.3, 1);
@@ -331,7 +340,7 @@ function mkShibuya(W, sol, roofs) {
         [-1, 1]
       ].map(([i, j]) => [x + (i * w * c) / 2 + (j * d * s) / 2, z - (i * w * s) / 2 + (j * d * c) / 2]),
       q = shade(pick(tone), 0.95);
-    wall(r, y - 6, y + H, q, 0);
+    wall(r, y - 6, y + H, q, 0, 0, pick([1, 2, 3]));
     lid(r, y + H, shade(q, 0.8));
   }
   const geo = (P, N, C, U) => {
@@ -342,18 +351,240 @@ function mkShibuya(W, sol, roofs) {
     if (U) g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
     return g;
   };
-  W.add(
-    mesh(
-      geo(PO, NO, CO, UV),
-      new T.MeshLambertMaterial({
-        map: face,
-        vertexColors: true,
-        emissive: '#fff',
-        emissiveMap: glowT,
-        emissiveIntensity: 0.55
-      })
-    ),
-    mesh(geo(P2, N2, C2))
-  );
+  for (const [a, b, P, N, C, U] of faces)
+    W.add(
+      mesh(
+        geo(P, N, C, U),
+        new T.MeshLambertMaterial({
+          map: a,
+          vertexColors: true,
+          emissive: '#fff',
+          emissiveMap: b,
+          emissiveIntensity: 0.9
+        })
+      )
+    );
+  W.add(mesh(geo(P2, N2, C2)));
+  signs(W, D, gy, front, RL);
   return { h, top: h.reduce((a, b) => Math.max(a, b), 0) };
+}
+
+/* 看板・大型ビジョン・店の明かり・高架。言葉は一般名詞だけ、絵はこのゲームの物だけ */
+function signs(W, D, gy, front, RL) {
+  const pick = a => a[(rnd() * a.length) | 0],
+    NE = ['#ff2f5e', '#ffcf2e', '#19c8ff', '#28e08a', '#ff7a1a', '#e64bff', '#f4f6ff', '#2b6bff'],
+    TX = [
+      'カラオケ',
+      'ラーメン',
+      '居酒屋',
+      '喫茶',
+      '古着',
+      '焼肉',
+      '寿司',
+      '眼鏡',
+      '楽器',
+      '映画館',
+      '書店',
+      '靴',
+      '美容室',
+      '遊技場',
+      '酒場',
+      '薬局'
+    ],
+    A = 2048;
+  /* 上半分=大型ビジョン8面(512×512)、下=縦看板16枚(128×512)、一番下=横看板16枚(512×128) */
+  const robo = (g, x, y, s, c) => {
+      const b = (a, e, w, h, k) => {
+        g.fillStyle = k;
+        g.fillRect(x + a * s, y + e * s, w * s, h * s);
+      };
+      b(-34, -10, 68, 52, c);
+      b(-16, -34, 32, 22, '#f3efe6');
+      b(-10, -27, 20, 7, '#12e6d8');
+      b(-60, -16, 24, 30, '#f3efe6');
+      b(36, -16, 24, 30, '#f3efe6');
+      b(-54, 16, 14, 44, '#39424f');
+      b(40, 16, 14, 44, '#39424f');
+      b(-22, 4, 44, 6, '#20262e');
+      b(-22, 16, 44, 6, '#20262e');
+      b(-28, 44, 22, 50, '#f3efe6');
+      b(6, 44, 22, 50, '#f3efe6');
+    },
+    at = canvas(A, A, g => {
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const font = n =>
+        (g.font = `900 ${n}px "Noto Sans JP","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif`);
+      for (let i = 0; i < 8; i++) {
+        const x = (i % 4) * 512,
+          y = (i >> 2) * 512,
+          c = NE[i],
+          l = g.createLinearGradient(x, y, x + 512, y + 512);
+        l.addColorStop(0, c);
+        l.addColorStop(1, NE[(i + 3) % 8]);
+        g.save();
+        g.beginPath();
+        g.rect(x, y, 512, 512);
+        g.clip();
+        g.fillStyle = l;
+        g.fillRect(x, y, 512, 512);
+        g.globalAlpha = 0.35;
+        for (let k = 0; k < 9; k++) {
+          g.fillStyle = k % 2 ? '#fff' : '#101828';
+          g.save();
+          g.translate(x + k * 74 - 40, y + 256);
+          g.rotate(0.5);
+          g.fillRect(0, -500, 16 + ((k * 13) % 30), 1000);
+          g.restore();
+        }
+        g.globalAlpha = 1;
+        if (i % 2 === 0) robo(g, x + 256, y + 190, 2.5, ['#1f7f78', '#c8323c', '#2b4f9e', '#d98a1e'][i >> 1]);
+        g.fillStyle = '#fff';
+        g.strokeStyle = '#0d1220';
+        g.lineWidth = 18;
+        g.lineJoin = 'round';
+        const t = ['出撃', '市街戦', '箱ロボ', '開戦', '最大出力', '急降下', '整備中', '合言葉'][i];
+        font(t.length > 3 ? 112 : 150);
+        g.strokeText(t, x + 256, y + (i % 2 ? 256 : 440));
+        g.fillText(t, x + 256, y + (i % 2 ? 256 : 440));
+        g.restore();
+      }
+      for (let i = 0; i < 16; i++) {
+        const c = NE[i % 8],
+          inv = i % 3 === 0,
+          x = i * 128,
+          t = TX[i];
+        g.fillStyle = inv ? '#10131c' : c;
+        g.fillRect(x, 1024, 128, 512);
+        g.fillStyle = inv ? c : ['#ffcf2e', '#f4f6ff', '#28e08a'].includes(c) ? '#141821' : '#fff';
+        const n = Math.min(108, 470 / t.length);
+        font(n);
+        [...t].forEach((k, q) =>
+          g.fillText(k === 'ー' ? '｜' : k, x + 64, 1024 + 256 + (q - (t.length - 1) / 2) * n * 1.05)
+        );
+        const X = (i % 4) * 512,
+          Y = 1536 + (i >> 2) * 128;
+        g.fillStyle = inv ? c : '#10131c';
+        g.fillRect(X, Y, 512, 128);
+        g.fillStyle = inv ? '#fff' : c;
+        font(92);
+        g.fillText(t, X + 256, Y + 68);
+      }
+    });
+  at.wrapS = at.wrapT = T.ClampToEdgeWrapping;
+  const P = [],
+    U = [],
+    C = [],
+    k = new T.Color(),
+    BX = [];
+  /* 壁に貼る板。o=下の中央、t=横向き、w×h。cell は [x,y,幅,高さ](px) */
+  const quad = (o, tx, tz, w, h, [a, b, c, d], v = 1) => {
+      k.setScalar(v);
+      for (const [e, f] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 0],
+        [1, 1],
+        [0, 1]
+      ]) {
+        P.push(o[0] + tx * (e - 0.5) * w, o[1] + f * h, o[2] + tz * (e - 0.5) * w);
+        U.push((a + 2 + e * (c - 4)) / A, 1 - (b + 2 + (1 - f) * (d - 4)) / A);
+        C.push(k.r, k.g, k.b);
+      }
+    },
+    V8 = i => [(i % 4) * 512, (i >> 2) * 512, 512, 512],
+    TT = i => [i * 128, 1024, 128, 512],
+    YY = i => [(i % 4) * 512, 1536 + (i >> 2) * 128, 512, 128];
+  const seg = [];
+  for (const [w, p] of D.road)
+    if (w >= 26) for (let i = 0; i < p.length - 2; i += 2) seg.push([w, p[i], p[i + 1], p[i + 2], p[i + 3]]);
+  const street = (x, z) =>
+    seg.some(([w, a, b, c, d]) => {
+      const l = (c - a) ** 2 + (d - b) ** 2 || 1,
+        t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / l, 0, 1);
+      return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t) < w / 2 + 4;
+    });
+  const X0 = -20,
+    Z0 = -36;
+  let vis = 0;
+  for (const [r0, lo, , t, H] of front) {
+    let ar = 0;
+    r0.forEach((a, i) => {
+      const b = r0[(i + 1) % r0.length];
+      ar += a[0] * b[1] - b[0] * a[1];
+    });
+    const r = ar > 0 ? [...r0].reverse() : r0;
+    let roofed = false;
+    r.forEach((a, i) => {
+      const b = r[(i + 1) % r.length],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l < 7) return;
+      const tx = (b[0] - a[0]) / l,
+        tz = (b[1] - a[1]) / l,
+        nx = -tz,
+        nz = tx,
+        mx = (a[0] + b[0]) / 2,
+        mz = (a[1] + b[1]) / 2;
+      if (!street(mx + nx * 9, mz + nz * 9)) return;
+      const D0 = Math.hypot(mx - X0, mz - Z0),
+        fc = ((X0 - mx) * nx + (Z0 - mz) * nz) / D0,
+        g0 = Math.min(gy(...a), gy(...b)),
+        at = (e, o) => [mx + tx * e + nx * o, mz + tz * e + nz * o];
+      /* 店の明かり */
+      const s = Math.max(1, Math.round(l / 14));
+      for (let q = 0; q < s; q++) {
+        const [x, z] = at(((q + 0.5) / s - 0.5) * l, 0.5),
+          y = gy(x, z);
+        quad([x, y + 6.2, z], tx, tz, (l / s) * 0.94, 3.2, YY((rnd() * 16) | 0), 1);
+        quad([x, y + 0.4, z], tx, tz, (l / s) * 0.9, 5.4, [20, 1030, 60, 8], pick([0.7, 1, 1.2]));
+      }
+      /* 交差点に向いた大型ビジョン */
+      if (D0 < 135 && fc > 0.55 && l > 11 && H > 18 && vis < 9) {
+        const w = Math.min(l * 0.86, 46),
+          h = Math.min(t - g0 - 14, w * 0.8, 34);
+        const [x, z] = at(0, 0.9),
+          y = H > 60 ? g0 + 26 : t - h - 1.5;
+        quad([x, y, z], tx, tz, w, h, V8(vis++ % 8), 1.05);
+        return;
+      }
+      /* 袖看板 */
+      if (D0 < 330) {
+        const n = H > 90 ? 1 : 1 + ((rnd() * 2) | 0);
+        for (let q = 0; q < n; q++) {
+          const e = q ? -l / 2 + 1.2 : l / 2 - 1.2,
+            h = clamp((t - g0) * 0.5, 9, 26),
+            w = h * 0.25,
+            [x, z] = at(e, w / 2 + 0.6),
+            y = g0 + 11 + rnd() * Math.max(0, t - g0 - 12 - h),
+            c = TT((rnd() * 16) | 0);
+          for (const j of [-1, 1]) quad([x + tx * 0.3 * j, y, z + tz * 0.3 * j], -nx * j, -nz * j, w, h, c);
+        }
+        if (rnd() < 0.55 && H < 60) {
+          const w = l * 0.8,
+            [x, z] = at(0, 0.6);
+          quad([x, t - w * 0.25 - 2, z], tx, tz, w, w * 0.25, YY((rnd() * 16) | 0));
+        }
+        /* 屋上の看板 */
+        if (!roofed && H < 60 && l > 10 && rnd() < 0.5) {
+          roofed = true;
+          const w = Math.min(l * 0.85, 26),
+            h = w * 0.5,
+            [x, z] = at(0, -1.5);
+          const c = rnd() < 0.5 ? V8((rnd() * 8) | 0) : YY((rnd() * 16) | 0);
+          quad([x, t + 2.5, z], tx, tz, w, c[3] === 512 ? h : w * 0.25, c);
+          BX.push(
+            [1, 3, 1, x - tx * w * 0.35, t + 1.2, z - tz * w * 0.35, '#2a2f38'],
+            [1, 3, 1, x + tx * w * 0.35, t + 1.2, z + tz * w * 0.35, '#2a2f38']
+          );
+        }
+      }
+    });
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+  g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+  W.add(new T.Mesh(g, new T.MeshBasicMaterial({ map: at, vertexColors: true, side: T.DoubleSide })));
+  W.add(mesh(boxes(BX)));
 }

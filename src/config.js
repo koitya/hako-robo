@@ -10,24 +10,24 @@ const TUNE={
  slide:1.1, brake:2.4,                // 走りより速い時の勢いの減り方。進む向きへ押している時 / 手を離した時(小さいほど長く滑る)
  adsWalk:.6, switchT:.3,             // 狙い中の歩き倍率 / 武器の持ち替え秒
  escCost:25, meleeGuard:1.4,         // 連撃から抜ける時のブースト消費 / 連撃を食らい切った後にひるまない秒
- /* 対戦 */ hp:100, winAt:3, lead:2, last:5, count:3, pick:45, repick:30, // 耐久 / 先取 / 必要な差 / 最終決着の本数 / カウントダウン / 最初の武器選択 / 合間の武器選択
- stunGuard:2, ringWait:70, ringR:480, ringDmg:6       // スタン後の耐性秒 / リング開始秒 / 最初の半径 / 外にいる時の毎秒ダメージ
+ /* 対戦 */ hp:150, winAt:3, lead:2, last:5, count:3, pick:45, repick:30, // 耐久 / 先取 / 必要な差 / 最終決着の本数 / カウントダウン / 最初の武器選択 / 合間の武器選択
+ stunGuard:2, ringWait:70, ringR:480, ringDmg:9       // スタン後の耐性秒 / リング開始秒 / 最初の半径 / 外にいる時の毎秒ダメージ
 };
 /* 武器。dmg は1発の最大値。hip は覗かずに撃った時の倍率、near〜far で威力が far 倍率 low まで落ちる(覗くと落ちない) */
 const WEAPONS={
  uzi:{name:'ウージー2丁',type:'gun',tag:'近',dmg:4.6,hip:1,rate:.055,mag:40,reload:1.3,spread:.06,tight:.25,zoom:50,speed:580,near:45,far:130,low:.25,fall:true,info:'左右別々のサイト。狙うと1つに重なり、弾がまとまる'},
- shotgun:{name:'ショットガン',type:'gun',tag:'近',dmg:44,hip:1,rate:.85,mag:5,reload:1.6,spread:.085,tight:.45,pellets:8,zoom:50,speed:560,near:45,far:120,low:.12,fall:true,info:'近距離で大ダメージ。覗くと弾がまとまる'},
+ shotgun:{name:'ショットガン',type:'gun',tag:'近',dmg:44,hip:1,rate:.85,mag:5,reload:1.6,spread:.085,tight:.45,pellets:8,zoom:50,speed:560,near:45,far:120,low:.12,fall:true,push:95,info:'近くでまとめて当てると、相手を大きく押し返す'},
  rifle:{name:'ライフル',type:'gun',own:1,tag:'中',dmg:7.5,hip:1,rate:.125,mag:30,reload:1.6,spread:.022,tight:.18,zoom:36,speed:900,near:170,far:420,low:.6,info:'素直に当たる連射銃。覗くとよくまとまり、中距離で一番安定する'},
- sniper:{name:'スナイパー',type:'gun',tag:'遠',min:45,dmg:65,hip:.4,rate:1.25,mag:4,reload:2.0,spread:.05,zoom:15,speed:1500,near:200,far:500,low:.8,scope:'lens',info:'覗くと光学迷彩。撃つと1.5秒だけ姿が出る。近すぎると威力半減'},
+ sniper:{name:'スナイパー',type:'gun',tag:'遠',min:45,dmg:78,hip:.4,rate:1.25,mag:4,reload:2.0,spread:.05,zoom:15,speed:1500,near:200,far:500,low:.8,scope:'lens',info:'覗くと光学迷彩。撃つと1.5秒だけ姿が出る。近すぎると威力半減'},
  bazooka:{name:'バズーカ',type:'gun',tag:'中',dmg:0,hip:1,rate:1.1,mag:2,reload:2.3,spread:.015,zoom:46,speed:210,rocket:true,scope:'box',near:999,far:1000,low:1,info:'着弾で爆発。足元や角を狙うのが強い'},
- hammer:{name:'チェーンハンマー',type:'hammer',tag:'中',dmg:72,zoom:62,info:'最大2秒溜めて投げる。溜め中はダッシュできず、外すと1秒の隙。当たるとスタン、盾に1.8倍'},
- charge:{name:'チャージ砲',type:'charge',tag:'遠',min:45,dmg:85,mag:1,reload:2.6,time:4,zoom:44,info:'4秒溜めて壁を貫くビーム。溜め中は動けず、向きもほとんど変えられない'},
+ hammer:{name:'チェーンハンマー',type:'hammer',tag:'中',dmg:95,zoom:62,info:'最大2秒溜めて投げる。溜め中はダッシュできず、外すと1秒の隙。当たるとスタン、盾に1.8倍'},
+ charge:{name:'チャージ砲',type:'charge',tag:'遠',min:45,dmg:127,mag:1,reload:2.6,time:4,zoom:44,info:'4秒溜めて壁を貫くビーム。溜め中は動けず、向きもほとんど変えられない'},
  pile:{name:'パイルバンカー',type:'pile',tag:'近',time:1.3,info:'溜めながらダッシュできる。最大まで溜めて当てれば一撃必殺'},
  /* ここから機体ごとの固有武器 */
  bounce:{name:'跳弾ガン',type:'gun',tag:'中',dmg:12,hip:1,rate:.2,mag:18,reload:1.2,spread:.012,tight:.2,zoom:42,speed:430,near:150,far:340,low:.6,bounce:3,info:'壁や床で3回跳ね、跳ねるたびに威力1.35倍'},
  revolver:{name:'リボルバー',type:'gun',own:1,tag:'近',semi:true,dmg:45,hip:1,rate:.42,mag:6,reload:1.5,spread:.012,tight:.2,zoom:50,speed:760,near:48,far:100,low:.2,fall:true,info:'1クリック1発、近距離で45。離れるとほぼ効かない'},
  mini:{name:'ミニガン',type:'gun',own:1,tag:'中',dmg:5,hip:1,rate:.05,mag:200,reload:4,spin:1.5,spread:.034,tight:.6,zoom:48,speed:640,near:90,far:240,low:.4,info:'200連発。回るほど速くなり、毎秒20発に達する'},
- pistol:{name:'ピストル',type:'gun',own:1,tag:'中',dmg:26,hip:.9,rate:.6,mag:7,reload:1.2,spread:.012,zoom:50,speed:800,near:130,far:300,low:.5,info:'1発が重め。連射は遅い'},
+ pistol:{name:'ピストル',type:'gun',own:1,tag:'中',dmg:34,hip:.9,rate:.6,mag:7,reload:1.2,spread:.012,zoom:50,speed:800,near:130,far:300,low:.5,info:'1発が重め。連射は遅い'},
  swarm:{name:'追尾ミサイル',type:'gun',own:1,tag:'中',dmg:0,hip:1,rate:.09,mag:8,reload:3.6,spread:.05,zoom:52,speed:95,rocket:true,blast:'missile',near:999,far:1000,low:1,info:'右クリックで狙い、約1秒とらえるとロック。真上に8発打ち上げ、高い所から降らせる。壁越しでもロックは続くが、一度撃つと外れる。落ちてくる時にダッシュされると当たらない'},
  drone:{name:'自爆ドローン',type:'drone',own:1,time:16,cd:9,info:'クリックで発進。もう一度クリックか体当たりで起爆、右クリックで中止'},
  blade:{name:'ブレード',type:'melee',own:1,info:'振るたびに前へ進む3連撃'},
@@ -40,50 +40,55 @@ const WEAPONS={
  mortar:{name:'迫撃砲',type:'gun',own:1,tag:'遠',dmg:0,hip:1,rate:1.1,mag:3,reload:3.2,spread:.01,zoom:46,speed:200,lob:true,near:999,far:1000,low:1,info:'山なりに飛んで、壁の裏へ落ちる。点線が落ちる場所'},
  cannon:{name:'連装機関砲',type:'gun',own:1,tag:'中',dmg:8,hip:1,rate:.11,mag:40,reload:3.2,spread:.026,tight:.45,zoom:42,speed:760,near:120,far:320,low:.5,info:'肩の2門で交互に撃つ'},
  mg:{name:'マシンガン',type:'gun',tag:'中',dmg:6.2,hip:1,rate:.1,mag:60,reload:2.1,spread:.022,tight:.22,zoom:42,speed:840,near:150,far:380,low:.6,info:'一番安定した銃。反動が小さく、60発を撃ち続けられる'},
- smg:{name:'サブマシンガン',type:'gun',tag:'近',dmg:5,hip:1,rate:.07,mag:36,reload:1.2,spread:.028,tight:.4,zoom:50,speed:680,near:75,far:180,low:.4,info:'軽くて連射が速い。動きながらでも当てやすい'},
- burst:{name:'3点バースト',type:'gun',tag:'中',semi:true,burst:3,dmg:10.5,hip:1,rate:.36,mag:24,reload:1.7,spread:.012,tight:.15,zoom:34,speed:980,near:190,far:440,low:.65,info:'1クリックで3発。中距離で強い'},
- dmr:{name:'狙撃ライフル',type:'gun',tag:'遠',semi:true,dmg:25,hip:.7,rate:.34,mag:10,reload:1.9,spread:.022,tight:.04,zoom:24,speed:1250,near:280,far:540,low:.75,info:'1クリック1発。連射も利くスナイパー。覗いても姿は消えない'},
- lmg:{name:'軽機関銃',type:'gun',tag:'中',dmg:6.6,hip:1,rate:.095,mag:100,reload:3.8,spread:.06,tight:.5,focus:.72,zoom:44,speed:820,near:130,far:360,low:.55,info:'100発。撃ち続けるほど弾がまとまる'},
- auto:{name:'オートショットガン',type:'gun',tag:'近',dmg:22,hip:1,rate:.33,mag:10,reload:2.3,spread:.085,tight:.5,pellets:6,zoom:50,speed:560,near:40,far:105,low:.12,fall:true,info:'押しっぱなしで連射できる散弾。1発は軽い'},
+ smg:{name:'サブマシンガン',type:'gun',tag:'近',dmg:5.4,hip:1,rate:.07,mag:36,reload:1.2,spread:.028,tight:.4,zoom:50,speed:680,near:75,far:180,low:.4,run:0.3,info:'走り撃ち専用。ダッシュ中と空中では、かえって弾がまとまる'},
+ burst:{name:'3点バースト',type:'gun',tag:'中',semi:true,burst:3,dmg:9,hip:1,rate:0.42,mag:24,reload:1.7,spread:.012,tight:.15,zoom:34,speed:980,near:190,far:440,low:.65,trio:0.8,info:'1クリックで3発。3発全部当てると追加ダメージ'},
+ dmr:{name:'狙撃ライフル',type:'gun',tag:'遠',semi:true,dmg:25,hip:.7,rate:.34,mag:10,reload:1.9,spread:.022,tight:.04,zoom:24,speed:1250,near:280,far:540,low:.75,streak:0.2,info:'外さず続けて当てるほど威力が上がる(最大1.6倍)。覗いても姿は消えない'},
+ lmg:{name:'軽機関銃',type:'gun',tag:'中',dmg:6.6,hip:1,rate:.095,mag:100,reload:3.8,spread:.06,tight:.5,focus:.72,zoom:44,speed:820,near:130,far:360,low:.55,still:0.3,info:'100発。止まって撃つと弾がまとまり、威力も上がる。動くと散る'},
+ auto:{name:'オートショットガン',type:'gun',tag:'近',dmg:22,hip:1,rate:.33,mag:10,reload:2.3,spread:.085,tight:.5,pellets:6,zoom:50,speed:560,near:40,far:105,low:.12,fall:true,ramp:0.55,info:'撃ち続けるほど連射が速くなる散弾。1発は軽い'},
  beam:{name:'ビームライフル',type:'gun',tag:'中',dmg:15,hip:1,rate:.22,mag:14,reload:2.6,heat:true,spread:.008,tight:.2,zoom:34,speed:2600,near:260,far:520,low:.7,info:'弾がほぼ一瞬で届く。撃たないと冷えて回復、撃ちすぎると止まる'},
  saber:{name:'光の剣',type:'melee',own:1,info:'軽くて間合いが長い4連撃。1発は軽い'},
- mega:{name:'大型ビームライフル',type:'gun',own:1,tag:'遠',semi:true,hold:1.1,min:20,dmg:62,hip:1,rate:.75,mag:5,reload:2.5,spread:.006,tight:.1,zoom:30,speed:2400,near:300,far:560,low:.75,info:'長押しで溜めて、離すと撃つ。すぐ離せば軽い1発、1.1秒溜めれば太い1発'},
- twin:{name:'両肩キャノン',type:'gun',own:1,tag:'中',semi:true,burst:2,dmg:24,hip:1,rate:1.15,mag:6,reload:3,spread:.014,tight:.3,zoom:40,speed:640,near:140,far:380,low:.6,info:'1クリックで左右の肩から1発ずつ。重い弾'},
+ mega:{name:'大型ビームライフル',type:'gun',own:1,tag:'遠',semi:true,hold:1.1,min:20,dmg:78,hip:1,rate:.75,mag:5,reload:2.5,spread:.006,tight:.1,zoom:30,speed:2400,near:300,far:560,low:.75,info:'長押しで溜めて、離すと撃つ。すぐ離せば軽い1発、1.1秒溜めれば太い1発'},
+ twin:{name:'両肩キャノン',type:'gun',own:1,tag:'中',semi:true,burst:2,dmg:30,hip:1,rate:1.15,mag:6,reload:3,spread:.014,tight:.3,zoom:40,speed:640,near:140,far:380,low:.6,info:'1クリックで左右の肩から1発ずつ。重い弾'},
  nade:{name:'グレネード',type:'nade'}
 };
 /* 近接。hits が連撃の1発ごと: d=威力 st=スタン kb=吹き飛ばし。gap=次が出るまで rec=当てた後の隙 miss=空振りの隙 wind=溜め */
 const MEL={
- saber:{range:150,speed:255,reach:29,hits:[{d:9,st:.42,kb:12},{d:9,st:.42,kb:12},{d:9,st:.42,kb:12},{d:20,st:.36,kb:110}],gap:.27,rec:.45,miss:.75,cool:1.5},
- blade:{range:135,speed:230,reach:25,hits:[{d:12,st:.46,kb:20},{d:12,st:.46,kb:20},{d:20,st:.36,kb:110}],gap:.34,rec:.45,miss:.75,cool:1.5},
- dagger:{range:125,speed:290,reach:22,hits:[{d:8,st:.34,kb:12},{d:8,st:.34,kb:12},{d:14,st:.3,kb:85}],gap:.22,rec:.38,miss:.5,cool:1.0},
- tackle:{range:0,dur:.5,speed:200,reach:18,hits:[{d:36,st:.5,kb:150}],wind:.32,rec:.6,miss:.9,cool:2.4},
- bash:{range:80,speed:190,reach:23,hits:[{d:10,st:.62,kb:14},{d:16,st:.55,kb:95}],gap:.42,rec:.6,miss:.8,cool:1.7},
- drill:{range:95,speed:210,reach:22,hits:[{d:7,st:.24,kb:6},{d:7,st:.24,kb:6},{d:7,st:.24,kb:6},{d:7,st:.24,kb:6},{d:7,st:.24,kb:6},{d:11,st:.36,kb:80}],gap:.15,rec:.5,miss:.6,cool:1.6},
- pile:{range:70,speed:290,reach:20,hits:[{d:200,st:.6,kb:150}],rec:.7,miss:1.3,cool:2.6}
+ saber:{range:150,speed:255,reach:29,hits:[{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:25,st:.36,kb:110}],gap:.27,rec:.45,miss:.75,cool:1.5},
+ blade:{range:135,speed:230,reach:25,hits:[{d:15,st:.46,kb:20},{d:15,st:.46,kb:20},{d:25,st:.36,kb:110}],gap:.34,rec:.45,miss:.75,cool:1.5},
+ dagger:{range:125,speed:290,reach:22,hits:[{d:10,st:.34,kb:12},{d:10,st:.34,kb:12},{d:18,st:.3,kb:85}],gap:.22,rec:.38,miss:.5,cool:1.0},
+ tackle:{range:0,dur:.5,speed:200,reach:18,hits:[{d:45,st:.5,kb:150}],wind:.32,rec:.6,miss:.9,cool:2.4},
+ bash:{range:80,speed:190,reach:23,hits:[{d:12,st:.62,kb:14},{d:20,st:.55,kb:95}],gap:.42,rec:.6,miss:.8,cool:1.7},
+ drill:{range:95,speed:210,reach:22,hits:[{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:14,st:.36,kb:80}],gap:.15,rec:.5,miss:.6,cool:1.6},
+ pile:{range:70,speed:290,reach:20,hits:[{d:300,st:.6,kb:150}],rec:.7,miss:1.3,cool:2.6}
 };
+/* 特技の数値: run=ダッシュ中と空中の散り方の倍率 push=近くで当てた時の押し返し ramp=撃ち続けた時の間隔の倍率
+   trio=3発当てた時の追加(1発分に対する割合) streak=続けて当てるごとの威力アップ still=止まって撃つ時の威力アップ
+   mg(マシンガン)と bounce(跳弾ガン)は選べる銃から外した。番号が通信に使われるので表には残す */
+/* 当たりの申告が1を超えてよい銃と、その上限 */
+const TOPA={bounce:2.5,lmg:1.35,dmr:1.65,burst:2.85};
 const WK=Object.keys(WEAPONS),GUNS=WK.filter(k=>WEAPONS[k].type==='gun'),PICKS=WK.filter(k=>!WEAPONS[k].own&&k!=='nade');
 /* 選べる枠: 2=遠・中距離、3=近距離の銃、4=近接(own は機体の固有近接) */
 /* 2枠とも、ここから好きな物を選ぶ。前半が素直な銃、後半が癖のある銃 */
-const POOL=['mg','rifle','smg','burst','dmr','lmg','auto','beam','shotgun','uzi','pistol','revolver','sniper','bounce','bazooka','charge'],SL={far:POOL,near:POOL,mel:['own','pile','hammer']};
+const POOL=['rifle','smg','burst','dmr','lmg','auto','beam','shotgun','uzi','pistol','revolver','sniper','bazooka','charge'],SL={far:POOL,near:POOL,mel:['own','pile','hammer']};
 const NADES={
- frag:{name:'通常',color:'#ff7a3c',fuse:1.4,r:60,dmg:70,n:3,info:'広い爆発。直撃で70'},
+ frag:{name:'通常',color:'#ff7a3c',fuse:1.4,r:60,dmg:88,n:3,info:'広い爆発。直撃で88'},
  emp:{name:'スタン',color:'#ffe14a',fuse:1.0,r:54,dmg:0,stun:1.6,n:3,info:'1.6秒動けなくする'},
  smoke:{name:'スモーク',color:'#e9e4ee',r:105,time:14,n:2,info:'1区画を丸ごと隠す特大の煙'},
- therm:{name:'テルミット',color:'#ff4a30',half:36,time:7,dmg:10,n:3,info:'7秒燃える炎の壁。1秒25ダメージ'}
+ therm:{name:'テルミット',color:'#ff4a30',half:36,time:7,dmg:13,n:3,info:'7秒燃える炎の壁。1秒32ダメージ'}
 };
 /* 盾を構えたまま撃てる片手銃と、1発ごとに減る盾の耐久 */
 const ONE={pistol:5,uzi:1.1,rifle:2.2,revolver:9,bounce:3,flamer:1.4,mg:1.9,smg:1.3,burst:3.2,dmr:7,auto:6,beam:4.4};
 /* 撃ち出す爆発物。弾は手投げのグレネードと同じ計算で飛ぶ */
-const LOB={gl:{fuse:1.2,r:34,dmg:48,v:190,gv:1},ms:{fuse:9,r:42,dmg:62,gv:2.5,hit:1}};
-const SKILL={toss:{name:'盾投げ',dmg:35,stun:.5},shock:{name:'衝撃波',dmg:50,stun:.45}};
-const BLAST={...NADES,rocket:{r:34,dmg:62},missile:{r:15,dmg:8},drone:{r:32,dmg:65},...LOB},NK=Object.keys(NADES);
+const LOB={gl:{fuse:1.2,r:34,dmg:60,v:190,gv:1},ms:{fuse:9,r:42,dmg:78,gv:2.5,hit:1}};
+const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45}};
+const BLAST={...NADES,rocket:{r:34,dmg:78},missile:{r:15,dmg:10},drone:{r:32,dmg:82},...LOB},NK=Object.keys(NADES);
 const MECHS={
- std:{name:'標準',hp:100,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
- fast:{name:'高速',hp:75,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},
- heavy:{name:'重装',hp:150,speed:.8,accel:1.05,jump:.9,fly:.55,air:.7,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。足は遅い'},
- guard:{name:'ガード',hp:110,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
- lady:{name:'白磁',hp:80,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
- quad:{name:'四脚',hp:120,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
- drone:{name:'ドローン',hp:95,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'}
+ std:{name:'標準',hp:150,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
+ fast:{name:'高速',hp:112,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},
+ heavy:{name:'重装',hp:225,speed:.8,accel:1.05,jump:.9,fly:.55,air:.7,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。足は遅い'},
+ guard:{name:'ガード',hp:165,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
+ lady:{name:'白磁',hp:120,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
+ quad:{name:'四脚',hp:180,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
+ drone:{name:'ドローン',hp:142,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'}
 };
 const SHIELD=80;

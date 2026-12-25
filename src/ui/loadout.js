@@ -42,7 +42,7 @@ const svg = d => `<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,
     nade: svg('M28 6h5V2h12l5 7-3 2-5-5h-3a10 10 0 1 1-11 1z')
   };
 /* 装備の選択 */
-const kit = { mech: 'std', far: 'mg', near: 'shotgun', mel: 'own', nade: 'frag' };
+const kit = { mech: 'std', far: 'smg', near: 'shotgun', mel: 'own', nade: 'frag' };
 try {
   const k = JSON.parse(localStorage.getItem('hako-kit') || '{}');
   if (Object.hasOwn(MECHS, k.mech) && k.mech !== 'cuo') kit.mech = k.mech;
@@ -57,7 +57,7 @@ function fixKit() {
     ['near', 'far']
   ])
     if (kit[a] === g || (a === 'near' && kit[a] === kit[b]))
-      kit[a] = ['mg', 'shotgun', 'dmr', 'smg'].find(k => k !== g && k !== kit[b]);
+      kit[a] = ['smg', 'shotgun', 'dmr', 'burst'].find(k => k !== g && k !== kit[b]);
 }
 function applyKit() {
   fixKit();
@@ -118,7 +118,7 @@ function specOf(k) {
   if (m) {
     const all = m.hits.reduce((a, h) => a + h.d, 0);
     return [
-      ['威力', all / 70, m.hits.length > 1 ? `${m.hits.length}連撃で${all}` : k === 'pile' ? '一撃' : all],
+      ['威力', all / 88, m.hits.length > 1 ? `${m.hits.length}連撃で${all}` : k === 'pile' ? '一撃' : all],
       ['間合い', m.reach / 32, m.reach + 'm'],
       ['隙', (m.miss + m.cool) / 4, m.cool < 1.5 ? '小' : m.cool < 2 ? '中' : '大']
     ];
@@ -133,7 +133,7 @@ function specOf(k) {
     n = k === 'mini' ? 20 : w.type === 'charge' ? 1 / w.time : 1 / (w.rate + (w.burst ? (w.burst - 1) * 0.07 : 0)),
     r = w.rocket || w.lob ? 220 : w.near;
   return [
-    ['威力', d / 70, w.burst ? `${w.dmg}×${w.burst}` : d],
+    ['威力', d / 88, w.burst ? `${w.dmg}×${w.burst}` : d],
     ['連射', Math.sqrt(n / 20), n >= 1.5 ? `毎秒${Math.round(n)}発` : `${(1 / n).toFixed(1)}秒に1発`],
     ['射程', r / 300, r < 80 ? '近' : r < 200 ? '中' : '遠'],
     ['弾数', Math.sqrt(w.mag / 200), w.mag + '発']
@@ -325,7 +325,7 @@ function drawPick() {
   CUI.quickList();
   $('mi').textContent = M.info;
   $('ms').innerHTML =
-    bar('耐久', M.hp / 1.5, M.hp) +
+    bar('耐久', M.hp / 2.25, M.hp) +
     bar('速さ', (M.speed / 1.25) * 100, '×' + M.speed) +
     bar('ジャンプ', Math.min(100, M.jump * 49), '×' + M.jump) +
     bar('エネルギー', (M.tank || 1) * 80, Math.round((M.tank || 1) * 100) + '%');

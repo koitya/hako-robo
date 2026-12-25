@@ -220,10 +220,31 @@ for (const k in HEFT) {
       if (w > 0.55) hiss('lowpass', 420, 60, 0.45 + w * 0.5, w * 0.3 * v);
     };
 }
+/* 撃った弾の札: n=何回目の引き金か b=何回目のバーストか。連続命中を数えるのに使う */
+const tag = { n: 0, b: 0 },
+  row = { n: -9, c: 0, b: -1, h: 0 };
+/* 弾が届くころに相手がいる場所 */
+function leadAt(f, wp, out) {
+  const y = f.pos.y + 9.5,
+    v = f.rival ? f.vel : f.lv;
+  out.set(f.pos.x, y, f.pos.z);
+  if (!v || !wp.speed) return out;
+  for (let i = 0; i < 2; i++) {
+    const t = Math.min(1.1, Math.hypot(out.x - me.pos.x, out.y - me.pos.y - 11, out.z - me.pos.z) / wp.speed);
+    out.set(f.pos.x + v.x * t, y + v.y * t, f.pos.z + v.z * t);
+  }
+  return out;
+}
 function fire() {
   const k = me.wep,
     wp = W0();
+  tag.n++;
+  if (!(me.bq > 0)) tag.b++;
   me.cool = wp.spin ? Math.max(me.cool, -0.02) + 1 / (4 + 16 * me.spin) : wp.rate / (me.rage > 0 ? 1.35 : 1);
+  if (wp.ramp) {
+    me.cool *= lerp(1.1, wp.ramp, me.av || 0);
+    me.av = Math.min(1, (me.av || 0) + 0.2);
+  }
   me.mags[k]--;
   if (wp.burst) {
     me.bq = me.bq > 0 ? me.bq - 1 : Math.min(wp.burst - 1, me.mags[k]);
@@ -242,11 +263,13 @@ function fire() {
     pk = null;
   for (const f of foes)
     if (f.alive) {
+      /* 目印の点(この先に相手が来る)の近くを狙えば、少しだけ吸い付く */
+      const a = leadAt(f, wp, tmp).sub(o).normalize().angleTo(camDir);
       tmp.copy(f.pos);
       tmp.y += 9.5;
       tmp.sub(o);
-      const l = tmp.length(),
-        a = tmp.normalize().angleTo(camDir);
+      const l = tmp.length();
+      tmp.normalize();
       if (a < best && l < 600 && !(f.cloak > 0.35) && !smoky(o, f.pos) && cast(o, tmp, l) > l - 10) {
         best = a;
         pk = f;
@@ -265,12 +288,18 @@ function fire() {
   }
   if (h.f) aim.copy(o).addScaledVector(camDir, h.t + 2);
   else if (da) aim.copy(da);
-  else if (pk && !wp.rocket) aim.copy(pk.pos).setY(pk.pos.y + 9.5);
+  else if (pk && !wp.rocket) leadAt(pk, wp, aim);
   else aim.copy(o).addScaledVector(camDir, Math.max(w, start + 20));
   const ads = me.ads > 0.6,
-    sp = wp.spread * lerp(1, wp.tight || 0, me.ads) * (wp.focus ? 1 - wp.focus * clamp(me.fo || 0, 0, 1) : 1),
+    /* 止まって構えた軽機関銃と、走り撃ちのサブマシンガン */
+    calmV = me.vel.length() < 14,
+    sp =
+      wp.spread *
+      (wp.run && (me.boost || !me.ground) ? wp.run : 1) *
+      lerp(1, wp.tight || 0, me.ads) *
+      (wp.focus ? 1 - wp.focus * clamp(me.fo || 0, 0, 1) : 1),
     l = o.distanceTo(aim);
-  if (wp.focus) me.fo = Math.min(1, (me.fo || 0) + 0.055);
+  if (wp.focus) me.fo = clamp((me.fo || 0) + (calmV ? 0.1 : -0.25), 0, 1);
   me.ht = 0.55;
   if (!wp.pellets)
     aim.add(
@@ -294,7 +323,7 @@ function fire() {
             )
           : aim,
         false,
-        (ads ? 1 : wp.hip) * (wp.hold ? lerp(0.34, 1, me.hq || 0) : 1),
+        (ads ? 1 : wp.hip) * (wp.hold ? lerp(0.34, 1, me.hq || 0) : 1) * (wp.still ? 1 + wp.still * (me.fo || 0) : 1),
         ads && !wp.fall,
         wp.rocket && me.lockT >= 1 ? me.lockF : null
       );
@@ -331,6 +360,8 @@ function shoot(b, k, aim, enemy, mul, flat, home = null) {
   if (w < el) m.copy(c).addScaledVector(e, Math.max(0, w - 1));
   Object.assign(s, {
     b: 0,
+    n: tag.n,
+    bi: tag.b,
     home,
     on: true,
     enemy,
@@ -415,6 +446,20 @@ function gunHit(s, f, q) {
   let a = (s.mul / (wp.pellets || 1)) * 1.35 ** s.b;
   if (wp.min && s.dist < wp.min) a *= 0.5;
   if (!s.flat) a *= lerp(1, wp.low, clamp((s.dist - wp.near) / (wp.far - wp.near), 0, 1));
+  if (wp.streak) {
+    row.c = s.n === row.n + 1 ? Math.min(3, row.c + 1) : 0;
+    row.n = s.n;
+    a *= 1 + wp.streak * row.c;
+    if (row.c) tone('square', 700 + row.c * 260, 900 + row.c * 300, 0.06, 0.1);
+  }
+  if (wp.trio) {
+    row.h = s.bi === row.b ? row.h + 1 : 1;
+    row.b = s.bi;
+    if (row.h === 3) {
+      a += wp.trio;
+      tone('square', 1200, 1700, 0.08, 0.13);
+    }
+  }
   if (f.rival) {
     spark(f, q);
     pend[s.k] = (pend[s.k] || 0) + a;

@@ -1,9 +1,9 @@
 /* ===== ビル街: 平らな地面と広い道に、大きなビルだけ。細かい物は置かない =====
    1区画150。下の表は点対称に自動で2つずつ置かれる。
-   T=越えられない巨大ビル M=中くらい L=低くて乗れる _=空き地 */
+   T=越えられない巨大ビル M=高いビル(飛んでもまず越えられない) L=低くて乗れる _=空き地 */
 function mkTowers(W, sol, roofs) {
   const P = 150,
-    PLAN = ['L M _ L M', 'M T L _ T', '_ L _ L _'].map(r => r.split(' ')),
+    PLAN = ['M L M _ M', 'L T _ M T', 'M L _ L M'].map(r => r.split(' ')),
     TRIM = [],
     LIT = [],
     pick = a => a[(rnd() * a.length) | 0],
@@ -154,12 +154,12 @@ function mkTowers(W, sol, roofs) {
         z = (j - 2) * P;
       if (k === '_' || seen.has(x + ',' + z)) return;
       const c = pick(tone),
-        w = k === 'L' ? 88 : k === 'M' ? 62 : 70,
-        d = k === 'L' ? 58 : k === 'M' ? 62 : 70,
-        h = k === 'L' ? 24 + ((rnd() * 3) | 0) * 5 : k === 'M' ? 64 + ((rnd() * 4) | 0) * 9 : 378;
+        w = k === 'L' ? 88 : k === 'M' ? 76 : 84,
+        d = k === 'L' ? 58 : k === 'M' ? 76 : 84,
+        h = k === 'L' ? 24 + ((rnd() * 3) | 0) * 5 : k === 'M' ? 196 + ((rnd() * 4) | 0) * 18 : 378;
       for (const s of [1, -1]) {
         seen.add(x * s + ',' + z * s);
-        bldg(x * s, z * s, w, h, d, k === 'T' ? '#7d8ea3' : c, true, k === 'T');
+        bldg(x * s, z * s, w, h, d, k === 'T' ? '#7d8ea3' : c, true, k !== 'L');
       }
     })
   );

@@ -38,7 +38,7 @@ function poseC(B, me, dt, mv, fx, fz) {
   const sx = g.quad ? g.sx || 0 : 0,
     sz = g.quad ? g.sz || 0 : 0;
   if (g.custom) RIG.tilt(g, me, 4.2, g.custom === 'track' ? 1 : 0.8, dt);
-  const zk = me.zj ? 0.25 : 1;
+  const zk = 1 - 0.75 * (me.la || 0);
   const tx = g.custom ? g.sx : sx,
     tz2 = g.custom ? g.sz : sz;
   hips.rotation.x = damp(
@@ -109,7 +109,7 @@ function poseC(B, me, dt, mv, fx, fz) {
   hips.rotation.y -= cr * 0.1 * run;
   torso.rotation.set(rx - (n.disc ? 0 : tx * 0.65), ry, rz - (n.disc ? 0 : tz2 * 0.65));
   head.rotation.set(
-    clamp(pt * 0.4, -0.5, me.zj ? 0.75 : 0.5) - walk * 0.03,
+    clamp(pt * 0.4, -0.5, me.la > 0.3 ? 0.75 : 0.5) - walk * 0.03,
     -ty * 0.9 + (mv ? 0 : Math.sin(time * 0.55) * 0.06),
     -rz * 0.8
   );
@@ -382,7 +382,8 @@ function poseC(B, me, dt, mv, fx, fz) {
               : 0.12;
   /* 宇宙空間では burner.js の青い炎だけにする */
   for (const o of jets) {
-    if (me.zj) {
+    /* 足の裏は、噴かしている時だけ */
+    if (me.zj || (o.userData.sole && !me.boost && !me.jet)) {
       o.scale.setScalar(0.001);
       continue;
     }

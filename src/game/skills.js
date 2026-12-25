@@ -483,6 +483,14 @@ function special(dt, lk) {
   me.charging = me.chg > 0 || me.pc > 0;
   /* ロックオン: バズーカを覗いて相手を約1秒とらえる */
   let t = null;
+  /* 追尾ミサイル: 引き金を離すか撃ち切ったら、ロックは外れる。続けて追尾させるには捕まえ直す */
+  if (me.salvo && (!btn.l || me.wep !== 'swarm' || me.rel > 0 || me.dead)) {
+    me.salvo = 0;
+    me.lockT = 0;
+    me.lockF = null;
+    me.lkS = 0;
+    tone('square', 700, 320, 0.12, 0.12);
+  }
   if (((me.wep === 'bazooka' && me.ads > 0.5) || (me.wep === 'swarm' && me.ads > 0.5)) && !lk) {
     let ba = me.wep === 'swarm' ? 0.2 : 0.16;
     for (const f of foes)

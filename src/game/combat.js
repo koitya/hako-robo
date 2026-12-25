@@ -279,6 +279,7 @@ function fire() {
         .multiplyScalar(l * sp * Math.sqrt(R()))
     );
   if (k === 'sniper') me.reveal = 1.5;
+  if (k === 'swarm' && me.lockT >= 1) me.salvo = 1;
   if (wp.lob) lobFire(k, aim);
   else
     for (let i = 0; i < (wp.pellets || 1); i++)

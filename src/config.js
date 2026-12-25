@@ -27,7 +27,7 @@ const WEAPONS={
  revolver:{name:'リボルバー',type:'gun',own:1,tag:'近',semi:true,dmg:45,hip:1,rate:.42,mag:6,reload:1.5,spread:.012,tight:.2,zoom:50,speed:760,near:48,far:100,low:.2,fall:true,info:'1クリック1発、近距離で45。離れるとほぼ効かない'},
  mini:{name:'ミニガン',type:'gun',own:1,tag:'中',dmg:5,hip:1,rate:.05,mag:200,reload:4,spin:1.5,spread:.034,tight:.6,zoom:48,speed:640,near:90,far:240,low:.4,info:'200連発。回るほど速くなり、毎秒20発に達する'},
  pistol:{name:'ピストル',type:'gun',own:1,tag:'中',dmg:26,hip:.9,rate:.6,mag:7,reload:1.2,spread:.012,zoom:50,speed:800,near:130,far:300,low:.5,info:'1発が重め。連射は遅い'},
- swarm:{name:'追尾ミサイル',type:'gun',own:1,tag:'中',dmg:0,hip:1,rate:.09,mag:8,reload:3.6,spread:.05,zoom:52,speed:95,rocket:true,blast:'missile',near:999,far:1000,low:1,info:'右クリックで狙い、約1秒とらえるとロック。真上に8発打ち上げ、高い所から降らせる。壁越しでもロックは続く'},
+ swarm:{name:'追尾ミサイル',type:'gun',own:1,tag:'中',dmg:0,hip:1,rate:.09,mag:8,reload:3.6,spread:.05,zoom:52,speed:95,rocket:true,blast:'missile',near:999,far:1000,low:1,info:'右クリックで狙い、約1秒とらえるとロック。真上に8発打ち上げ、高い所から降らせる。壁越しでもロックは続くが、一度撃つと外れる'},
  drone:{name:'自爆ドローン',type:'drone',own:1,time:16,cd:9,info:'クリックで発進。もう一度クリックか体当たりで起爆、右クリックで中止'},
  blade:{name:'ブレード',type:'melee',own:1,info:'振るたびに前へ進む3連撃'},
  dagger:{name:'ダガー',type:'melee',own:1,info:'軽くて速い3連撃'},

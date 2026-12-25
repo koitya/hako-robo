@@ -170,8 +170,9 @@ function zeroFree(p, q = 14) {
     )
   );
 }
-/* 体を進む向きへ倒す。速いほど寝て、止まると縦に戻る。体の真ん中を軸に回す。
-   m.up=体の軸の向き(当たり判定にも使う)、m.lx=前への傾き(腕と頭の補正に使う) */
+/* 体を進む向きへ倒す。宇宙空間ではいつも、地面のあるマップではダッシュ中だけ。
+   速いほど寝て、止まると縦に戻る。体の真ん中を軸に回す。
+   m.up=体の軸の向き(当たり判定にも使う)、m.lx=前への傾き(腕と頭の補正に使う)、m.la=倒れ具合(0〜1) */
 const LEAN = { from: 8, to: 105, max: 0.86, sp: 6.5 },
   zU = V(0, 1, 0),
   zA = V(),
@@ -181,8 +182,11 @@ const LEAN = { from: 8, to: 105, max: 0.86, sp: 6.5 },
 function zeroLean(B, m, dt) {
   const r = B.root;
   r.rotation.set(0, m.face, 0);
-  m.lx = 0;
-  if (!m.zj || m === hm) {
+  m.lx = m.la = 0;
+  /* 四脚・車輪・浮遊の機体は、宇宙空間で乗り物のように少しだけ傾く */
+  const car = m.mech === 'quad' || (B.cu && (B.cu.rig.quad || B.cu.rig.custom)),
+    on = m !== hm && (m.zj || (m.boost && !car && !m.dead));
+  if (m === hm || (!on && (!B.lq || B.lq.w > 0.9998))) {
     m.up = null;
     B.lq = null;
     return;
@@ -190,15 +194,18 @@ function zeroLean(B, m, dt) {
   const q = B.lq || (B.lq = new T.Quaternion()),
     l = m.vel.length();
   let k = clamp((l - LEAN.from) / (LEAN.to - LEAN.from), 0, 1);
-  /* 四脚・車輪・浮遊の機体は、乗り物のように少しだけ傾く */
-  const car = m.mech === 'quad' || (B.cu && (B.cu.rig.quad || B.cu.rig.custom)) ? 0.25 : 1;
-  k = k * (2 - k) * LEAN.max * car * (m.mel ? 0.4 : 1) * (m.stun > 0 ? 0.4 : 1);
+  k = k * (2 - k) * LEAN.max * (on ? 1 : 0) * (car ? 0.25 : 1) * (m.mel ? 0.4 : 1) * (m.stun > 0 ? 0.4 : 1);
   zQ.identity();
   if (k > 0.01) {
     /* 真下へ進む時に倒れる向きが定まらないよう、少しだけ正面を混ぜる */
     zC.copy(m.vel).multiplyScalar(1 / l);
     zC.x -= Math.sin(m.face) * 0.08;
     zC.z -= Math.cos(m.face) * 0.08;
+    /* 地面の近くでは、坂に沿わせる */
+    if (m.ground) {
+      const e = 9 / (Math.hypot(zC.x, zC.z) || 1);
+      zC.y += clamp((floorAt(m.pos.x + zC.x * e, m.pos.z + zC.z * e, m.pos.y + 6, 0) - m.pos.y) / 9, -0.7, 0.9);
+    }
     zC.normalize();
     zA.crossVectors(zU, zC);
     if (zA.lengthSq() > 1e-6) zQ.setFromAxisAngle(zA.normalize(), Math.min(2.3, zU.angleTo(zC)) * k);
@@ -207,6 +214,7 @@ function zeroLean(B, m, dt) {
   zY.setFromAxisAngle(zU, m.face);
   r.quaternion.copy(q).multiply(zY);
   m.up = (m.up || V()).copy(zU).applyQuaternion(q);
+  m.la = clamp(Math.acos(clamp(m.up.y, -1, 1)) / 0.9, 0, 1);
   zC.set(0, 9, 0);
   r.position.copy(m.pos).add(zC).addScaledVector(m.up, -9);
   /* 機体から見た前後の傾き。前に倒れていると負 */

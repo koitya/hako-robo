@@ -7165,6 +7165,48 @@ const RIG = (() => {
         all
       );
     }
+    /* 足の裏の噴射口。地面に触れている面の真ん中に埋める */
+    if (!D.quad)
+      for (const q of [leg.L, leg.R]) {
+        const c = V(),
+          b = new T.Box3(),
+          lo = new T.Box3(),
+          P = [];
+        for (const o of q.ft.children) {
+          if (!o.isMesh || !o.geometry.attributes.position) continue;
+          o.updateMatrix();
+          const a = o.geometry.attributes.position;
+          for (let i = 0; i < a.count; i++) P.push(c.fromBufferAttribute(a, i).applyMatrix4(o.matrix).clone());
+        }
+        if (!P.length) continue;
+        b.setFromPoints(P);
+        lo.setFromPoints(P.filter(v => v.y < b.min.y + 0.3));
+        const w = lo.getSize(V()),
+          m = lo.getCenter(V()),
+          r = clamp(Math.min(w.x, w.z) * 0.33, 0.13, 0.62),
+          y = b.min.y,
+          at = (yy, g, mt) => [{ geometry: g, material: mt }, new T.Matrix4().setPosition(m.x, yy, m.z)];
+        bake(
+          q.ft,
+          [
+            at(y + 0.12, cyl(r * 0.86, r, 0.3, 'y', 14), st),
+            at(y + 0.1, cyl(r * 0.7, r * 0.78, 0.3, 'y', 14), rb),
+            at(y + 0.04, cyl(r * 0.3, r * 0.3, 0.24, 'y', 10), dk)
+          ],
+          all
+        );
+        const f = new T.Group();
+        f.position.set(m.x, y - 0.02, m.z);
+        f.add(
+          mesh(new T.ConeGeometry(r * 0.78, r * 6.4, 9, 1, true).rotateX(PI).translate(0, -r * 3.2, 0), FA, false),
+          mesh(new T.ConeGeometry(r * 0.42, r * 4, 8).rotateX(PI).translate(0, -r * 2, 0), FB, false)
+        );
+        f.userData.r = r;
+        f.userData.sole = 1;
+        f.scale.setScalar(0.001);
+        q.ft.add(f);
+        flames.push(f);
+      }
     const j = J.L;
     const quad = D.quad
       ? ['L', 'R', 'P', 'Q'].map((k, i) => {
@@ -7841,7 +7883,8 @@ const RIG = (() => {
       T0 = [],
       fast = 30,
       ab = 0;
-    const ground = me.ground,
+    /* 体を倒して飛んでいる間は、脚を後ろへ流す */
+    const ground = me.ground && !(me.la > 0.3 && !ml),
       dash = ground && (me.boost || (ml && sp > 40)) && sp > 16,
       run = dash && (k === 'fast' || k === 'lady');
     g.run = run;

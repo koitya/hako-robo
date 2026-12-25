@@ -325,7 +325,7 @@ function drawPick() {
   CUI.quickList();
   $('mi').textContent = M.info;
   $('ms').innerHTML =
-    bar('耐久', M.hp / 2.25, M.hp) +
+    bar('耐久', M.hp / 1.88, M.hp) +
     bar('速さ', (M.speed / 1.25) * 100, '×' + M.speed) +
     bar('ジャンプ', Math.min(100, M.jump * 49), '×' + M.jump) +
     bar('エネルギー', (M.tank || 1) * 80, Math.round((M.tank || 1) * 100) + '%');

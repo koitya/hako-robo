@@ -1728,3 +1728,8 @@ button:focus-visible {
 #aim.blocked #cross2 {
   opacity: 0.35;
 }
+/* コックピット視点: 耐久と武器は操縦席の計器に出るので、いつもの表示は消す */
+.fpv #hp,
+.fpv #arms {
+  display: none;
+}

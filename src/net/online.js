@@ -17,7 +17,7 @@ const freshRef = () => ({
   ring: [55, 0],
   win: -1,
   mech: ['std', 'std'],
-  max: [150, 150],
+  max: [125, 125],
   log: [{}, {}],
   sh: [SHIELD, SHIELD],
   brk: [0, 0],
@@ -604,7 +604,7 @@ setInterval(() => {
       ) {
         ref.heal[i] = 0;
         healT[i] = 25;
-        ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + 75);
+        ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + 62);
         share({ heal: 1, to: j });
         ch = false;
       }

@@ -57,87 +57,87 @@ function mkShibuya(W, sol, roofs) {
     };
   /* 地面の絵: 歩道、道、車線、横断歩道、線路 */
   const S = 800,
-    PX = 3072,
     asp = '#565a63',
     line = '#d9d6cf',
-    tex = canvas(PX, PX, g => {
-      const path = (p, w, c, d) => {
-          g.strokeStyle = c;
-          g.lineWidth = w;
-          g.setLineDash(d || []);
+    paint = (PX, S, cx, cz) =>
+      canvas(PX, PX, g => {
+        const path = (p, w, c, d) => {
+            g.strokeStyle = c;
+            g.lineWidth = w;
+            g.setLineDash(d || []);
+            g.beginPath();
+            for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+            g.stroke();
+          },
+          big = D.road.filter(r => r[0] >= 13),
+          small = D.road.filter(r => r[0] < 13);
+        g.setTransform(PX / S, 0, 0, PX / S, PX / 2 - (cx * PX) / S, PX / 2 - (cz * PX) / S);
+        g.lineCap = g.lineJoin = 'round';
+        g.fillStyle = '#928c82';
+        g.fillRect(-400, -400, 800, 800);
+        g.strokeStyle = 'rgba(70,64,58,.22)';
+        g.lineWidth = 0.3;
+        for (let i = -400; i <= 400; i += 8) {
           g.beginPath();
-          for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
+          g.moveTo(i, -400);
+          g.lineTo(i, 400);
+          g.moveTo(-400, i);
+          g.lineTo(400, i);
           g.stroke();
-        },
-        big = D.road.filter(r => r[0] >= 26),
-        small = D.road.filter(r => r[0] < 26);
-      g.setTransform(PX / S, 0, 0, PX / S, PX / 2, PX / 2);
-      g.lineCap = g.lineJoin = 'round';
-      g.fillStyle = '#928c82';
-      g.fillRect(-400, -400, S, S);
-      g.strokeStyle = 'rgba(70,64,58,.22)';
-      g.lineWidth = 0.3;
-      for (let i = -400; i <= 400; i += 8) {
-        g.beginPath();
-        g.moveTo(i, -400);
-        g.lineTo(i, 400);
-        g.moveTo(-400, i);
-        g.lineTo(400, i);
-        g.stroke();
-      }
-      for (const [, p] of small) path(p, 9, '#77756f');
-      for (const [w, p] of big) path(p, w + 3, '#b3ada1');
-      for (const [w, p] of big) path(p, w - 5, '#c9c4b8');
-      for (const [w, p] of big) path(p, w - 6, asp);
-      /* 駅前とスクランブル交差点 */
-      g.fillStyle = asp;
-      g.beginPath();
-      g.arc(-20, -36, 42, 0, 7);
-      g.fill();
-      g.lineCap = 'butt';
-      /* 国道は上り下りの線が重なるので、白い破線だけにする */
-      for (const [w, p] of big) {
-        if (w > 44) {
-          path(p, 0.6, line, [7, 8]);
-          continue;
         }
-        if (w > 36) for (const s of [-1, 1]) path(off(p, s * (w / 4 - 1)), 0.5, line, [7, 8]);
-        path(p, 0.6, '#e8c25a');
-      }
-      /* 交差点の中の線を消してから、横断歩道を描く */
-      const zeb = (x, z, a, l, w) => {
-        g.save();
-        g.translate(x, z);
-        g.rotate(a);
-        g.fillStyle = line;
-        for (let i = -l / 2; i < l / 2 - 1; i += 4) g.fillRect(i, -w / 2, 2.1, w);
-        g.restore();
-      };
-      g.fillStyle = asp;
-      g.beginPath();
-      g.arc(-20, -36, 39, 0, 7);
-      g.fill();
-      for (const [x, z, a, l] of [
-        [-20, -36, 0.72, 62],
-        [-20, -36, -0.72, 62],
-        [-20, -70, 0.06, 40],
-        [-20, -3, -0.1, 40],
-        [-54, -36, 1.5, 40],
-        [14, -36, 1.62, 40]
-      ])
-        zeb(x, z, a, l, 9);
-      /* 線路 */
-      g.lineCap = 'round';
-      for (const p of D.rail) path(p, 11, '#6f675d');
-      g.lineCap = 'butt';
-      for (const p of D.rail) path(p, 3.4, '#4d463f', [0.7, 1.1]);
-      for (const p of D.rail) for (const s of [-0.75, 0.75]) path(off(p, s), 0.35, '#c7ccd2');
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      for (let i = 0; i < 9000; i++) {
-        g.fillStyle = `rgba(${rnd() < 0.55 ? '30,32,38' : '190,190,190'},${0.04 + rnd() * 0.08})`;
-        g.fillRect(rnd() * PX, rnd() * PX, 2 + rnd() * 9, 2 + rnd() * 9);
-      }
-    });
+        for (const [, p] of small) path(p, 6, '#77756f');
+        for (const [w, p] of big) path(p, w + 3, '#b3ada1');
+        for (const [w, p] of big) path(p, w - 3.4, '#c9c4b8');
+        for (const [w, p] of big) path(p, w - 4, asp);
+        const hub = () => {
+          g.fillStyle = asp;
+          g.beginPath();
+          for (const [x, z] of [
+            [-45, -68],
+            [-20, -76],
+            [4, -74],
+            [17, -52],
+            [15, -36],
+            [-4, -20],
+            [-34, -18],
+            [-46, -42]
+          ])
+            g.lineTo(x, z);
+          g.fill();
+        };
+        hub();
+        g.lineCap = 'butt';
+        /* 国道は上り下りの線が重なるので、白い破線だけにする */
+        for (const [w, p] of big) {
+          if (w > 44) {
+            path(p, 0.6, line, [7, 8]);
+            continue;
+          }
+          path(p, 0.3, line, [5, 5]);
+        }
+        hub();
+        for (const [a, b, c, d] of D.cross) {
+          const l = Math.hypot(c - a, d - b),
+            w = Math.hypot((a + c) / 2 + 14, (b + d) / 2 + 48) < 42 ? 8 : 5;
+          g.save();
+          g.translate((a + c) / 2, (b + d) / 2);
+          g.rotate(Math.atan2(d - b, c - a));
+          g.fillStyle = '#eeece6';
+          for (let i = -l / 2; i < l / 2 - 0.5; i += 1.9) g.fillRect(i, -w / 2, 0.95, w);
+          g.restore();
+        }
+        /* 線路 */
+        g.lineCap = 'round';
+        for (const p of D.rail) path(p, 11, '#6f675d');
+        g.lineCap = 'butt';
+        for (const p of D.rail) path(p, 3.4, '#4d463f', [0.7, 1.1]);
+        for (const p of D.rail) for (const s of [-0.75, 0.75]) path(off(p, s), 0.35, '#c7ccd2');
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        for (let i = 0; i < 9000; i++) {
+          g.fillStyle = `rgba(${rnd() < 0.55 ? '30,32,38' : '190,190,190'},${0.04 + rnd() * 0.08})`;
+          g.fillRect(rnd() * PX, rnd() * PX, 2 + rnd() * 9, 2 + rnd() * 9);
+        }
+      });
   /* 折れ線を横へずらす */
   function off(p, s) {
     const o = [],
@@ -152,15 +152,15 @@ function mkShibuya(W, sol, roofs) {
     }
     return o;
   }
-  const land = (ax, skip, mat, drop) => {
+  const land = (ax, skip, mat, drop, az = ax, S = 800, cx = 0, cz = 0) => {
     const n = ax.length,
       P = [],
       U = [],
       I = [];
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
-        P.push(ax[i], gy(ax[i], ax[j]) - drop, ax[j]);
-        U.push(ax[i] / S + 0.5, 0.5 - ax[j] / S);
+        P.push(ax[i], gy(ax[i], az[j]) - drop, az[j]);
+        U.push((ax[i] - cx) / S + 0.5, 0.5 - (az[j] - cz) / S);
       }
     for (let j = 0; j < n - 1; j++)
       for (let i = 0; i < n - 1; i++) {
@@ -180,8 +180,24 @@ function mkShibuya(W, sol, roofs) {
   land(
     Array.from({ length: 101 }, (_, i) => i * 8 - 400),
     false,
-    new T.MeshLambertMaterial({ map: tex }),
+    new T.MeshLambertMaterial({ map: paint(2048, 800, 0, 0) }),
     0
+  );
+  /* 交差点のまわりだけ、細かい絵を重ねる */
+  land(
+    Array.from({ length: 27 }, (_, i) => i * 8 - 120),
+    false,
+    new T.MeshLambertMaterial({
+      map: paint(2048, 208, -16, -40),
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    }),
+    0,
+    Array.from({ length: 27 }, (_, i) => i * 8 - 144),
+    208,
+    -16,
+    -40
   );
   {
     const a = [];
@@ -195,7 +211,7 @@ function mkShibuya(W, sol, roofs) {
   }
   /* 壁4種類: ガラス張り、四角い窓、横長の窓、小さい窓がぎっしり */
   const LIT = ['#ffe2ac', '#fff3da', '#cfe6ff', '#ffd08a'],
-    DIM = ['#26344a', '#1f2b3f', '#2f4058'],
+    DIM = ['#4a5d70', '#3e5063', '#5a6f82'],
     faces = [0, 1, 2, 3].map(q => {
       const cell = [];
       for (let i = 0; i < 128; i++) cell.push(rnd() < [0.3, 0.38, 0.5, 0.55][q] ? pick(LIT) : null);
@@ -288,12 +304,12 @@ function mkShibuya(W, sol, roofs) {
       }
     }
   }
-  const tone = ['#c9c2b4', '#a9b3ba', '#b99c84', '#8fa0ac', '#d2cbbf', '#a08d80', '#9aa89f'],
-    glass = ['#7f97ab', '#8ca4b4', '#6f8598', '#94a3ad'],
+  const tone = ['#e2ddd2', '#c3c9cc', '#cdb8a2', '#aab6be', '#ece8df', '#b5a496', '#b9c0ba', '#8d9196', '#d8d2c4'],
+    glass = ['#9fb4c4', '#acc0cc', '#8ea3b4', '#b3c0c8'],
     shade = (c, v) => '#' + new T.Color(c).multiplyScalar(v).getHexString();
   const front = [];
   const RL = D.rail;
-  for (const [H, q, parts] of D.bl) {
+  for (const [H, q, parts, tag] of D.bl) {
     const r = [];
     for (let i = 0; i < q.length; i += 2) r.push([q[i] / 10, q[i + 1] / 10]);
     const n = r.length,
@@ -304,10 +320,10 @@ function mkShibuya(W, sol, roofs) {
       c = pick(H > 170 ? glass : tone),
       dk = shade(c, 0.45);
     wall(r, lo - 2, t, c, 0, 0, H > 170 ? 0 : pick(H < 40 ? [1, 3, 3, 2] : [1, 2, 3]));
-    front.push([r, lo, hi, t, H]);
+    front.push([r, lo, hi, t, H, tag]);
     lid(r, t, shade(c, 0.85));
     /* 1階の腰壁と屋上の縁。体が引っかからない薄さ */
-    wall(r, lo - 2, hi + 7, dk, 0.3, 1);
+    wall(r, lo - 2, hi + 4, dk, 0.3, 1);
     wall(r, t - 1.6, t + 0.5, dk, 0.4, 1);
     if (H > 100)
       for (let y = lo + 45; y < t - 20; y += 45)
@@ -360,7 +376,7 @@ function mkShibuya(W, sol, roofs) {
           vertexColors: true,
           emissive: '#fff',
           emissiveMap: b,
-          emissiveIntensity: 0.9
+          emissiveIntensity: window.SBN ? 0.95 : 0.12
         })
       )
     );
@@ -466,11 +482,30 @@ function signs(W, D, gy, front, RL) {
           Y = 1536 + (i >> 2) * 128;
         g.fillStyle = inv ? c : '#10131c';
         g.fillRect(X, Y, 512, 128);
-        g.fillStyle = inv ? '#fff' : c;
+        g.fillStyle = inv ? (['#ffcf2e', '#f4f6ff', '#28e08a'].includes(c) ? '#141821' : '#fff') : c;
         font(92);
         g.fillText(t, X + 256, Y + 68);
       }
+      /* 1階の店先: ショーウィンドウと入口 */
+      g.fillStyle = '#2b3038';
+      g.fillRect(1536, 512, 512, 128);
+      for (let i = 0; i < 8; i++) {
+        const x = 1536 + i * 64;
+        g.fillStyle = ['#ffe9c4', '#fff6e4', '#dcecff', '#ffdca8'][i % 4];
+        g.fillRect(x + 4, 522, 56, 112);
+        for (let q = 0; q < 5; q++) {
+          g.fillStyle = [...NE, '#3a4250', '#6b4b36'][(i * 3 + q * 5) % 10];
+          g.globalAlpha = 0.75;
+          g.fillRect(x + 8 + ((q * 23) % 44), 572 + ((q * 17) % 34), 8, 634 - 572 - ((q * 17) % 34));
+        }
+        g.globalAlpha = 1;
+      }
+      g.fillStyle = '#fff';
+      g.fillRect(2030, 1024, 18, 16);
+      g.fillStyle = '#232830';
+      g.fillRect(2030, 1040, 18, 16);
     });
+  /* 白と黒の無地 */
   at.wrapS = at.wrapT = T.ClampToEdgeWrapping;
   const P = [],
     U = [],
@@ -498,17 +533,29 @@ function signs(W, D, gy, front, RL) {
     YY = i => [(i % 4) * 512, 1536 + (i >> 2) * 128, 512, 128];
   const seg = [];
   for (const [w, p] of D.road)
-    if (w >= 26) for (let i = 0; i < p.length - 2; i += 2) seg.push([w, p[i], p[i + 1], p[i + 2], p[i + 3]]);
-  const street = (x, z) =>
+    if (w >= 7) for (let i = 0; i < p.length - 2; i += 2) seg.push([w, p[i], p[i + 1], p[i + 2], p[i + 3]]);
+  const street = (x, z, m = 7) =>
+    Math.hypot(x + 14, z + 48) < 48 ||
     seg.some(([w, a, b, c, d]) => {
+      if (w < m) return false;
       const l = (c - a) ** 2 + (d - b) ** 2 || 1,
         t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / l, 0, 1);
-      return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t) < w / 2 + 4;
+      return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t) < w / 2 + 3;
     });
-  const X0 = -20,
-    Z0 = -36;
+  const X0 = -12,
+    Z0 = -48;
   let vis = 0;
-  for (const [r0, lo, , t, H] of front) {
+  const inB2 = (x, z) =>
+    front.some(([r]) => {
+      let c = false;
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++)
+        if (r[i][1] > z !== r[j][1] > z && x < ((r[j][0] - r[i][0]) * (z - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0])
+          c = !c;
+      return c;
+    });
+  landmarks(W, D, gy, front, quad, V8, TT, YY, BX);
+  for (const [r0, lo, , t, H, tag] of front) {
+    if (tag) continue;
     let ar = 0;
     r0.forEach((a, i) => {
       const b = r0[(i + 1) % r0.length];
@@ -519,33 +566,41 @@ function signs(W, D, gy, front, RL) {
     r.forEach((a, i) => {
       const b = r[(i + 1) % r.length],
         l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (l < 7) return;
+      if (l < 4.5) return;
       const tx = (b[0] - a[0]) / l,
         tz = (b[1] - a[1]) / l,
         nx = -tz,
         nz = tx,
         mx = (a[0] + b[0]) / 2,
         mz = (a[1] + b[1]) / 2;
-      if (!street(mx + nx * 9, mz + nz * 9)) return;
+      if (!street(mx + nx * 5, mz + nz * 5) || inB2(mx + nx * 2.5, mz + nz * 2.5)) return;
       const D0 = Math.hypot(mx - X0, mz - Z0),
         fc = ((X0 - mx) * nx + (Z0 - mz) * nz) / D0,
         g0 = Math.min(gy(...a), gy(...b)),
         at = (e, o) => [mx + tx * e + nx * o, mz + tz * e + nz * o];
       /* 店の明かり */
-      const s = Math.max(1, Math.round(l / 14));
+      const s = Math.max(1, Math.round(l / 8));
       for (let q = 0; q < s; q++) {
         const [x, z] = at(((q + 0.5) / s - 0.5) * l, 0.5),
           y = gy(x, z);
-        quad([x, y + 6.2, z], tx, tz, (l / s) * 0.94, 3.2, YY((rnd() * 16) | 0), 1);
-        quad([x, y + 0.4, z], tx, tz, (l / s) * 0.9, 5.4, [20, 1030, 60, 8], pick([0.7, 1, 1.2]));
+        quad([x, y + 3.7, z], tx, tz, (l / s) * 0.94, 1.7, YY((rnd() * 16) | 0), 1);
+        quad(
+          [x, y + 0.2, z],
+          tx,
+          tz,
+          (l / s) * 0.9,
+          3.3,
+          [1536 + ((rnd() * 7) | 0) * 64, 512, 64, 128],
+          pick([0.7, 1])
+        );
       }
       /* 交差点に向いた大型ビジョン */
-      if (D0 < 135 && fc > 0.55 && l > 11 && H > 18 && vis < 9) {
+      if (D0 < 90 && fc > 0.55 && l > 11 && H > 18 && vis < 5) {
         const w = Math.min(l * 0.86, 46),
           h = Math.min(t - g0 - 14, w * 0.8, 34);
         const [x, z] = at(0, 0.9),
           y = H > 60 ? g0 + 26 : t - h - 1.5;
-        quad([x, y, z], tx, tz, w, h, V8(vis++ % 8), 1.05);
+        quad([x, y, z], tx, tz, w, h, V8(vis++ % 7), 1.05);
         return;
       }
       /* 袖看板 */
@@ -553,10 +608,10 @@ function signs(W, D, gy, front, RL) {
         const n = H > 90 ? 1 : 1 + ((rnd() * 2) | 0);
         for (let q = 0; q < n; q++) {
           const e = q ? -l / 2 + 1.2 : l / 2 - 1.2,
-            h = clamp((t - g0) * 0.5, 9, 26),
+            h = clamp((t - g0) * 0.5, 6, 17),
             w = h * 0.25,
             [x, z] = at(e, w / 2 + 0.6),
-            y = g0 + 11 + rnd() * Math.max(0, t - g0 - 12 - h),
+            y = g0 + 6 + rnd() * Math.max(0, t - g0 - 7 - h),
             c = TT((rnd() * 16) | 0);
           for (const j of [-1, 1]) quad([x + tx * 0.3 * j, y, z + tz * 0.3 * j], -nx * j, -nz * j, w, h, c);
         }
@@ -571,8 +626,9 @@ function signs(W, D, gy, front, RL) {
           const w = Math.min(l * 0.85, 26),
             h = w * 0.5,
             [x, z] = at(0, -1.5);
-          const c = rnd() < 0.5 ? V8((rnd() * 8) | 0) : YY((rnd() * 16) | 0);
+          const c = rnd() < 0.5 ? V8((rnd() * 7) | 0) : YY((rnd() * 16) | 0);
           quad([x, t + 2.5, z], tx, tz, w, c[3] === 512 ? h : w * 0.25, c);
+          quad([x - nx * 0.1, t + 2.5, z - nz * 0.1], -tx, -tz, w, c[3] === 512 ? h : w * 0.25, [2034, 1042, 12, 12]);
           BX.push(
             [1, 3, 1, x - tx * w * 0.35, t + 1.2, z - tz * w * 0.35, '#2a2f38'],
             [1, 3, 1, x + tx * w * 0.35, t + 1.2, z + tz * w * 0.35, '#2a2f38']
@@ -585,6 +641,264 @@ function signs(W, D, gy, front, RL) {
   g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
   g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
   g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
-  W.add(new T.Mesh(g, new T.MeshBasicMaterial({ map: at, vertexColors: true, side: T.DoubleSide })));
+  W.add(new T.Mesh(g, new T.MeshBasicMaterial({ map: at, vertexColors: true, side: T.FrontSide })));
   W.add(mesh(boxes(BX)));
+}
+
+/* 交差点を囲む目印の建物、高架と電車、街路樹。形だけを寄せ、名前とロゴは入れない */
+function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
+  const near = (r, x, z) => {
+    let b = 0,
+      m = 1e9;
+    r.forEach((p, i) => {
+      const d = Math.hypot(p[0] - x, p[1] - z);
+      if (d < m) {
+        m = d;
+        b = i;
+      }
+    });
+    return b;
+  };
+  /* 折れ線に沿って1枚の絵を貼る */
+  const strip = (L, o, y, h, [a, b, c, d], v = 1) => {
+    const len = L.slice(1).map((p, i) => Math.hypot(p[0] - L[i][0], p[1] - L[i][1])),
+      sum = len.reduce((x, y) => x + y, 0);
+    let u = 0;
+    len.forEach((l, i) => {
+      const p = L[i],
+        q = L[i + 1],
+        tx = (q[0] - p[0]) / l,
+        tz = (q[1] - p[1]) / l;
+      quad(
+        [(p[0] + q[0]) / 2 - tz * o, y, (p[1] + q[1]) / 2 + tx * o],
+        tx,
+        tz,
+        l + 0.3,
+        h,
+        [a + (u / sum) * c, b, (l / sum) * c + 4, d],
+        v
+      );
+      u += l;
+    });
+  };
+  const path = (r0, A, B) => {
+    let ar = 0;
+    r0.forEach((a, i) => {
+      const b = r0[(i + 1) % r0.length];
+      ar += a[0] * b[1] - b[0] * a[1];
+    });
+    const r = ar > 0 ? [...r0].reverse() : r0,
+      go = (a, b) => {
+        const o = [];
+        for (let i = near(r, ...a), e = near(r, ...b), k = 0; k <= r.length; k++, i = (i + 1) % r.length) {
+          o.push(r[i]);
+          if (i === e) break;
+        }
+        return o;
+      },
+      /* 交差点に近い側を通る方を選ぶ */
+      ln = o =>
+        o.slice(1).reduce((q, p, i) => q + Math.hypot((p[0] + o[i][0]) / 2 + 12, (p[1] + o[i][1]) / 2 + 48), 0) /
+        (o.length - 1),
+      f = go(A, B),
+      g = go(B, A);
+    return ln(f) < ln(g) ? f : g;
+  };
+  const white = [1536, 512, 512, 128];
+  for (const [r, lo, , t, H, tag] of front) {
+    if (tag === 1) {
+      /* 正面のガラスのビル: 丸い面いっぱいの大画面 */
+      const L = path(r, [-42, -91], [-7, -94]);
+      strip(L, 0.7, lo + 12, 27, V8(2), 1.05);
+      strip(L, 0.6, lo + 0.3, 5, white, 0.95);
+      strip(L, 0.7, lo + 6, 4, YY(4));
+      strip(L, 0.7, lo + 42, 7, YY(10));
+    } else if (tag === 2) {
+      /* 駅前のビル: 交差点を向く画面を上下に重ねる */
+      const L = path(r, [-58, -39], [-54, 5]);
+      const sl = L.slice(1).map((p, i) => Math.hypot(p[0] - L[i][0], p[1] - L[i][1])),
+        mi = sl.indexOf(Math.max(...sl)),
+        rest = mi < L.length / 2 ? L.slice(mi + 1) : L.slice(0, mi + 1);
+      if (rest.length > 1) strip(rest, 0.7, lo + 20, 15, V8(4), 1.05);
+      const [a, b] = [L[mi], L[mi + 1]],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        tx = (b[0] - a[0]) / l,
+        tz = (b[1] - a[1]) / l;
+      [
+        [0.17, V8(2)],
+        [0.5, V8(5)],
+        [0.83, V8(6)]
+      ].forEach(([k, c]) =>
+        quad([a[0] + tx * l * k - tz * 0.7, lo + 22, a[1] + tz * l * k + tx * 0.7], tx, tz, l * 0.3, 10, c, 1.05)
+      );
+      strip(L, 0.7, lo + 13, 5.5, YY(1));
+      strip(L, 0.7, lo + 35.5, 5, YY(8));
+      strip(L, 0.6, lo + 0.3, 5, white, 0.95);
+      strip(L, 0.7, lo + 6, 3.4, YY(13));
+    } else if (tag === 3) {
+      /* 広告で埋まったビル */
+      const L = path(r, [14, -68], [38, -58]);
+      L.slice(1).forEach((q, i) => {
+        const p = L[i],
+          l = Math.hypot(q[0] - p[0], q[1] - p[1]),
+          tx = (q[0] - p[0]) / l,
+          tz = (q[1] - p[1]) / l,
+          n = l > 14 ? 2 : 1;
+        for (let k = 0; k < n; k++) {
+          const e = (k + 0.5) / n;
+          quad(
+            [p[0] + tx * l * e - tz * 0.7, lo + 9, p[1] + tz * l * e + tx * 0.7],
+            tx,
+            tz,
+            (l / n) * 0.92,
+            18,
+            V8((i * 2 + k + 3) % 8),
+            1.02
+          );
+        }
+      });
+      strip(L, 0.6, lo + 0.3, 4, white, 0.95);
+      strip(L, 0.7, lo + 5, 3, YY(5));
+    } else if (tag === 4) {
+      /* 二股の角に立つ銀の円筒 */
+      const x = -147,
+        z = -57,
+        h = H + 13,
+        o = mesh(
+          new T.CylinderGeometry(9, 9, h + 3, 40),
+          new T.MeshLambertMaterial({
+            color: '#d5d9dd',
+            emissive: '#aab4c0',
+            emissiveIntensity: window.SBN ? 0.35 : 0.05
+          })
+        );
+      o.position.set(x, lo + h / 2 - 1.5, z);
+      W.add(o);
+      for (let y = 5; y < h; y += 4.2) {
+        const g = mesh(
+          new T.CylinderGeometry(9.08, 9.08, 0.22, 40),
+          new T.MeshLambertMaterial({ color: '#8f979f' }),
+          false
+        );
+        g.position.set(x, lo + y, z);
+        W.add(g);
+      }
+      const C = [];
+      for (let a = -1.0; a <= 1.01; a += 0.2) C.push([x + 9.25 * Math.cos(a), z - 9.25 * Math.sin(a)]);
+      strip(C, 0, lo + h - 13, 11, V8(4), 1);
+      strip(C, 0, lo + 5, 4.5, YY(4));
+      const C2 = C;
+      strip(C2, 0, lo + 0.3, 4.4, white, 0.95);
+    }
+  }
+  /* 高架の線路と電車 */
+  const Y = gy(45, -44) + 8.5;
+  for (const p of D.rail)
+    for (let i = 0; i < p.length - 2; i += 2) {
+      const a = [p[i], p[i + 1]],
+        b = [p[i + 2], p[i + 3]],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (l < 0.5) continue;
+      const g = new T.BoxGeometry(4.6, 1.3, l + 0.6),
+        o = mesh(g, new T.MeshLambertMaterial({ color: '#9aa39a' }));
+      o.position.set((a[0] + b[0]) / 2, Y, (a[1] + b[1]) / 2);
+      o.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      W.add(o);
+    }
+  const big = [...D.rail].sort(
+      (a, b) => Math.hypot(b[0] - b.at(-2), b[1] - b.at(-1)) - Math.hypot(a[0] - a.at(-2), a[1] - a.at(-1))
+    )[0],
+    P = [];
+  for (let i = 0; i < big.length - 2; i += 2) {
+    const l = Math.hypot(big[i + 2] - big[i], big[i + 3] - big[i + 1]);
+    for (let k = 0; k < l; k++) P.push([lerp(big[i], big[i + 2], k / l), lerp(big[i + 1], big[i + 3], k / l)]);
+  }
+  let s0 = 0;
+  P.forEach((p, i) => {
+    if (Math.hypot(p[0] - 45, p[1] + 60) < Math.hypot(P[s0][0] - 45, P[s0][1] + 60)) s0 = i;
+  });
+  for (let c = -4; c <= 4; c++) {
+    const a = P[clamp(s0 + c * 20, 0, P.length - 1)],
+      b = P[clamp(s0 + c * 20 + 19, 0, P.length - 1)],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (l < 12) continue;
+    const g = new T.Group();
+    g.add(
+      mesh(
+        boxes([
+          [2.9, 3, 19.2, 0, 2.6, 0, '#dfe3e6'],
+          [3, 0.5, 19.2, 0, 1.6, 0, '#8ed04a'],
+          [2.7, 0.3, 19, 0, 4.2, 0, '#9aa2a8']
+        ])
+      )
+    );
+    const w = [];
+    for (let k = -4; k <= 4; k++) for (const s of [-1, 1]) w.push([0.1, 1, 1.5, s * 1.5, 2.9, k * 2.05, '#fff0cc']);
+    g.add(new T.Mesh(boxes(w), new T.MeshBasicMaterial({ vertexColors: true })));
+    g.position.set((a[0] + b[0]) / 2, Y + 0.6, (a[1] + b[1]) / 2);
+    g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+    W.add(g);
+  }
+  /* 止まったままの車とバス。背が低いので当たりはなし */
+  const car = [],
+    CC = ['#f2f2ee', '#1f2329', '#b8bec4', '#c8323c', '#2b4f9e', '#e9b52c', '#3c4a3f'];
+  for (const [w, p] of D.road)
+    if (w >= 13 && w < 44)
+      for (let i = 0; i < p.length - 2; i += 2) {
+        const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]),
+          tx = (p[i + 2] - p[i]) / l,
+          tz = (p[i + 3] - p[i + 1]) / l;
+        for (let k = 5; k < l - 3; k += 9) {
+          if (rnd() < 0.5) continue;
+          const o = (rnd() < 0.5 ? -1 : 1) * Math.min(3.4, w / 2 - 4.5),
+            x = p[i] + tx * k - tz * o,
+            z = p[i + 1] + tz * k + tx * o;
+          if (Math.hypot(x + 14, z + 48) < 40) continue;
+          car.push([x, z, Math.atan2(tx, tz), rnd() < 0.12, CC[(rnd() * 7) | 0]]);
+        }
+      }
+  for (const [x, z, a, bus, c] of car) {
+    const g = mesh(
+      boxes(
+        bus
+          ? [
+              [2.5, 2.7, 10.5, 0, 1.75, 0, c],
+              [2.56, 1, 9.6, 0, 2.1, 0, '#232b36']
+            ]
+          : [
+              [1.8, 0.75, 4.4, 0, 0.75, 0, c],
+              [1.6, 0.65, 2.3, 0, 1.4, 0.2, '#232b36', 0.85]
+            ]
+      )
+    );
+    g.position.set(x, gy(x, z), z);
+    g.rotation.y = a;
+    g.updateMatrix();
+    car.g = car.g || [];
+    car.g.push(g);
+    W.add(g);
+  }
+  /* 街路樹 */
+  const tr = [],
+    n = D.tree.length / 2,
+    tm = new T.InstancedMesh(
+      new T.IcosahedronGeometry(1, 1),
+      new T.MeshLambertMaterial({ color: '#4f7a3f', flatShading: true }),
+      n * 3
+    ),
+    m = new T.Matrix4(),
+    q0 = new T.Quaternion();
+  for (let i = 0; i < n; i++) {
+    const x = D.tree[i * 2],
+      z = D.tree[i * 2 + 1],
+      y = gy(x, z);
+    tr.push([0.5, 5, 0.5, x, y + 2.5, z, '#5b4a3a']);
+    [
+      [0, 6.6, 0, 2.7],
+      [1.3, 5.6, 0.7, 1.9],
+      [-1.2, 5.8, -0.8, 2]
+    ].forEach(([a, b, c, r], k) => tm.setMatrixAt(i * 3 + k, m.compose(V(x + a, y + b, z + c), q0, V(r, r, r))));
+  }
+  tm.castShadow = true;
+  W.add(tm, mesh(boxes(tr)));
 }

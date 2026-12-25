@@ -32,7 +32,7 @@ function goRage() {
       2.5
     );
 }
-/* 白磁の C: 光学迷彩。消えている間は攻撃できず、解いた直後にも短い間がある */
+/* 白磁の C: 光学迷彩。銃を撃つと解ける。近接とグレネードは、Cで解いてから使う */
 function cloakSkill(dt, lk) {
   const M = MECHS[me.mech],
     c = !!key.KeyC;
@@ -59,6 +59,20 @@ function cloakSkill(dt, lk) {
     } else tone('square', 200, 150, 0.1, 0.12);
   }
   me.kc = c;
+  /* 銃を撃つと自動で解ける。その1発はそのまま出る */
+  if (
+    me.hid &&
+    (btn.l || me.trig > 0) &&
+    !lk &&
+    ['gun', 'charge'].includes(W0().type) &&
+    me.mags[me.wep] > 0 &&
+    me.sw <= 0 &&
+    me.cool <= 0
+  ) {
+    off();
+    me.hush = 0;
+    return;
+  }
   if (me.hid) {
     me.ce -= dt / M.cloak;
     me.hush = 0.45;

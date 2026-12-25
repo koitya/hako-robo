@@ -149,7 +149,7 @@ function hud() {
       const e = me.ce === undefined ? 1 : me.ce,
         c = me.hid ? 'on' : e > 0.25 ? '' : 'no',
         t = me.hid
-          ? '迷彩中 攻撃できない(Cで解除) あと' + (e * MECHS[me.mech].cloak).toFixed(1) + '秒'
+          ? '迷彩中 撃つかCで解除 あと' + (e * MECHS[me.mech].cloak).toFixed(1) + '秒'
           : e >= 1
             ? 'C 光学迷彩 使える'
             : e > 0.25

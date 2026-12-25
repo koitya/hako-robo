@@ -285,9 +285,9 @@ function step(dt) {
     const ox = p.x,
       oz = p.z;
     p.x += v.x * dt;
-    if (walls(p, 'x')) v.x *= -0.05;
+    if (walls(p, 'x', 4, 17, v)) v.x *= -0.05;
     p.z += v.z * dt;
-    if (walls(p, 'z')) v.z *= -0.05;
+    if (walls(p, 'z', 4, 17, v)) v.z *= -0.05;
     cliff(p, ox, oz, v);
     p.x = clamp(p.x, -LIM, LIM);
     p.z = clamp(p.z, -LIM, LIM);

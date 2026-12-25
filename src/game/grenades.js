@@ -50,9 +50,9 @@ function fly(g, dt) {
     y = p.y;
   v.y -= 64 * MP.g * (g.gv || 1) * dt;
   p.x += v.x * dt;
-  if (walls(p, 'x', 0.9, 1)) v.x *= -0.45;
+  if (walls(p, 'x', 0.9, 1, v, 0.45)) v.x *= -0.45;
   p.z += v.z * dt;
-  if (walls(p, 'z', 0.9, 1)) v.z *= -0.45;
+  if (walls(p, 'z', 0.9, 1, v, 0.45)) v.z *= -0.45;
   p.y += v.y * dt;
   const c = ceilAt(p, y, 0.6, 1);
   if (p.y > c - 1.2) {

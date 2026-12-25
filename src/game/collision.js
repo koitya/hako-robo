@@ -18,6 +18,19 @@ function rayBox(o, d, b, max) {
     t1 = Math.min(t1, w);
     if (t0 > t1) return -1;
   }
+  /* 斜めの壁を持つ柱(prism) */
+  if (b.e)
+    for (const [x, z, c] of b.e) {
+      const v = x * d.x + z * d.z,
+        s = c - x * o.x - z * o.z;
+      if (Math.abs(v) < 1e-6) {
+        if (s < 0) return -1;
+        continue;
+      }
+      if (v > 0) t1 = Math.min(t1, s / v);
+      else t0 = Math.max(t0, s / v);
+      if (t0 > t1) return -1;
+    }
   return t0;
 }
 function cast(o, d, max) {
@@ -92,11 +105,29 @@ function castFoe(o, d, max) {
     }
   return { t, f };
 }
-const over = (b, p, q) => p.x > b.x0 - q && p.x < b.x1 + q && p.z > b.z0 - q && p.z < b.z1 + q;
+/* 上から見て、q だけ太らせた柱の中にいるか */
+const inB = (b, x, z, q) => {
+  if (x <= b.x0 - q || x >= b.x1 + q || z <= b.z0 - q || z >= b.z1 + q) return false;
+  if (b.e) for (const e of b.e) if (e[0] * x + e[1] * z >= e[2] + q) return false;
+  return true;
+};
+const over = (b, p, q) => inB(b, p.x, p.z, q);
+/* 斜めの柱で、一番近い面と、そこまでの深さ */
+function sideOf(b, p, q) {
+  let n = null,
+    m = 1e9;
+  for (const e of b.e) {
+    const d = e[2] + q - e[0] * p.x - e[1] * p.z;
+    if (!e[3] && d < m) {
+      m = d;
+      n = e;
+    }
+  }
+  return [n, m];
+}
 function floorAt(x, z, y, q = 4) {
   let h = groundH(x, z, y);
-  for (const b of solids)
-    if (x > b.x0 - q && x < b.x1 + q && z > b.z0 - q && z < b.z1 + q && b.h <= y + 2.5 && b.h > h) h = b.h;
+  for (const b of solids) if (b.h <= y + 2.5 && b.h > h && inB(b, x, z, q)) h = b.h;
   return h;
 }
 const blocks = (b, p, q, ht) => p.y < b.h - 2.5 && p.y + ht > (b.y0 || 0) + (b.y0 ? 0 : -1) && over(b, p, q);
@@ -104,6 +135,16 @@ const blocks = (b, p, q, ht) => p.y < b.h - 2.5 && p.y + ht > (b.y0 || 0) + (b.y
 function unstick(p, q, ht) {
   for (const b of solids)
     if (blocks(b, p, q, ht)) {
+      if (b.e) {
+        const [n, m] = sideOf(b, p, q),
+          up = b.h - p.y;
+        if (up < 4.5 && up < m) p.y = b.h;
+        else if (n) {
+          p.x += n[0] * (m + 0.01);
+          p.z += n[1] * (m + 0.01);
+        }
+        continue;
+      }
       const a = p.x - b.x0 + q,
         c = b.x1 + q - p.x,
         d = p.z - b.z0 + q,
@@ -125,10 +166,27 @@ function unstick(p, q, ht) {
       else p.z += e + 0.01;
     }
 }
-function walls(p, ax, q = 4, ht = 17) {
+/* v を渡すと、斜めの壁では壁に向かう勢いだけを消して、壁沿いに滑らせる(k は跳ね返り)。
+   斜めの壁に当たった時は true を返さず、walls.n に向きを残す */
+function walls(p, ax, q = 4, ht = 17, v = null, k = 0) {
   let hit = false;
   for (const b of solids)
     if (blocks(b, p, q, ht)) {
+      if (b.e) {
+        const [n, m] = sideOf(b, p, q);
+        if (!n || m > 7) continue;
+        p.x += n[0] * (m + 0.01);
+        p.z += n[1] * (m + 0.01);
+        walls.n = n;
+        if (v) {
+          const s = v.x * n[0] + v.z * n[1];
+          if (s < 0) {
+            v.x -= n[0] * s * (1 + k);
+            v.z -= n[1] * s * (1 + k);
+          }
+        }
+        continue;
+      }
       const lo = b[ax + '0'] - q,
         hi = b[ax + '1'] + q,
         l = p[ax] - lo,

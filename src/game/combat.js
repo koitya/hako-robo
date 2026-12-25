@@ -443,6 +443,21 @@ function normalAt(q) {
       q.y > b.h + 0.4
     )
       continue;
+    if (b.e) {
+      if (!inB(b, q.x, q.z, 0.4)) continue;
+      for (const [x, z, c, j] of b.e) {
+        const d = Math.abs(c - x * q.x - z * q.z);
+        if (!j && d < m) {
+          m = d;
+          n.set(x, 0, z);
+        }
+      }
+      if (Math.abs(b.h - q.y) < m) {
+        m = Math.abs(b.h - q.y);
+        n.set(0, 1, 0);
+      }
+      continue;
+    }
     for (const [d, x, y, z] of [
       [q.x - b.x0, -1, 0, 0],
       [b.x1 - q.x, 1, 0, 0],

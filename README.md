@@ -37,3 +37,5 @@
 - 予定と担当は [TODO.md](TODO.md) に書く
 
 使用ライブラリ: three.js、PeerJS(どちらもMITライセンス)
+
+渋谷マップのデータ: 建物の高さは国土交通省 Project PLATEAU(CC BY 4.0)、地面の高さは国土地理院 標高タイル、建物の形・道路・線路は © OpenStreetMap contributors(ODbL 1.0)を加工。抽出には [Tao119/shibuya-rush](https://github.com/Tao119/shibuya-rush) と [hocky0301/cell-city-shibuya](https://github.com/hocky0301/cell-city-shibuya) の整理済みデータを使用。`src/world/shibuya-data.js` は ODbL 1.0

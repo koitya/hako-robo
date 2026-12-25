@@ -268,13 +268,13 @@ function zeroThink(b, see, hidden, dist, want, L, dt) {
     b.zt = 0.7 + R() * 1.1;
     b.zv = (R() - 0.5) * 1.5;
     b.wp = null;
-    if (b.goal || (!see && !hidden)) b.wp = zeroRoute(b, b.goal || me.pos);
+    if (b.goal || (!see && !hidden)) b.wp = zeroRoute(b, b.goal || b.lk);
   }
   let burn = false;
   if (b.wp) {
     d.copy(b.wp).sub(p);
     const l = d.length();
-    burn = l > 70;
+    burn = l > (b.pl === 'cover' ? 20 : 70);
     if (l < 7) {
       b.zt = 0;
       d.set(0, 0, 0);

@@ -481,6 +481,66 @@ const later = (f, ms) =>
   );
 /* 1ラウンド開始。同じ場所を2回ずつ、位置を入れ替えて使う */
 const groundY = (x, z) => (MP.zero ? 142 : floorAt(x, z, MP.nav, 1));
+/* 出撃の道: 真後ろから、向いている方へまっすぐ低く飛んで来られる場所を探す。なければ null */
+function launchRoute(p, yaw) {
+  const f = V(-Math.sin(yaw), 0, -Math.cos(yaw));
+  for (const u of MP.zero ? [0] : [14, 22, 32])
+    for (const d of [120, 95, 75, 60, 45]) {
+      const s = p.clone().addScaledVector(f, -d),
+        e = p.clone();
+      s.y += u;
+      e.y += u;
+      if (Math.abs(s.x) > LIM || Math.abs(s.z) > LIM || s.y > MP.cap) continue;
+      if (MP.zero ? !zeroFree(s, 6) : s.y < groundY(s.x, s.z) + 4 || ceilAt(p, p.y, 4, 17) < e.y + 18) continue;
+      if (zeroClear(s, e)) return s;
+    }
+  return null;
+}
+/* 開始位置: 毎ラウンド、ばらばらに選ぶ。相手の場所を読めないよう、点対称にはしない */
+const lastAt = [];
+function pickSpawns() {
+  const seat = (x, z, X, Z) => {
+      const y = MP.zero ? 95 + R() * 100 : groundY(x, z),
+        p = V(x, y, z);
+      if (MP.zero ? !zeroFree(p, 16) : !freeSpot(x, z, y)) return null;
+      const w = V(X - x, 0, Z - z).normalize();
+      let best = null,
+        s = MP.zero ? 180 : 70;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * PI) / 2,
+          f = V(-Math.sin(a), 0, -Math.cos(a));
+        if (f.dot(w) < 0.25) continue;
+        const e = p.clone().addScaledVector(f, s);
+        if (Math.abs(e.x) > LIM || Math.abs(e.z) > LIM || !launchRoute(p, a)) continue;
+        const l = cast(V(x, y + 9, z), f, 300);
+        if (l < s || (MP.zero && !zeroClear(p, e))) continue;
+        s = l;
+        best = [x, y, z, a];
+      }
+      return best;
+    },
+    r = () => (R() * 2 - 1) * (LIM - 50);
+  for (let i = 0; i < 500; i++) {
+    const x = r(),
+      z = r(),
+      X = r(),
+      Z = r();
+    if (Math.hypot(x - X, z - Z) < 380 || Math.hypot(x, z) < 150 || Math.hypot(X, Z) < 150) continue;
+    if (lastAt.some(q => Math.hypot(q[0] - x, q[2] - z) < 110 || Math.hypot(q[0] - X, q[2] - Z) < 110) && i < 350)
+      continue;
+    const a = seat(x, z, X, Z),
+      b = a && seat(X, Z, x, z);
+    if (!b) continue;
+    /* 最初から見えている組は使わない */
+    const e = V(x, a[1] + 12, z),
+      d = V(X, b[1] + 9, Z).sub(e),
+      l = d.length();
+    if (cast(e, d.normalize(), l) >= l - 6) continue;
+    lastAt.splice(0, lastAt.length, a, b);
+    return [a, b];
+  }
+  return null;
+}
 function round() {
   dl++;
   if (!ref.round) {
@@ -492,7 +552,7 @@ function round() {
     snap = v => (Math.round(v / (PI / 2)) * PI) / 2,
     a = [q[0], groundY(q[0], q[1]), q[1], snap(Math.atan2(q[0] - q[2], q[1] - q[3]) + 0.01)],
     b = [q[2], groundY(q[2], q[3]), q[3], snap(Math.atan2(q[2] - q[0], q[3] - q[1]) + 0.01)];
-  ref.at = n % 2 ? [a, b] : [b, a];
+  ref.at = pickSpawns() || (n % 2 ? [a, b] : [b, a]);
   ref.ring = [(R() - 0.5) * 150, (R() - 0.5) * 150];
   ref.mech = [kit.mech, theirs.mech];
   ref.max = ref.mech.map(k => MECHS[k].hp);

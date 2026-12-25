@@ -1,11 +1,52 @@
 /* ===== COM =====
    友達との対戦と同じ進行に、通信の代わりに自前の頭脳をつなぐ。こちらが部屋主になり、COMの命中もここで判定する */
-/* fc は見続けた時に狙いが良くなる上限。鬼は、以前の「強い」と同じ */
+/* 強さは狙いの正確さより、立ち回り(tac)と避ける上手さ(ag)で付ける。
+   err=狙いのずれ tr=相手の動きへの付いていきやすさ(小さいほど、切り返しに置いていかれる)
+   fc=見続けた時に狙いが良くなる上限 */
 const CLV = [
-  { n: '弱い', re: 1.05, err: 11, lead: 0.15, mv: 0.7, ag: 0.15, fire: 0.36, dmg: 0.45, turn: 2.4, fc: 1.2 },
-  { n: '普通', re: 0.7, err: 7, lead: 0.4, mv: 0.85, ag: 0.35, fire: 0.55, dmg: 0.62, turn: 3.4, fc: 1.5 },
-  { n: '強い', re: 0.42, err: 4.2, lead: 0.65, mv: 0.94, ag: 0.55, fire: 0.78, dmg: 0.8, turn: 5, fc: 2.2 },
-  { n: '鬼', re: 0.2, err: 2, lead: 0.95, mv: 1, ag: 0.9, fire: 1, dmg: 1, turn: 8, fc: 99 }
+  {
+    n: '弱い',
+    re: 1.05,
+    err: 13,
+    lead: 0.2,
+    tr: 1.2,
+    mv: 0.75,
+    ag: 0.2,
+    tac: 0.15,
+    fire: 0.36,
+    dmg: 0.45,
+    turn: 2.4,
+    fc: 1.1
+  },
+  {
+    n: '普通',
+    re: 0.75,
+    err: 10,
+    lead: 0.5,
+    tr: 1.7,
+    mv: 0.9,
+    ag: 0.5,
+    tac: 0.5,
+    fire: 0.55,
+    dmg: 0.62,
+    turn: 3.2,
+    fc: 1.3
+  },
+  {
+    n: '強い',
+    re: 0.5,
+    err: 7.5,
+    lead: 0.75,
+    tr: 2.3,
+    mv: 1,
+    ag: 0.8,
+    tac: 0.85,
+    fire: 0.78,
+    dmg: 0.8,
+    turn: 4.2,
+    fc: 1.6
+  },
+  { n: '鬼', re: 0.3, err: 6, lead: 0.95, tr: 2.8, mv: 1, ag: 1, tac: 1, fire: 1, dmg: 1, turn: 6, fc: 1.8 }
 ];
 const CRANGE = {
   uzi: 45,
@@ -454,6 +495,114 @@ function comFire(k, aim) {
     b.relK = k;
   }
 }
+/* 立ち回りの行き先を探す。
+   cover=相手から見えない近くの物陰 / flank=相手の背中側か横で、こちらに都合のいい距離 */
+function comSpot(kind, want) {
+  const p = COM.p,
+    q = COM.lk || me.pos,
+    e = q.clone().setY(q.y + 12),
+    fx = -Math.sin(me.yaw),
+    fz = -Math.cos(me.yaw),
+    n = NG.n ? NG.X.length : 0;
+  if (!MP.zero && !n) return null;
+  let best = null,
+    s = 1e9;
+  for (let i = 0; i < (kind === 'cover' ? 44 : 60); i++) {
+    let c;
+    if (MP.zero) {
+      c = rv(1)
+        .normalize()
+        .multiplyScalar(25 + R() * (kind === 'cover' ? 95 : 190))
+        .add(p);
+      c.set(clamp(c.x, -LIM, LIM), clamp(c.y, MP.low + 4, MP.cap - 20), clamp(c.z, -LIM, LIM));
+      if (!zeroFree(c, 8)) continue;
+    } else {
+      const k = (R() * n) | 0;
+      c = V(NG.X[k], NG.Y[k], NG.Z[k]);
+    }
+    const l = c.distanceTo(p),
+      d = c.distanceTo(q);
+    if (l > (kind === 'cover' ? 120 : 260) || d < 26) continue;
+    const t = c
+        .clone()
+        .setY(c.y + 9)
+        .sub(e),
+      m = t.length(),
+      seen = cast(e, t.normalize(), m) >= m - 4;
+    let v;
+    if (kind === 'cover') {
+      if (seen) continue;
+      v = l + Math.max(0, 40 - d) * 2 + Math.abs(c.y - p.y) * 0.8;
+    } else {
+      /* 相手の正面ほど損。横や背中に出られる所を選ぶ */
+      const g = ((c.x - q.x) * fx + (c.z - q.z) * fz) / (Math.hypot(c.x - q.x, c.z - q.z) || 1);
+      v =
+        Math.abs(d - want) +
+        /* 攻める方角は毎回変える(同じ所から来ないように) */
+        (1 - Math.cos(Math.atan2(c.x - q.x, c.z - q.z) - COM.ang)) * 45 +
+        g * 45 +
+        l * 0.35 +
+        (seen ? 0 : 25) -
+        clamp(c.y - q.y, 0, 40) * 0.6;
+    }
+    if (v < s) {
+      s = v;
+      best = c;
+    }
+  }
+  return best;
+}
+/* 作戦を切り替える。fight=撃ち合う cover=隠れて立て直す flank=回り込む push=隙に詰める */
+function comPlan(b, L, see, dist, want, dt) {
+  const hp = ref.hp[1],
+    set = (k, t, g = null) => {
+      b.pl = k;
+      b.pt = t;
+      b.tg = g;
+      b.gl = b.nv = b.zt = 0;
+      if (k === 'flank') b.ang = R() * PI * 2;
+    };
+  b.pt -= dt;
+  b.took = Math.max(0, (b.took || 0) - dt * 7);
+  if (hp < b.php) b.took += b.php - hp;
+  b.php = hp;
+  if (b.pt > 0) {
+    if (b.tg && b.p.distanceTo(b.tg) < (MP.zero ? 12 : 9)) {
+      if (b.pl === 'cover' && !see) {
+        /* 物陰に着いた。撃ち直せるまで待って、違う所から出る */
+        b.tg = null;
+        b.hold = 0.35 + R() * 0.7;
+      } else set('fight', 1.6 + R() * 2);
+    }
+    if (b.hold > 0) {
+      b.hold -= dt;
+      if (b.rel > 0 || b.over) b.hold = Math.max(b.hold, 0.1);
+      if (see || b.hold <= 0) {
+        b.hold = 0;
+        const g = !see && R() < L.tac && comSpot('flank', want);
+        if (g) set('flank', 6, g);
+        else set('fight', 1.5 + R() * 2);
+      }
+    } else if (b.pl === 'flank' && see && dist < want * 1.15) set('fight', 1.8 + R() * 2);
+    /* 撃ち合いの最中でも、痛い目を見たら引く */
+    if (b.pl === 'fight' && see && b.took > 26 && R() < dt * 5 * L.tac) b.pt = 0;
+    if (b.pt > 0) return;
+  }
+  const weak = me.rel > 0 || me.over || me.stun > 0 || ref.hp[0] < ref.max[0] * 0.3,
+    bad = b.rel > 0 || b.over || b.took > 22 || hp < ref.max[1] * 0.35;
+  if (R() < (see ? L.tac : Math.max(0.7, L.tac))) {
+    if (bad && !weak) {
+      const g = comSpot('cover', want);
+      if (g) return set('cover', 4.5, g);
+    }
+    if (weak && !bad && see) return set('push', 1.6 + R());
+    if (!see || R() < 0.45) {
+      const g = comSpot('flank', want);
+      if (g) return set('flank', 6, g);
+    }
+  }
+  set('fight', 1.4 + R() * 2.2);
+}
 function comStep(dt) {
   const b = COM,
     f = ri,
@@ -502,7 +651,18 @@ function comStep(dt) {
       eo: V(),
       et: 0,
       burst: 1,
-      goal: null
+      goal: null,
+      pl: 'fight',
+      pt: 0.1,
+      ang: R() * PI * 2,
+      tg: null,
+      hold: 0,
+      took: 0,
+      php: ref.hp[1],
+      lk: V(-b.p.x * 0.5, b.p.y, -b.p.z * 0.5),
+      sr: 0,
+      tv: V(),
+      jk: 1
     });
     for (const k of [M.gun, b.far, b.near]) if (WEAPONS[k].mag) b.mag[k] = WEAPONS[k].mag;
     f.lockT = 0;
@@ -534,6 +694,22 @@ function comStep(dt) {
     see = !hidden && cast(eye, to, dist) > dist - 6;
   b.see = see ? b.see + dt : Math.max(0, b.see - dt * 3);
   b.lost = see ? 0 : b.lost + dt;
+  /* 相手の居場所: 見えた時と、近くの音だけで知る。見失ったら最後の場所を探し、長引いたら大まかに気付く */
+  b.sr -= dt;
+  if (see) b.lk.copy(me.pos);
+  else if (b.sr <= 0) {
+    b.sr = 0.8;
+    const loud = me.boost || me.recoil > 0.3,
+      near = b.lk.distanceTo(p) < 26;
+    if (!hidden && loud && dist < 170) b.lk.copy(me.pos).add(V((R() - 0.5) * 24, 0, (R() - 0.5) * 24));
+    else if (near || b.lost > 7) {
+      const w = clamp(110 - b.lost * 6, 30, 110);
+      b.lk.copy(me.pos).add(V((R() - 0.5) * 2 * w, 0, (R() - 0.5) * 2 * w));
+      b.sr = 2.5;
+    }
+    b.lk.x = clamp(b.lk.x, -LIM, LIM);
+    b.lk.z = clamp(b.lk.z, -LIM, LIM);
+  }
   b.hurt -= dt;
   b.dodge -= dt;
   b.mc -= dt;
@@ -599,7 +775,8 @@ function comStep(dt) {
     f.cloakTo = b.hid > 0 ? 1 : 0;
   }
   /* 行き先 */
-  const want = k === 'drone' ? 130 : CRANGE[k];
+  const want = b.pl === 'push' ? Math.min(CRANGE[k], 30) : k === 'drone' ? 130 : CRANGE[k];
+  if (fight && !f.drn && !b.ml) comPlan(b, L, see, dist, want, dt);
   b.gl -= dt;
   if (b.gl <= 0) {
     b.gl = 0.5 + R() * 0.9;
@@ -621,6 +798,7 @@ function comStep(dt) {
       });
       if (h) b.goal = V(h.x, h.y, h.z);
     }
+    if (!b.goal) b.goal = b.tg;
     if (b.g && see && R() < 0.16 * L.ag + 0.05) b.hop = 0.35 + R() * 0.7;
   }
   let dx = 0,
@@ -633,9 +811,20 @@ function comStep(dt) {
   const hx = me.pos.x - p.x,
     hz = me.pos.z - p.z,
     hl = Math.hypot(hx, hz) || 1;
+  /* 物陰で待つ間は動かない。撃ち合いでは、不規則に短く踏み出して的を絞らせない */
+  const still = b.hold > 0 && !see && !b.goal;
+  b.jk -= dt;
+  if (see && b.jk <= 0) {
+    b.jk = lerp(3.2, 1.1, L.ag) * (0.6 + R() * 0.8);
+    if (b.e > 35 && b.dodge <= 0 && R() < 0.35 + L.ag * 0.6) {
+      b.dodge = 0.28 + R() * 0.3;
+      if (R() < 0.6) b.side *= -1;
+    }
+  }
   const zt = MP.zero ? zeroThink(b, see, hidden, dist, want, L, dt) : null,
-    chase = !see && !hidden,
-    far = b.goal ? Math.hypot(b.goal.x - p.x, b.goal.z - p.z) : hl;
+    chase = !see && !hidden && !still,
+    at0 = b.goal || (see ? me.pos : b.lk),
+    far = b.goal ? Math.hypot(b.goal.x - p.x, b.goal.z - p.z) : Math.hypot(at0.x - p.x, at0.z - p.z);
   if (zt) {
     dx = zt.d.x;
     dz = zt.d.z;
@@ -644,10 +833,10 @@ function comStep(dt) {
     b.nv = (b.nv || 0) - dt;
     if (b.nv <= 0) {
       b.nv = 0.9;
-      const g = b.goal || me.pos;
+      const g = at0;
       navTo(g.x, g.y, g.z, M.fly ? 9 : 5, p);
     }
-    if (far > 18 || Math.abs((b.goal || me.pos).y - p.y) > 12) {
+    if (far > 18 || Math.abs(at0.y - p.y) > 12) {
       const q = navNext(p);
       dx = q.x - p.x;
       dz = q.z - p.z;
@@ -658,8 +847,8 @@ function comStep(dt) {
       if (wait) {
         if (Math.hypot(dx, dz) < 3) dx = dz = 0;
       } else if (Math.hypot(dx, dz) < 3 && !q.on) {
-        dx = (b.goal || me.pos).x - p.x;
-        dz = (b.goal || me.pos).z - p.z;
+        dx = at0.x - p.x;
+        dz = at0.z - p.z;
       }
     } else if (b.goal) {
       dx = b.goal.x - p.x;
@@ -667,17 +856,21 @@ function comStep(dt) {
       gy = b.goal.y;
       if (far < 4) dx = dz = 0;
     } else {
-      dx = hx;
-      dz = hz;
-      gy = me.pos.y;
+      dx = at0.x - p.x;
+      dz = at0.z - p.z;
+      gy = at0.y;
     }
-    boost = far > 60 && gy - p.y < 4 && b.e > 45 && !wait;
+    /* 隠れる時と、狙われながら走る時は、短い距離でもダッシュする */
+    const run = b.goal && (b.pl === 'cover' || b.dodge > 0);
+    boost = far > (run ? 14 : 60) && gy - p.y < 4 && b.e > (run ? 12 : 45) && !wait;
+  } else if (still) {
+    dx = dz = 0;
   } else {
     const e = clamp((hl - want) / 30, -1, 1),
       s = b.side * (1 - Math.abs(e) * 0.55);
     dx = (hx / hl) * e - (hz / hl) * s;
     dz = (hz / hl) * e + (hx / hl) * s;
-    boost = hl > want + 45;
+    boost = hl > want + (b.pl === 'push' ? 12 : 45);
   }
   if (shots.some(s => s.on && !s.enemy && s.home === ri) && R() < dt * 3 * L.ag) b.dodge = 0.7;
   if (b.dodge > 0 && !b.goal && !zt) {
@@ -889,7 +1082,7 @@ function comStep(dt) {
   /* 進めていなければ、別の方へ抜け出す */
   b.ck += dt;
   if (b.ck > 1.1) {
-    if (mv && !b.ml && p.distanceTo(b.cp) < 7) {
+    if (mv && !still && !b.ml && p.distanceTo(b.cp) < 7) {
       const a = R() * PI * 2;
       if (!wait) b.un = 0.7 + R() * 0.6;
       b.ux = Math.sin(a);
@@ -911,10 +1104,11 @@ function comStep(dt) {
       .copy(rv(1))
       .normalize()
       .multiplyScalar(
-        (L.err * (0.5 + dist / 130) * (me.boost ? 1.7 : 1) * (b.g ? 1 : 1.3)) /
+        (L.err * (0.5 + dist / 130) * (me.boost ? 1.6 : 1) * (b.g ? 1 : 1.25) * (f.boost ? 1.35 : 1)) /
           Math.min(L.fc, 1 + Math.max(0, b.see - L.re) * 0.5)
       );
   }
+  b.tv.lerp(me.vel, 1 - Math.exp(-L.tr * dt));
   const drn =
     me.drn &&
     me.drn.p.distanceTo(eye) < 150 &&
@@ -923,10 +1117,12 @@ function comStep(dt) {
       : null;
   const aim = (drn ? drn.p.clone() : k === 'bazooka' && me.ground ? tg.clone().setY(me.pos.y + 2) : tg.clone())
       .addScaledVector(
-        drn ? drn.v : me.vel,
+        drn ? drn.v : b.tv,
         Math.min(1, dist / (wp.speed || 900)) * L.lead * (wp.rocket && k === 'swarm' ? 0 : 1)
       )
-      .add(b.eo),
+      .add(b.eo)
+      /* 目が追いつかない分、急な動きの後ろを撃つ */
+      .addScaledVector(tmp.copy(b.tv).sub(me.vel), drn ? 0 : 0.14),
     ad = aim.clone().sub(eye).normalize();
   const ty = see || drn ? Math.atan2(-ad.x, -ad.z) : mv && Math.hypot(dx, dz) > 0.05 ? Math.atan2(-dx, -dz) : b.yaw,
     df = Math.atan2(Math.sin(ty - b.yaw), Math.cos(ty - b.yaw));
@@ -957,7 +1153,7 @@ function comStep(dt) {
       q = b.mech === 'quad' ? tubeAt({ yaw: b.yaw, pos: p }, R() < 0.5 ? 1 : -1) : eye.clone(),
       g = me.pos
         .clone()
-        .addScaledVector(me.vel, T0 * L.lead)
+        .addScaledVector(b.tv, T0 * L.lead)
         .sub(q)
         .divideScalar(T0);
     if (!MP.zero) g.y += 32 * T0;

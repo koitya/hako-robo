@@ -1579,6 +1579,25 @@ const LAUNCH = (() => {
   /* ================= 街へ飛び出す ================= */
   /* 開始位置の後ろの高い所から、建物に当たらない道を探す */
   function route() {
+    if (MP.zero) {
+      /* 宇宙空間: 真後ろから。機体の太さで通れる道だけを使う */
+      const f = V(-Math.sin(home.yaw), 0, -Math.cos(home.yaw));
+      for (const d of [120, 95, 70, 45])
+        for (const u of [0, 25, -25, 50]) {
+          const s = home.p.clone().addScaledVector(f, -d);
+          s.y += u;
+          if (
+            Math.abs(s.x) <= LIM &&
+            Math.abs(s.z) <= LIM &&
+            s.y < MP.cap &&
+            s.y > MP.low &&
+            zeroFree(s, 6) &&
+            zeroClear(s, home.p)
+          )
+            return s;
+        }
+      return home.p.clone().addScaledVector(f, -20);
+    }
     const y = home.yaw,
       b = V(Math.sin(y), 0, Math.cos(y)),
       h = home.p.clone(),
@@ -1613,7 +1632,7 @@ const LAUNCH = (() => {
       z = k * (2 - k),
       o = me.pos.clone();
     me.pos.copy(fly).lerp(home.p, z);
-    me.pos.y += Math.sin(k * Math.PI) * 7;
+    if (!MP.zero) me.pos.y += Math.sin(k * Math.PI) * 7;
     if (dt > 0) me.vel.copy(me.pos).sub(o).divideScalar(dt).clampLength(0, 215);
     me.ground = k >= 1 && !MP.zero;
     me.boost = k < 0.93;

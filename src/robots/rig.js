@@ -7885,7 +7885,7 @@ const RIG = (() => {
       ab = 0;
     /* 体を倒して飛んでいる間は、脚を後ろへ流す */
     const ground = me.ground && !(me.la > 0.3 && !ml),
-      dash = ground && (me.boost || (ml && sp > 40)) && sp > 16,
+      dash = ground && (me.boost || me.skid || (ml && sp > 40)) && sp > 16,
       run = dash && (k === 'fast' || k === 'lady');
     g.run = run;
     g.wk = 0;
@@ -7942,7 +7942,7 @@ const RIG = (() => {
       drop = (F ? 1.2 : 1.1) * big + dip * 0.9 * big - hop;
     } else if (ground && !ml && !me.boost && sp > 4) {
       /* 歩き: 接地中の足は、機体が進む速さとぴったり同じ速さで後ろへ動く(滑らない) */
-      const A = clamp(sp * 0.17, 1.7, k === 'fast' ? 6.2 : 5.0) * big,
+      const A = clamp(sp * 0.17, 1.7, k === 'fast' ? 7 : 6.2) * big,
         be = 0.47,
         TL = k === 'heavy' ? 2.6 : k === 'fast' ? 2.8 : 2.3,
         fr = (sp * be) / (2 * A),

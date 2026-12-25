@@ -189,8 +189,38 @@ function step(dt) {
             : 0,
         k = me.boost ? 4.5 : me.ground ? (mv ? 7 : 6) : 1.6;
       const fly = me.boost && !me.ground;
-      v.x = damp(v.x, dx * sp * (fly ? puC : 1), k, dt);
-      v.z = damp(v.z, dz * sp * (fly ? puC : 1), k, dt);
+      const hv = Math.hypot(v.x, v.z);
+      if (!me.boost && !lk && !root0 && !me.guard && me.stun <= 0 && hv > TUNE.walk * sk * 1.08) {
+        /* 勢い: 走りより速い間は、急に止まらず滑る。空中ではほとんど減らない */
+        const g = me.ground ? 1 : 0.4;
+        if (mv) {
+          const a = v.x * dx + v.z * dz,
+            a1 = damp(a, sp, a > sp ? TUNE.slide * g : 7, dt),
+            e = Math.exp(-(me.ground ? 3.4 : 1.4) * dt);
+          v.x = dx * a1 + (v.x - dx * a) * e;
+          v.z = dz * a1 + (v.z - dz * a) * e;
+        } else {
+          const e = Math.exp(-TUNE.brake * g * dt);
+          v.x *= e;
+          v.z *= e;
+        }
+        if (me.ground && R() < dt * 34)
+          emit(
+            puffs,
+            tmp.set(p.x, p.y + 0.8, p.z).add(rv(2.5)),
+            V(-v.x * 0.15, 4, -v.z * 0.15).add(rv(6)),
+            0.4 + R() * 0.3,
+            1.1,
+            1.5,
+            '#c4baa8',
+            '#8b867d',
+            0,
+            2.5
+          );
+      } else {
+        v.x = damp(v.x, dx * sp * (fly ? puC : 1), k, dt);
+        v.z = damp(v.z, dz * sp * (fly ? puC : 1), k, dt);
+      }
       /* スペース: 跳んで、そのまま押し続けるか空中で押し直すと、真上へ噴かして上がる。ダッシュと同時に使える */
       if (spN) {
         const F = Mm.fly || 1;
@@ -280,8 +310,8 @@ function step(dt) {
         wave(tmp.copy(p).setY(p.y + 1), 30, '#ffe0b0');
         bump(1);
         tone('sine', 70, 24, 0.5, 0.8);
-        v.x *= 0.35;
-        v.z *= 0.35;
+        v.x *= 0.6;
+        v.z *= 0.6;
       }
       if (!wasG && v.y < -8) {
         landV = clamp(-v.y / 60, 0.25, 1.3);

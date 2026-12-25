@@ -20,15 +20,15 @@ function prism(ps, h, seam = () => false) {
       z = (-(b[0] - a[0]) / l) * s;
     e.push([x, z, x * a[0] + z * a[1], seam(i)]);
   }
-  /* とがった角は、太らせた時に見えない壁が長く伸びるので、角で切る */
+  /* 角を切る。とがった角の見えない壁を防ぎ、並んだビルの少しの段差に引っかからず滑れる */
   for (let i = 0; i < n; i++) {
     const p = e[(i + n - 1) % n],
       q = e[i];
-    if (p[0] * q[0] + p[1] * q[1] > -0.2) continue;
+    if (p[3] || q[3] || p[0] * q[0] + p[1] * q[1] > 0.7) continue;
     const x = p[0] + q[0],
       z = p[1] + q[1],
       l = Math.hypot(x, z);
-    if (l > 0.02) e.push([x / l, z / l, (x * ps[i][0] + z * ps[i][1]) / l, p[3] || q[3]]);
+    if (l > 0.02) e.push([x / l, z / l, (x * ps[i][0] + z * ps[i][1]) / l, false]);
   }
   const X = ps.map(p => p[0]),
     Z = ps.map(p => p[1]);
@@ -308,7 +308,6 @@ function mkShibuya(W, sol, roofs) {
     glass = ['#9fb4c4', '#acc0cc', '#8ea3b4', '#b3c0c8'],
     shade = (c, v) => '#' + new T.Color(c).multiplyScalar(v).getHexString();
   const front = [];
-  const RL = D.rail;
   for (const [H, q, parts, tag] of D.bl) {
     const r = [];
     for (let i = 0; i < q.length; i += 2) r.push([q[i] / 10, q[i + 1] / 10]);
@@ -380,37 +379,19 @@ function mkShibuya(W, sol, roofs) {
           vertexColors: true,
           emissive: '#fff',
           emissiveMap: b,
-          emissiveIntensity: window.SBN ? 0.95 : 0.12
+          emissiveIntensity: 0.95
         })
       )
     );
   W.add(mesh(geo(P2, N2, C2)));
-  signs(W, D, gy, front, RL);
+  signs(W, D, gy, front, sol);
   return { h, top: h.reduce((a, b) => Math.max(a, b), 0) };
 }
 
 /* 看板・大型ビジョン・店の明かり・高架。言葉は一般名詞だけ、絵はこのゲームの物だけ */
-function signs(W, D, gy, front, RL) {
+function signs(W, D, gy, front, sol) {
   const pick = a => a[(rnd() * a.length) | 0],
     NE = ['#ff2f5e', '#ffcf2e', '#19c8ff', '#28e08a', '#ff7a1a', '#e64bff', '#f4f6ff', '#2b6bff'],
-    TX = [
-      'カラオケ',
-      'ラーメン',
-      '居酒屋',
-      '喫茶',
-      '古着',
-      '焼肉',
-      '寿司',
-      '眼鏡',
-      '楽器',
-      '映画館',
-      '書店',
-      '靴',
-      '美容室',
-      '遊技場',
-      '酒場',
-      '薬局'
-    ],
     A = 2048;
   /* 上半分=大型ビジョン8面(512×512)、下=縦看板16枚(128×512)、一番下=横看板16枚(512×128) */
   const robo = (g, x, y, s, c) => {
@@ -458,37 +439,74 @@ function signs(W, D, gy, front, RL) {
           g.restore();
         }
         g.globalAlpha = 1;
-        if (i % 2 === 0) robo(g, x + 256, y + 190, 2.5, ['#1f7f78', '#c8323c', '#2b4f9e', '#d98a1e'][i >> 1]);
-        g.fillStyle = '#fff';
-        g.strokeStyle = '#0d1220';
-        g.lineWidth = 18;
-        g.lineJoin = 'round';
-        const t = ['出撃', '市街戦', '箱ロボ', '開戦', '最大出力', '急降下', '整備中', '合言葉'][i];
-        font(t.length > 3 ? 112 : 150);
-        g.strokeText(t, x + 256, y + (i % 2 ? 256 : 440));
-        g.fillText(t, x + 256, y + (i % 2 ? 256 : 440));
+        if (i % 2 === 0) robo(g, x + 256, y + 205, 3, ['#1f7f78', '#c8323c', '#2b4f9e', '#d98a1e'][i >> 1]);
+        if (i % 2) {
+          /* 抽象的な模様だけの画面 */
+          g.fillStyle = '#fff';
+          for (let q = 0; q < 5; q++) {
+            g.globalAlpha = 0.9 - q * 0.16;
+            g.lineWidth = 26 - q * 4;
+            g.strokeStyle = q % 2 ? NE[(i + q) % 8] : '#fff';
+            g.beginPath();
+            if (i === 1) g.arc(x + 256, y + 256, 50 + q * 48, 0, 7);
+            else if (i === 3)
+              for (let k = 0; k <= 16; k++) g.lineTo(x + k * 32, y + 110 + q * 70 + Math.sin(k * 0.8 + q) * 40);
+            else g.rect(x + 60 + q * 34, y + 60 + q * 34, 392 - q * 68, 392 - q * 68);
+            g.stroke();
+          }
+          g.globalAlpha = 1;
+        }
         g.restore();
       }
+      /* 看板: ほとんどは色と印だけ。文字は縦横それぞれ16枚中2枚に絞る */
+      const mark = (n, x, y, q, c) => {
+        g.fillStyle = g.strokeStyle = c;
+        g.lineWidth = q * 0.22;
+        g.beginPath();
+        if (n === 0) g.arc(x, y, q * 0.8, 0, 7);
+        else if (n === 1) g.rect(x - q * 0.7, y - q * 0.7, q * 1.4, q * 1.4);
+        else if (n === 2)
+          for (let a = 0; a < 10; a++)
+            g.lineTo(
+              x + Math.sin(a * 0.6283) * q * (a % 2 ? 0.45 : 1),
+              y - Math.cos(a * 0.6283) * q * (a % 2 ? 0.45 : 1)
+            );
+        else for (const a of [0, 2.094, 4.189]) g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q);
+        g.closePath();
+        n === 0 ? g.stroke() : g.fill();
+      };
+      const word = { 3: '喫茶', 10: '酒場' },
+        wide = { 5: '楽器', 12: '映画' };
       for (let i = 0; i < 16; i++) {
-        const c = NE[i % 8],
-          inv = i % 3 === 0,
+        const c = NE[(i * 3) % 8],
+          inv = i % 2 === 0,
           x = i * 128,
-          t = TX[i];
-        g.fillStyle = inv ? '#10131c' : c;
-        g.fillRect(x, 1024, 128, 512);
-        g.fillStyle = inv ? c : ['#ffcf2e', '#f4f6ff', '#28e08a'].includes(c) ? '#141821' : '#fff';
-        const n = Math.min(108, 470 / t.length);
-        font(n);
-        [...t].forEach((k, q) =>
-          g.fillText(k === 'ー' ? '｜' : k, x + 64, 1024 + 256 + (q - (t.length - 1) / 2) * n * 1.05)
-        );
-        const X = (i % 4) * 512,
+          bg = inv ? '#141824' : c,
+          fg = inv ? c : 'rgba(255,255,255,.92)',
+          X = (i % 4) * 512,
           Y = 1536 + (i >> 2) * 128;
-        g.fillStyle = inv ? c : '#10131c';
+        g.fillStyle = bg;
+        g.fillRect(x, 1024, 128, 512);
         g.fillRect(X, Y, 512, 128);
-        g.fillStyle = inv ? (['#ffcf2e', '#f4f6ff', '#28e08a'].includes(c) ? '#141821' : '#fff') : c;
-        font(92);
-        g.fillText(t, X + 256, Y + 68);
+        g.fillStyle = fg;
+        if (word[i]) {
+          font(96);
+          [...word[i]].forEach((k, q) => g.fillText(k, x + 64, 1210 + q * 130));
+        } else if (i % 4 === 1) for (let q = 0; q < 4; q++) g.fillRect(x + 14, 1050 + q * 124, 100, 64);
+        else if (i % 4 === 2) g.fillRect(x + 48, 1050, 32, 460);
+        else {
+          mark(i % 4 ? 2 : i % 3, x + 64, 1110, 40, fg);
+          g.fillRect(x + 54, 1190, 20, 310);
+        }
+        g.fillStyle = fg;
+        if (wide[i]) {
+          font(88);
+          g.fillText(wide[i], X + 256, Y + 68);
+        } else if (i % 3 === 0) g.fillRect(X + 20, Y + 50, 472, 28);
+        else if (i % 3 === 1) {
+          mark(i % 4, X + 70, Y + 64, 36, fg);
+          g.fillRect(X + 140, Y + 54, 340, 20);
+        } else for (let q = 0; q < 6; q++) g.fillRect(X + 20 + q * 80, Y + 28, 60, 72);
       }
       /* 1階の店先: ショーウィンドウと入口 */
       g.fillStyle = '#2b3038';
@@ -557,7 +575,7 @@ function signs(W, D, gy, front, RL) {
           c = !c;
       return c;
     });
-  landmarks(W, D, gy, front, quad, V8, TT, YY, BX);
+  landmarks(W, D, gy, front, quad, V8, TT, YY, BX, sol);
   for (const [r0, lo, , t, H, tag] of front) {
     if (tag) continue;
     let ar = 0;
@@ -608,8 +626,8 @@ function signs(W, D, gy, front, RL) {
         return;
       }
       /* 袖看板 */
-      if (D0 < 330) {
-        const n = H > 90 ? 1 : 1 + ((rnd() * 2) | 0);
+      {
+        const n = rnd() < 0.5 ? 1 : 0;
         for (let q = 0; q < n; q++) {
           const e = q ? -l / 2 + 1.2 : l / 2 - 1.2,
             h = clamp((t - g0) * 0.5, 6, 17),
@@ -617,15 +635,15 @@ function signs(W, D, gy, front, RL) {
             [x, z] = at(e, w / 2 + 0.6),
             y = g0 + 6 + rnd() * Math.max(0, t - g0 - 7 - h),
             c = TT((rnd() * 16) | 0);
-          for (const j of [-1, 1]) quad([x + tx * 0.3 * j, y, z + tz * 0.3 * j], -nx * j, -nz * j, w, h, c);
+          for (const j of [-1, 1]) quad([x + tx * 0.3 * j, y, z + tz * 0.3 * j], -nx * j, -nz * j, w, h, c, 0.85);
         }
-        if (rnd() < 0.55 && H < 60) {
+        if (rnd() < 0.3 && H < 60) {
           const w = l * 0.8,
             [x, z] = at(0, 0.6);
-          quad([x, t - w * 0.25 - 2, z], tx, tz, w, w * 0.25, YY((rnd() * 16) | 0));
+          quad([x, t - w * 0.25 - 2, z], tx, tz, w, w * 0.25, YY((rnd() * 16) | 0), 0.8);
         }
         /* 屋上の看板 */
-        if (!roofed && H < 60 && l > 10 && rnd() < 0.5) {
+        if (!roofed && H < 60 && l > 10 && rnd() < 0.3) {
           roofed = true;
           const w = Math.min(l * 0.85, 26),
             h = w * 0.5,
@@ -650,7 +668,7 @@ function signs(W, D, gy, front, RL) {
 }
 
 /* 交差点を囲む目印の建物、高架と電車、街路樹。形だけを寄せ、名前とロゴは入れない */
-function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
+function landmarks(W, D, gy, front, quad, V8, TT, YY, BX, sol) {
   const near = (r, x, z) => {
     let b = 0,
       m = 1e9;
@@ -715,8 +733,8 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
       const L = path(r, [-42, -91], [-7, -94]);
       strip(L, 0.7, lo + 12, 27, V8(2), 1.05);
       strip(L, 0.6, lo + 0.3, 5, white, 0.95);
-      strip(L, 0.7, lo + 6, 4, YY(4));
-      strip(L, 0.7, lo + 42, 7, YY(10));
+      strip(L, 0.7, lo + 7, 1.6, YY(0));
+      strip(L, 0.7, lo + 42.5, 1.6, YY(0));
     } else if (tag === 2) {
       /* 駅前のビル: 交差点を向く画面を上下に重ねる */
       const L = path(r, [-58, -39], [-54, 5]);
@@ -735,10 +753,9 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
       ].forEach(([k, c]) =>
         quad([a[0] + tx * l * k - tz * 0.7, lo + 22, a[1] + tz * l * k + tx * 0.7], tx, tz, l * 0.3, 10, c, 1.05)
       );
-      strip(L, 0.7, lo + 13, 5.5, YY(1));
-      strip(L, 0.7, lo + 35.5, 5, YY(8));
+      strip(L, 0.7, lo + 16, 1.6, YY(6));
+      strip(L, 0.7, lo + 36.5, 1.6, YY(6));
       strip(L, 0.6, lo + 0.3, 5, white, 0.95);
-      strip(L, 0.7, lo + 6, 3.4, YY(13));
     } else if (tag === 3) {
       /* 広告で埋まったビル */
       const L = path(r, [14, -68], [38, -58]);
@@ -756,13 +773,13 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
             tz,
             (l / n) * 0.92,
             18,
-            V8((i * 2 + k + 3) % 8),
+            V8((i * 2 + k + 3) % 7),
             1.02
           );
         }
       });
       strip(L, 0.6, lo + 0.3, 4, white, 0.95);
-      strip(L, 0.7, lo + 5, 3, YY(5));
+      strip(L, 0.7, lo + 5.5, 1.2, YY(0));
     } else if (tag === 4) {
       /* 二股の角に立つ銀の円筒 */
       const x = -143.5,
@@ -773,11 +790,17 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
           new T.MeshLambertMaterial({
             color: '#d5d9dd',
             emissive: '#aab4c0',
-            emissiveIntensity: window.SBN ? 0.35 : 0.05
+            emissiveIntensity: 0.4
           })
         );
       o.position.set(x, lo + h / 2 - 1.5, z);
       W.add(o);
+      sol.push(
+        prism(
+          Array.from({ length: 12 }, (_, i) => [x + 9.2 * Math.cos(i * 0.5236), z + 9.2 * Math.sin(i * 0.5236)]),
+          lo + h
+        )
+      );
       for (let y = 5; y < h; y += 4.2) {
         const g = mesh(
           new T.CylinderGeometry(9.08, 9.08, 0.22, 40),
@@ -795,11 +818,11 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
       /* 上の大きな看板、縦の垂れ幕、入口のひさしと明かり */
       strip(arc(-1.2, 1.2), 0, lo + h - 15, 13, V8(2), 1.05);
       for (const [a, k] of [
-        [-0.9, 0],
-        [0.5, 4]
+        [-0.9, 2],
+        [0.5, 6]
       ])
         strip(arc(a, a + 0.4), 0.05, lo + 10, h - 28, TT(k));
-      strip(arc(-1.2, 1.2), 0.25, lo + 5.4, 3, YY(4));
+      strip(arc(-1.2, 1.2), 0.25, lo + 6, 1.4, YY(0));
       strip(arc(-1.2, 1.2), 0, lo + 0.3, 5, white, 1.05);
       const cap = mesh(new T.CylinderGeometry(10.6, 10.6, 0.8, 40), new T.MeshLambertMaterial({ color: '#eceff1' }));
       cap.position.set(x, lo + 5.1, z);
@@ -854,17 +877,64 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
   }
   /* 高架の線路と電車 */
   const Y = gy(45, -44) + 8.5;
+  /* 動かない小物はまとめて1つにする */
+  const lot = [],
+    put = (list, x, y, z, a) => {
+      const g = boxes(list);
+      g.rotateY(a);
+      g.translate(x, y, z);
+      lot.push(g);
+    };
+  for (const [q, parts] of D.deck) {
+    const r = [];
+    for (let i = 0; i < q.length; i += 2) r.push([q[i] / 10, q[i + 1] / 10]);
+    const g = new T.ExtrudeGeometry(new T.Shape(r.map(p => new T.Vector2(p[0], -p[1]))), {
+      depth: 1.5,
+      bevelEnabled: false
+    });
+    g.rotateX(-PI / 2);
+    g.translate(0, Y - 0.9, 0);
+    W.add(mesh(g, new T.MeshLambertMaterial({ color: '#8b9490' })));
+    for (const p of parts)
+      sol.push({
+        ...prism(
+          p.map(i => r[i]),
+          Y + 0.6,
+          i => {
+            const d = Math.abs(p[i] - p[(i + 1) % p.length]);
+            return d !== 1 && d !== r.length - 1;
+          }
+        ),
+        y0: Y - 0.9
+      });
+    r.forEach((a, i) => {
+      const b = r[(i + 1) % r.length],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let k = 8; k < l - 4; k += 18) {
+        const X = lerp(a[0], b[0], k / l),
+          Z = lerp(a[1], b[1], k / l),
+          G = gy(X, Z);
+        put([[1.4, Y - G, 1.4, 0, (Y - G) / 2 - 0.5, 0, '#6f7774']], X, G, Z, 0);
+      }
+    });
+  }
   for (const p of D.rail)
     for (let i = 0; i < p.length - 2; i += 2) {
-      const a = [p[i], p[i + 1]],
-        b = [p[i + 2], p[i + 3]],
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (l < 0.5) continue;
-      const g = new T.BoxGeometry(4.6, 1.3, l + 0.6),
-        o = mesh(g, new T.MeshLambertMaterial({ color: '#9aa39a' }));
-      o.position.set((a[0] + b[0]) / 2, Y, (a[1] + b[1]) / 2);
-      o.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
-      W.add(o);
+      const X = p[i + 2] - p[i],
+        Z = p[i + 3] - p[i + 1],
+        l = Math.hypot(X, Z);
+      if (l > 0.5)
+        put(
+          [
+            [2.4, 0.1, l, 0, 0, 0, '#4d463f'],
+            [0.2, 0.25, l, -0.75, 0.05, 0, '#c7ccd2'],
+            [0.2, 0.25, l, 0.75, 0.05, 0, '#c7ccd2']
+          ],
+          (p[i] + p[i + 2]) / 2,
+          Y + 0.65,
+          (p[i + 1] + p[i + 3]) / 2,
+          Math.atan2(X, Z)
+        );
     }
   const big = [...D.rail].sort(
       (a, b) => Math.hypot(b[0] - b.at(-2), b[1] - b.at(-1)) - Math.hypot(a[0] - a.at(-2), a[1] - a.at(-1))
@@ -888,7 +958,7 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
       mesh(
         boxes([
           [2.9, 3, 19.2, 0, 2.6, 0, '#dfe3e6'],
-          [3, 0.5, 19.2, 0, 1.6, 0, '#8ed04a'],
+          [3, 0.5, 19.2, 0, 1.6, 0, '#2fb0a4'],
           [2.7, 0.3, 19, 0, 4.2, 0, '#9aa2a8']
         ])
       )
@@ -899,6 +969,20 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
     g.position.set((a[0] + b[0]) / 2, Y + 0.6, (a[1] + b[1]) / 2);
     g.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
     W.add(g);
+    const c1 = Math.cos(g.rotation.y),
+      s1 = Math.sin(g.rotation.y);
+    sol.push({
+      ...prism(
+        [
+          [-1.5, -9.6],
+          [1.5, -9.6],
+          [1.5, 9.6],
+          [-1.5, 9.6]
+        ].map(([u, v]) => [g.position.x + u * c1 + v * s1, g.position.z - u * s1 + v * c1]),
+        Y + 4.9
+      ),
+      y0: Y + 0.6
+    });
   }
   /* 止まったままの車とバス。背が低いので当たりはなし */
   const car = [],
@@ -918,26 +1002,35 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
           car.push([x, z, Math.atan2(tx, tz), rnd() < 0.12, CC[(rnd() * 7) | 0]]);
         }
       }
-  for (const [x, z, a, bus, c] of car) {
-    const g = mesh(
-      boxes(
-        bus
-          ? [
-              [2.5, 2.7, 10.5, 0, 1.75, 0, c],
-              [2.56, 1, 9.6, 0, 2.1, 0, '#232b36']
-            ]
-          : [
-              [1.8, 0.75, 4.4, 0, 0.75, 0, c],
-              [1.6, 0.65, 2.3, 0, 1.4, 0.2, '#232b36', 0.85]
-            ]
-      )
+  for (const [x, z, a, bus, c] of car)
+    put(
+      bus
+        ? [
+            [2.5, 2.7, 10.5, 0, 1.75, 0, c],
+            [2.56, 1, 9.6, 0, 2.1, 0, '#232b36']
+          ]
+        : [
+            [1.8, 0.75, 4.4, 0, 0.75, 0, c],
+            [1.6, 0.65, 2.3, 0, 1.4, 0.2, '#232b36', 0.85]
+          ],
+      x,
+      gy(x, z),
+      z,
+      a
     );
-    g.position.set(x, gy(x, z), z);
-    g.rotation.y = a;
-    g.updateMatrix();
-    car.g = car.g || [];
-    car.g.push(g);
-    W.add(g);
+  {
+    const g = new T.BufferGeometry();
+    for (const k of ['position', 'normal', 'color']) {
+      const n = lot.reduce((a, q) => a + q.attributes[k].array.length, 0),
+        A = new Float32Array(n);
+      let o = 0;
+      for (const q of lot) {
+        A.set(q.attributes[k].array, o);
+        o += q.attributes[k].array.length;
+      }
+      g.setAttribute(k, new T.BufferAttribute(A, 3));
+    }
+    W.add(mesh(g));
   }
   /* 街路樹 */
   const tr = [],

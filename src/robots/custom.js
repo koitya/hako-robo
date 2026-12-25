@@ -1177,7 +1177,7 @@ const CUS = (() => {
       { id: 'chief', n: '将レッグ', hp: 34, v: 0.9, up: 0.95, d: '長い草摺りつき' },
       { id: 'proto', n: '素骨レッグ', hp: 17, v: 1.08, up: 1.06, d: '太い内部フレームの脚' },
       { id: 'diver', n: '潜りレッグ', hp: 32, v: 0.9, up: 0.96, d: '蛇腹の腿と足の爪' },
-      { id: 'belle', n: '鈴蘭レッグ', hp: 19, v: 1.06, up: 1.08, d: '花を伏せた形の裾とヒール' },
+      { id: 'belle', n: '鈴蘭レッグ', hp: 19, v: 1.06, up: 1.08, d: '細く伸びた足先に、小さな猫足' },
       { id: 'std', n: '標準レッグ', hp: 23, v: 1, up: 1, d: '基本形' },
       { id: 'drone', n: '偵察レッグ', hp: 26, v: 0.95, up: 1, d: 'どっしり歩く' },
       { id: 'guard', n: 'ガードレッグ', hp: 30, v: 0.9, up: 0.95, d: '幅広で安定' },
@@ -1266,7 +1266,8 @@ const CUS = (() => {
     ['right', 'メイン'],
     ['left', 'サブ'],
     ['shoulder', '肩武器'],
-    ['paint', '塗装']
+    ['paint', '塗装'],
+    ['look', '見た目']
   ];
   const PRESET = [
     {
@@ -1683,24 +1684,41 @@ const CUS = (() => {
     return m;
   };
   let bot = null;
-  function assemble(p, c, pt) {
+  function assemble(p, c, pt, x = LOOKS.NONE) {
     const o = cur;
     cur = { p, c, pt };
     try {
-      return assemble0(p, c, pt);
+      return assemble0(p, c, pt, x);
     } finally {
       cur = o;
       RIGX.gc = null;
       RIGX.nobox = false;
     }
   }
-  function assemble0(p, c, pt) {
+  function assemble0(p, c, pt, x) {
     guns(c);
     RIGX.nobox = p.shoulder !== 'swarm';
-    const L = made(p.legs, c, c[2]),
-      B = made(p.body, c, c[2]),
-      H = p.head === p.body ? B : made(p.head, c, c[2]),
-      A = p.arms === p.body ? B : made(p.arms, c, c[2]);
+    const cs = i => (x.c[i] ? [x.c[i][0], x.c[i][1], c[2]] : c),
+      same = (i, j) => String(x.c[i]) === String(x.c[j]),
+      kindOf = i => (i ? p.arms : x.al || p.arms),
+      L = made(p.legs, cs(3), c[2]),
+      B = made(p.body, cs(1), c[2]),
+      H = p.head === p.body && same(0, 1) ? B : made(p.head, cs(0), c[2]),
+      A0 = p.arms === p.body && same(1, 2) ? B : made(p.arms, cs(2), c[2]),
+      Z = x.al && x.al !== p.arms && p.body !== 'quad' ? made(x.al, cs(2), c[2]) : null,
+      raws = [...new Set([L, B, H, A0, ...(Z ? [Z] : [])])],
+      ofArm = (q, a) => [a.u, a.f].includes(q.nA) || [a.u, a.f].includes(q.nE),
+      /* 左腕だけ別の種類にする時は、左右を1組の腕としてまとめ直す */
+      A = Z
+        ? {
+            ...A0,
+            aL: Z.aL,
+            hv: { L: Z.hv.L, R: A0.hv.R },
+            hand: Z.hand,
+            fing: Z.fing,
+            pist: [...A0.pist.filter(q => ofArm(q, A0.aR)), ...Z.pist.filter(q => ofArm(q, Z.aL))]
+          }
+        : A0;
     RIGX.nobox = false;
     const root = new T.Group(),
       hips = L.hips,
@@ -1708,7 +1726,7 @@ const CUS = (() => {
     /* 素骨の腰と胴をつなぐ油圧は、どの脚と組んでも残す */
     const waist =
       p.body === 'proto' && !L.quad && !L.custom ? B.pist.filter(q => q.nA === B.torso && q.nE === B.hips) : [];
-    for (const r of new Set([L, B, H, A])) {
+    for (const r of new Set([...raws, A])) {
       for (const q of r.pist)
         if ([r.torso].includes(q.nA) || [r.torso].includes(q.nE)) {
           q.t.removeFromParent();
@@ -1718,30 +1736,44 @@ const CUS = (() => {
     }
     const shB = [B.aL.u.position.clone(), B.aR.u.position.clone()],
       inB = inner(B, 'aR'),
-      inA = inner(A, 'aR'),
+      inA = [inner(Z || A0, 'aL'), inner(A0, 'aR')],
       bodyY = B.torso.position.y,
       headAt = B.head.position.clone(),
       bw = B.torso.position.z;
     let T0 = [...B.torso.children].filter(o => o !== B.head && o !== B.aL.u && o !== B.aR.u),
       hk = [...H.head.children];
     if (own('body', p.body)) {
-      T0 = [own('body', p.body)(c, shB[1].y, Math.abs(shB[1].x))];
+      T0 = [own('body', p.body)(cs(1), shB[1].y, Math.abs(shB[1].x))];
       headAt.y = shB[1].y + 1.9 + (p.body === 'boil' ? 1.25 : 0);
       headAt.z = 0;
     }
     if (own('head', p.head)) {
-      hk = [own('head', p.head)(c)];
+      hk = [own('head', p.head)(cs(0))];
     } else if (own('body', p.body)) headAt.y -= 0.1;
-    if (own('arms', p.arms)) {
-      const f = own('arms', p.arms)(c, A.aR.f.position.length(), A.hv.R.length());
-      [A.aL, A.aR].forEach((a, i) => {
-        const s = i ? 1 : -1;
-        for (const o of [...a.u.children]) if (o !== a.f) o.removeFromParent();
-        for (const o of [...a.f.children]) o.removeFromParent();
-        a.u.add(f[0](s));
-        a.f.add(f[1](s));
-      });
-      A.pist = A.pist.filter(q => ![A.aL.u, A.aR.u, A.aL.f, A.aR.f].includes(q.nA));
+    [A.aL, A.aR].forEach((a, i) => {
+      const w = own('arms', kindOf(i));
+      if (!w) return;
+      const f = w(cs(2), a.f.position.length(), (i ? A.hv.R : A.hv.L).length()),
+        s = i ? 1 : -1;
+      for (const o of [...a.u.children]) if (o !== a.f) o.removeFromParent();
+      for (const o of [...a.f.children]) o.removeFromParent();
+      a.u.add(f[0](s));
+      a.f.add(f[1](s));
+      A.pist = A.pist.filter(q => !ofArm(q, a));
+    });
+    /* 胴の大きさ。肩と首の位置も一緒に動かす */
+    if (x.s[1] !== 1 && p.body !== 'quad') {
+      const k = x.s[1];
+      for (const o of T0) {
+        o.position.multiplyScalar(k);
+        o.scale.multiplyScalar(k);
+      }
+      for (const q of shB) q.multiplyScalar(k);
+      headAt.multiplyScalar(k);
+      for (const q of waist) {
+        q.A.multiplyScalar(k);
+        q.t.position.multiplyScalar(k);
+      }
     }
     for (const o of [...torso.children]) o.removeFromParent();
     for (const o of T0) torso.add(o);
@@ -1813,57 +1845,50 @@ const CUS = (() => {
         head.position.y = tb.max.y > 6 ? 4.3 : headAt.y - 0.2;
         head.scale.setScalar(0.8);
       }
+      head.scale.multiplyScalar(x.s[0]);
       for (const o of hk) head.add(o);
       torso.add(head);
     }
-    const wide = Math.max(0, A.aR.u.position.x - inA - (B.aR.u.position.x - inB)),
+    const wd = [A.aL, A.aR].map(
+        (a, i) =>
+          Math.max(0, Math.abs(a.u.position.x) - inA[i] - (B.aR.u.position.x - inB)) + Math.max(0, x.s[2] - 1) * 1.4
+      ),
+      wide = wd[1],
       arms = [A.aL, A.aR];
     arms.forEach((a, i) => {
       const s = i ? 1 : -1;
       a.u.position.copy(shB[i]);
-      a.u.position.x += s * wide * 0.85;
+      a.u.position.x += s * wd[i] * 0.85;
       if (p.body !== 'quad') torso.add(a.u);
     });
     /* 腕の長さ合わせ: 下ろした手が太ももの真ん中より下へ行くなら、腕全体を縮める */
-    if (
-      p.body !== 'quad' &&
-      !(p.arms === p.body && p.legs === p.body && !/^(grunt|edge|patrol|chief|proto|belle)$/.test(p.arms))
-    ) {
-      const v = V(),
-        f = A.aR.f;
-      let lf = 0;
-      f.updateWorldMatrix(true, true);
-      const inv = f.matrixWorld.clone().invert(),
-        m = new T.Matrix4();
-      f.traverse(o => {
-        if (!o.isMesh || o.material.transparent) return;
-        const g = o.geometry.attributes.position;
-        m.multiplyMatrices(inv, o.matrixWorld);
-        for (let i = 0; i < g.count; i += 2) lf = Math.max(lf, -v.fromBufferAttribute(g, i).applyMatrix4(m).y);
-      });
-      const all = f.position.length() + lf,
-        drop = torso.position.y + arms[1].u.position.y + (L.l1 && !L.custom && !L.quad ? L.l1 * 0.48 : 2),
-        k = clamp(drop / all, 0.7, 1);
-      if (k < 0.99) {
-        for (const a of arms) {
-          for (const g of [a.u, a.f])
-            for (const o of g.children) {
-              o.position.multiplyScalar(k);
-              if (o !== a.f) o.scale.multiplyScalar(k);
-            }
+    if (p.body !== 'quad')
+      arms.forEach((a, i) => {
+        const kind = kindOf(i);
+        let k = 1;
+        if (!(kind === p.body && p.legs === p.body && !/^(grunt|edge|patrol|chief|proto|belle)$/.test(kind))) {
+          const all = a.f.position.length() - LOOKS.extent(a.f.children, a.f).min.y,
+            drop = torso.position.y + a.u.position.y + (L.l1 && !L.custom && !L.quad ? L.l1 * 0.48 : 2);
+          k = clamp(drop / all, 0.7, 1);
+          if (k > 0.99) k = 1;
         }
+        k *= x.s[2];
+        if (k === 1) return;
+        for (const g of [a.u, a.f])
+          for (const o of g.children) {
+            o.position.multiplyScalar(k);
+            if (o !== a.f) o.scale.multiplyScalar(k);
+          }
         for (const q of A.pist) {
-          for (const [n, w] of [
-            [q.nA, q.A],
-            [q.nE, q.E]
-          ])
-            if (arms.some(a => a.u === n || a.f === n)) w.multiplyScalar(k);
+          if (q.nA === a.u || q.nA === a.f) q.A.multiplyScalar(k);
+          if (q.nE === a.u || q.nE === a.f) q.E.multiplyScalar(k);
         }
-        A.hv.L.multiplyScalar(k);
-        A.hv.R.multiplyScalar(k);
-        A.hand = A.hand.map(q => q * k);
-      }
-    }
+        A.hv[i ? 'R' : 'L'].multiplyScalar(k);
+        if (!i) A.hand = A.hand.map(q => q * k);
+      });
+    if (x.s[3] !== 1 && !L.quad && !L.custom) LOOKS.thick(L, x.s[3]);
+    if (p.body !== 'quad' && !L.quad && !L.custom) LOOKS.waist(torso, T0, hips);
+    if (p.body !== 'quad') arms.forEach((a, i) => LOOKS.joint(torso, T0, a, i ? 1 : -1));
     const rest = arms.map(a => [a.u.rotation.x, a.f.rotation.x]);
     /* 武器: 背中のラックに背負い、使う時は手に持つ。手に持つ分は別に用意して切り替える */
     const Q = p.body === 'quad',
@@ -1914,7 +1939,7 @@ const CUS = (() => {
               proto: 1.35,
               diver: 1.6,
               belle: 1.0
-            }[p.arms] + 0.5
+            }[kindOf(0)] + 0.5
           ),
           -Math.abs(A.hand[1]) * 0.45,
           0
@@ -2057,7 +2082,7 @@ const CUS = (() => {
       }
     });
     const FL = [];
-    for (const r of new Set([L, B, H, A]))
+    for (const r of raws)
       for (const f of r.flames) {
         let q = f;
         while (q && q !== hips) q = q.parent;
@@ -2101,7 +2126,7 @@ const CUS = (() => {
     };
     const G2 = {
       kind: p.arms === 'lady' ? 'lady' : p.body === 'fast' ? 'fast' : p.arms,
-      cf: CF2[p.body],
+      cf: CF2[p.body] * x.s[1],
       torso,
       hips,
       aL: A.aL,
@@ -2109,6 +2134,18 @@ const CUS = (() => {
       hv: A.hv
     };
     root.add(hips);
+    LOOKS.dress(x, cs, {
+      head,
+      hk,
+      torso,
+      arms,
+      hips,
+      shY: shB[0].y,
+      back: Math.min(tb.max.z, 3.2),
+      headOK: !Q,
+      armOK: !Q,
+      legOK: !L.quad && !L.custom
+    });
     L.h = undefined;
     const pi = [...[...new Set([L, A])].map(r => r.pist), waist].map(pist => ({ hips, pist }));
     const eye =
@@ -2134,7 +2171,7 @@ const CUS = (() => {
       SH,
       disc: Q,
       hold: { rig: G2, guns: {} },
-      rigs: [...new Set([L, B, H, A])],
+      rigs: raws,
       fing: A.fing,
       ty: torso.position.y,
       pi
@@ -2163,7 +2200,16 @@ const CUS = (() => {
       p[k] = b.p[k];
     }
     fix(p);
-    return { name: String(b.name || '').slice(0, 12), p, c: [...b.c], pt: b.pt };
+    return {
+      name: String(b.name || '').slice(0, 12),
+      p,
+      c: [...b.c],
+      pt: b.pt,
+      x: LOOKS.clean(
+        b.x,
+        PARTS.arms.map(q => q.id)
+      )
+    };
   }
   let MAX = 40,
     store = { save: [] },
@@ -2320,7 +2366,7 @@ const CUS = (() => {
     return m;
   }
   function mount(b) {
-    const n = assemble(b.p, b.c, b.pt),
+    const n = assemble(b.p, b.c, b.pt, b.x),
       L = load(b.p),
       g = (n.guns = {}),
       fb = new T.Object3D();

@@ -97,6 +97,7 @@ const CUI = (() => {
   } = CUS;
   let tab = 'body',
     undo = [],
+    seat = 0,
     spin = 0;
   const cur = () => CUS.cur(),
     THUMB = {},
@@ -110,7 +111,8 @@ const CUI = (() => {
     right: -0.55,
     left: 0.75,
     shoulder: 0.6,
-    paint: 0.3
+    paint: 0.3,
+    look: 0.45
   };
   const sendB = () => {
     if (net.on) send({ t: 'k', c: 'cus', b: cur() });
@@ -135,7 +137,13 @@ const CUI = (() => {
     }).join('');
   }
   const short = k =>
-    k === 'paint' ? '色と柄' : off(k, cur().p) ? '―' : part(k, cur().p[k]).n.replace(/ヘッド|コア|アーム|レッグ/, '');
+    k === 'paint'
+      ? '色と柄'
+      : k === 'look'
+        ? '飾りなど'
+        : off(k, cur().p)
+          ? '―'
+          : part(k, cur().p[k]).n.replace(/ヘッド|コア|アーム|レッグ/, '');
   function tabs() {
     $('ctb').innerHTML = SLOTS.filter(([k]) => k !== 'right' && k !== 'left')
       .map(
@@ -157,18 +165,69 @@ const CUI = (() => {
     }
     return o.join('');
   }
-  const sw = (i, L, n) =>
-    `<fieldset><legend>${n}</legend><div class="sw"><label style="--c:${cur().c[i]}">自由<input type="color" data-ci="${i}" value="${cur().c[i]}"></label>${L.map(c => `<button data-ci="${i}" data-c="${c}" style="background:${c}" aria-label="${n} ${c}" aria-pressed="${cur().c[i] === c}"></button>`).join('')}</div></fieldset>`;
+  /* seat: 塗る場所。0=全体、1〜4=頭・胴・腕・脚 */
+  const SEAT = ['全体', '頭', '胴', '腕', '脚'],
+    SIZE = ['頭', '胴', '腕', '脚の太さ'],
+    WHERE = ['頭の飾り', '肩の飾り', '腰の飾り'],
+    tint = (b = cur()) => (seat && b.x.c[seat - 1]) || b.c;
+  const sw = (i, L, n) => {
+    const v = i < 2 ? tint()[i] : cur().c[i];
+    return `<fieldset><legend>${n}</legend><div class="sw"><label style="--c:${v}">自由<input type="color" data-ci="${i}" value="${v}"></label>${L.map(c => `<button data-ci="${i}" data-c="${c}" style="background:${c}" aria-label="${n} ${c}" aria-pressed="${v === c}"></button>`).join('')}</div></fieldset>`;
+  };
+  const chips = (n, L) =>
+    `<fieldset><legend>${n}</legend><div class="sw">${L.map(([d, t, on]) => `<button class="pt" ${d} aria-pressed="${on}">${t}</button>`).join('')}</div></fieldset>`;
+  function setColor(q, i, v) {
+    if (i > 1 || !seat) q.c[i] = v;
+    else {
+      const c = [...tint(q)].slice(0, 2);
+      c[i] = v;
+      q.x.c[seat - 1] = c;
+    }
+  }
+  function looks() {
+    const b = cur(),
+      x = b.x,
+      Q = b.p.body === 'quad',
+      F = ['quad', 'hover', 'track'].includes(b.p.legs),
+      no = [Q, Q, Q, F];
+    return (
+      (Q ? '<p>四脚ディスクは円盤だけの体なので、変えられるものが少ない</p>' : '') +
+      `<fieldset><legend>大きさ</legend>${SIZE.map((n, i) => `<label class="sz"><span>${n}</span><input type="range" data-s="${i}" min="${LOOKS.LIM[i][0]}" max="${LOOKS.LIM[i][1]}" step="0.05" value="${x.s[i]}"${no[i] ? ' disabled' : ''}><output>${Math.round(x.s[i] * 100)}%</output></label>`).join('')}</fieldset>` +
+      (Q
+        ? ''
+        : `<fieldset><legend>左腕</legend><label class="sz"><select data-al aria-label="左腕の種類"><option value="">右腕と同じ</option>${PARTS.arms.map(q => `<option value="${q.id}"${x.al === q.id ? ' selected' : ''}>${q.n}</option>`).join('')}</select></label></fieldset>`) +
+      LOOKS.DECO.map((L, i) =>
+        (i < 2 ? Q : F)
+          ? ''
+          : chips(
+              WHERE[i],
+              L.map(([id, n]) => [`data-d="${i}" data-v="${id}"`, n, x.d[i] === id])
+            )
+      ).join('')
+    );
+  }
   function list() {
     const L = $('cls'),
       b = cur();
     if (tab === 'paint') {
       L.className = 'paint';
       L.innerHTML =
+        chips(
+          '塗る場所',
+          SEAT.map((n, i) => [`data-seat="${i}"`, n + (i && b.x.c[i - 1] ? ' ●' : ''), seat === i])
+        ) +
+        (seat && b.x.c[seat - 1]
+          ? `<div class="sw rs"><button class="pt" data-rs>${SEAT[seat]}を全体と同じ色に戻す</button></div>`
+          : '') +
         sw(0, MAIN, 'メイン') +
         sw(1, MAIN, 'サブ') +
         sw(2, EYES, '目の光') +
         `<fieldset><legend>柄</legend><div class="sw">${PATS.map(([k, n]) => `<button class="pt" data-pt="${k}" aria-pressed="${b.pt === k}">${n}</button>`).join('')}</div></fieldset>`;
+      return;
+    }
+    if (tab === 'look') {
+      L.className = 'paint';
+      L.innerHTML = looks();
       return;
     }
     if (off(tab, b.p)) {
@@ -234,7 +293,7 @@ const CUI = (() => {
     list();
     $('cls').scrollTop = 0;
     const s = $('cls').querySelector('[aria-pressed=true]');
-    if (s) s.scrollIntoView({ block: 'nearest' });
+    if (s && tab !== 'look' && tab !== 'paint') s.scrollIntoView({ block: 'nearest' });
     hold();
     $('ctb').querySelector('[aria-selected=true]').focus();
   };
@@ -248,7 +307,18 @@ const CUI = (() => {
       });
     else if (d.c)
       change(q => {
-        q.c[+d.ci] = d.c;
+        setColor(q, +d.ci, d.c);
+      });
+    else if (d.seat) {
+      seat = +d.seat;
+      list();
+    } else if ('rs' in d)
+      change(q => {
+        q.x.c[seat - 1] = null;
+      });
+    else if (d.v)
+      change(q => {
+        q.x.d[+d.d] = d.v;
       });
     else if (d.pt)
       change(q => {
@@ -258,8 +328,41 @@ const CUI = (() => {
   $('cls').addEventListener('change', e => {
     if (e.target.type === 'color')
       change(q => {
-        q.c[+e.target.dataset.ci] = e.target.value;
+        setColor(q, +e.target.dataset.ci, e.target.value);
       });
+    else if ('al' in e.target.dataset)
+      change(q => {
+        q.x.al = e.target.value;
+      });
+    else if (e.target.dataset.s) {
+      drop();
+      if (old0) undo.push(old0);
+      old0 = null;
+      draw();
+      sendB();
+    }
+  });
+  /* 大きさは、つまみを動かしている間も機体に反映する。「戻す」には動かし始めの形を1回だけ積む */
+  let old0 = null,
+    want = null,
+    raf = 0;
+  const drop = () => {
+    raf = 0;
+    if (!want) return;
+    const n = clone(cur());
+    n.x.s[want[0]] = want[1];
+    want = null;
+    CUS.set(clean(n));
+    MECHS.cus = CUS.mech(cur());
+    hold();
+  };
+  $('cls').addEventListener('input', e => {
+    const t = e.target;
+    if (!t.dataset.s) return;
+    old0 = old0 || cur();
+    want = [+t.dataset.s, +t.value];
+    t.nextElementSibling.textContent = Math.round(t.value * 100) + '%';
+    if (!raf) raf = setTimeout(drop, 60);
   });
   $('cnm').onchange = () =>
     change(q => {
@@ -278,6 +381,12 @@ const CUI = (() => {
       for (const [k] of SLOTS.slice(0, 8)) if (k !== 'right' && k !== 'left') q.p[k] = pick(PARTS[k]).id;
       q.c = [pick(MAIN), pick(MAIN), pick(EYES)];
       q.pt = pick(PATS)[0];
+      q.x = {
+        s: LOOKS.LIM.map(([a, b]) => (R() < 0.5 ? 1 : a + R() * (b - a))),
+        c: SEAT.slice(1).map(() => (R() < 0.2 ? [pick(MAIN), q.c[1]] : null)),
+        al: R() < 0.3 ? pick(PARTS.arms).id : '',
+        d: LOOKS.DECO.map(L => (R() < 0.5 ? 'none' : pick(L)[0]))
+      };
       q.name =
         pick(['試作', '改', '零号', '野良', '深夜', '鉄骨', '暴走', '特売', '休日', '残業', 'ご近所']) +
         pick(['くん', '機', 'カスタム', 'スペシャル', 'ワークス', '号']);
@@ -489,6 +598,7 @@ const CUI = (() => {
   return {
     open() {
       undo = [];
+      seat = 0;
       $('cbx').hidden = true;
       hold();
       draw();

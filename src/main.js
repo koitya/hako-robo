@@ -79,6 +79,7 @@ window.game = {
   LAUNCH,
   theirs,
   CUS,
+  LOOKS,
   CUI,
   lobV,
   get aimN() {

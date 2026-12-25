@@ -1129,44 +1129,17 @@ const RIG = (() => {
       add(r, blob(0.54, 1.0, 1.3), R, [s * 1.95, 11.3, -2.65], [0.35, 0, s * 0.34]);
       nozzle(r, [s * 0.55, 12.9, -1.75], 0.38, 0.8, [0.45, 0, 0]);
     }
-    tag('head'); /* 頭: つるんとした球体。黒いガラスの顔に、大きな丸い目が1つ */
-    {
-      const Y = 16.5,
-        Rh = 1.42,
-        /* 角のない丸い面。part=[横の範囲, 縦の範囲] を渡すと、球の一部だけを切り取る */
-        ball = (q, a, b) => {
-          const o = (
-              a
-                ? new T.SphereGeometry(q, 30, 18, PI / 2 - a, a * 2, b[0], b[1] - b[0])
-                : new T.SphereGeometry(q, 34, 24)
-            ).toNonIndexed(),
-            n = o.attributes.normal.clone();
-          skinG(o);
-          o.setAttribute('normal', n);
-          return o;
-        };
-      const n0 = r.children.length;
-      add(r, cyl(0.3, 0.36, 0.7, 'y', 14), rb, [0, 15.05, 0]);
-      add(r, cyl(0.62, 0.5, 0.22, 'y', 20), st, [0, 15.25, 0]);
-      add(r, ball(Rh), W, [0, Y, 0]);
-      add(r, ball(Rh + 0.045, 0.98, [1.02, 2.12]), gl, [0, Y, 0]);
-      add(r, new T.TorusGeometry(Rh + 0.01, 0.035, 6, 44), K, [0, Y, -0.32], [0, 0, 0]);
-      for (const s of S2) {
-        add(r, cyl(0.52, 0.52, 0.3, 'x', 22), W, [s * 1.42, Y + 0.05, -0.15]);
-        add(r, cyl(0.34, 0.34, 0.36, 'x', 20), R, [s * 1.46, Y + 0.05, -0.15]);
-        add(r, cyl(0.07, 0.1, 1.15, 'y', 10), W, [s * 1.62, Y + 0.85, -0.3], [-0.22, 0, s * -0.14]);
-        add(r, ball(0.15), R, [s * 1.7, Y + 1.45, -0.44]);
-      }
-      EYEO = lens(r, [0, Y - 0.12, Rh - 0.1], 0.5, ic, [0.08, 0, 0]);
-      for (const s of S2)
-        add(r, new T.CircleGeometry(0.1, 16), lit('#ff9fb0'), [s * 0.86, Y - 0.52, 1.13], [0.36, s * 0.65, 0]);
-      /* 頭全体の大きさ。首の付け根を中心に縮める */
-      const k = 0.76;
-      for (const o of r.children.slice(n0)) {
-        o.position.set(o.position.x * k, 15 + (o.position.y - 15) * k, o.position.z * k);
-        o.scale.multiplyScalar(k);
-      }
+    tag('head'); /* 頭: 兜型。面は黒いガラスで、目は光の線 */
+    add(r, cyl(0.28, 0.34, 0.8, 'y', 10), rb, [0, 15.2, 0]);
+    add(r, blob(2.0, 1.9, 2.2, { top: 0.78, bot: 0.62, belly: 0.1 }), W, [0, 16.4, -0.05]);
+    add(r, blob(1.55, 0.95, 0.7, { bot: 0.7 }), gl, [0, 16.15, 0.92], [0.08, 0, 0]);
+    for (const s of S2) {
+      add(r, cyl(0.46, 0.46, 0.35, 'x', 10), K, [s * 1.05, 16.3, -0.1]);
+      add(r, blob(0.28, 1.9, 0.8, { top: 1, bot: 0.4, sh: 0.3 }), W, [s * 1.2, 15.85, -0.55], [0.35, 0, s * 0.18]);
     }
+    EYEO = lens(r, [0, 16.2, 1.12], 0.36, ic, [0.06, 0, 0]);
+    add(r, blob(1.2, 0.35, 2.4, { top: 0.7 }), W, [0, 17.35, -0.35], [0.12, 0, 0]);
+    add(r, blob(0.4, 0.2, 1.4, { b: 0.05 }), R, [0, 17.55, -0.1], [0.12, 0, 0]);
     tag('arm'); /* 腕: 細い上腕と少し太い前腕、手首で反る */
     for (const s of S2) {
       const Sh = [s * 1.65, 14.5, 0],

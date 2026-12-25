@@ -80,6 +80,9 @@ window.game = {
   theirs,
   CUS,
   LOOKS,
+  ZERO,
+  balls,
+  zeroFree,
   CUI,
   lobV,
   get aimN() {

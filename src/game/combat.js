@@ -422,6 +422,10 @@ function gunHit(s, f, q) {
 }
 /* 当たった面の向き */
 function normalAt(q) {
+  for (const b of balls) {
+    const n = V(q.x - b.x, q.y - b.y, q.z - b.z);
+    if (n.length() < b.r + 1.5) return n.normalize();
+  }
   if (q.y < 0.3 + groundH(q.x, q.z, q.y))
     return GH.on
       ? V(groundH(q.x - 3, q.z) - groundH(q.x + 3, q.z), 6, groundH(q.x, q.z - 3) - groundH(q.x, q.z + 3)).normalize()

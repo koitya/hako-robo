@@ -126,6 +126,22 @@ const quiet = () => {
   atkQ = dashQ = false;
   if (jetG) jetG.gain.value = 0;
 };
+const tipped = {},
+  TIP0 = $('tip').textContent;
+let tipT = 0;
+const showTip = () => {
+  /* 操作の案内。初めてのマップの種類(地面あり・無重力)ごとに1回だけ出す */
+  const tk = MP.zero ? 'z' : 'g';
+  if (!tipped[tk]) {
+    tipped[tk] = true;
+    $('tip').textContent = MP.zero
+      ? 'WASDで噴射、手を離すと止まる。スペースで上、Vで下。Shift長押しでアフターバーナー'
+      : TIP0;
+    $('tip').style.opacity = 1;
+    clearTimeout(tipT);
+    tipT = setTimeout(() => ($('tip').style.opacity = 0), 9000);
+  }
+};
 const begin = () => {
   playing = true;
   if (PICKING()) {
@@ -133,10 +149,6 @@ const begin = () => {
     return;
   }
   say('');
-  if (!me.started0) {
-    me.started0 = true;
-    setTimeout(() => ($('tip').style.opacity = 0), 9000);
-  }
   show('none');
 };
 const unlock = () => {
@@ -254,7 +266,7 @@ addEventListener('mousemove', e => {
     (me.chg > 0 ? 0.15 / (me.ads > 0.5 ? 0.7 : 1) : 1);
   if (!e.shiftKey) key.ShiftLeft = key.ShiftRight = 0;
   me.yaw -= e.movementX * k;
-  me.pitch = clamp(me.pitch - e.movementY * k, -1, 0.95);
+  me.pitch = clamp(me.pitch - e.movementY * k, MP.zero ? -1.4 : -1, MP.zero ? 1.4 : 0.95);
 });
 addEventListener(
   'wheel',
@@ -325,7 +337,7 @@ addEventListener('keydown', e => {
   }
   if (photo) return;
   if (e.code === 'KeyE' || e.code === 'KeyR') reload();
-  if (e.code === 'KeyF' || e.code === 'KeyV') quick();
+  if (e.code === 'KeyF' || (e.code === 'KeyV' && !MP.zero)) quick();
   if (/^Digit[1-5]$/.test(e.code)) pick(+e.code[5] - 1);
   if (e.code === 'KeyC' && me.cs) pick(me.slot === 2 ? me.hd : 2);
   if (e.code === 'KeyQ') pick(me.slot === 4 ? me.gun : 4);

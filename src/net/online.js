@@ -237,6 +237,12 @@ function hear(m) {
     ri.charging = !!(b & 128);
     ri.wv = b & 1024 ? 1 : 0;
     ri.tb = b & 2048 ? 1 : 0;
+    /* 宇宙空間の噴射: 向きと強さ */
+    ri.pw = 0;
+    if (Array.isArray(m.j)) {
+      vec((ri.th = ri.th || V()), m.j, 1);
+      ri.pw = ri.th.lengthSq() > 0.1 ? clamp(num(m.j[3], 1), 0, 1) : 0;
+    }
     if (Array.isArray(m.o)) {
       if (!ri.tos) ri.tos = { p: V(num(m.o[1]), num(m.o[2]), num(m.o[3])), to: V() };
       vec(ri.tos.to, m.o.slice(1));
@@ -474,7 +480,7 @@ const later = (f, ms) =>
     }, ms)
   );
 /* 1ラウンド開始。同じ場所を2回ずつ、位置を入れ替えて使う */
-const groundY = (x, z) => floorAt(x, z, MP.nav, 1);
+const groundY = (x, z) => (MP.zero ? 142 : floorAt(x, z, MP.nav, 1));
 function round() {
   dl++;
   if (!ref.round) {
@@ -967,6 +973,7 @@ setInterval(() => {
       (me.tb > 0 && !me.mel ? 2048 : 0),
     o: me.tos ? [0, ...me.tos.p.toArray().map(f)] : 0,
     h: me.ham ? [me.ham.ph === 'spin' ? 0 : me.ham.ph === 'out' ? 1 : 2, ...me.ham.p.toArray().map(f)] : 0,
+    j: MP.zero && me.pw > 0 && me.th ? [...me.th.toArray().map(f), f(me.pw)] : 0,
     d: me.drn ? [...me.drn.p.toArray().map(f), f(me.drn.yaw), f(me.drn.pitch)] : 0,
     e: [WK.indexOf(kit.far), WK.indexOf(kit.near), WK.indexOf(kit.mel), NK.indexOf(me.nk)],
     k2: m ? m.k : 0,

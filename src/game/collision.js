@@ -32,6 +32,10 @@ function cast(o, d, max) {
     const h = rayBox(o, d, b, t);
     if (h >= 0 && h < t) t = h;
   }
+  for (const b of balls) {
+    const h = rayBall(o, d, b, t);
+    if (h >= 0) t = h;
+  }
   return t;
 }
 const fbox = (f, w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : f.mech === 'quad' ? 7.6 : 6) => ({

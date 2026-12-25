@@ -10,6 +10,7 @@ function step(dt) {
     v = me.vel;
   if (me.dead) {
     special(dt, true);
+    BURN(my, me, dt);
     world(dt);
     return;
   }
@@ -98,7 +99,13 @@ function step(dt) {
   const Mair = 0.3;
   me.boost = false;
   me.jet = false;
-  if (!me.mel) {
+  if (MP.zero && !me.mel) {
+    use = zeroFly(dt, fx, fz, mv, shift, !lk && !root0 && !spinning);
+    if (atkQ && !lk && (!me.guard || me.wep === 'bash') && W0().type === 'melee' && me.melCool <= 0 && me.sw <= 0) {
+      me.guard = false;
+      melee();
+    }
+  } else if (!me.mel) {
     if (root0 && me.ground) {
       v.x *= Math.exp(-12 * dt);
       v.z *= Math.exp(-12 * dt);
@@ -232,72 +239,79 @@ function step(dt) {
       tone('square', 300, 90, 0.3, 0.18);
     }
   } else {
-    me.gauge = Math.min(100, me.gauge + TUNE.recover * (me.ground ? 1 : Mair) * dt);
+    me.gauge = Math.min(100, me.gauge + TUNE.recover * (me.ground ? 1 : MP.zero ? 0.75 : Mair) * dt);
     if (me.over && me.gauge > 45) me.over = false;
   }
   /* 移動と衝突 */
   const wasG = me.ground,
     py = p.y;
-  unstick(p, 4, 17);
-  const ox = p.x,
-    oz = p.z;
-  p.x += v.x * dt;
-  if (walls(p, 'x')) v.x *= -0.05;
-  p.z += v.z * dt;
-  if (walls(p, 'z')) v.z *= -0.05;
-  cliff(p, ox, oz, v);
-  p.x = clamp(p.x, -LIM, LIM);
-  p.z = clamp(p.z, -LIM, LIM);
-  p.y += v.y * dt;
-  if (p.y > MP.cap) {
-    p.y = MP.cap;
-    v.y = Math.min(v.y, 0);
-  }
-  {
-    const c = ceilAt(p, py, 4, 17);
-    if (p.y > c - 17.1) {
-      p.y = c - 17.1;
-      v.y = Math.min(v.y, 0);
-    }
-  }
-  const fl = floorAt(p.x, p.z, py);
-  if (p.y <= fl || (wasG && me.ground && v.y <= 0 && p.y - fl < 1.5)) {
-    p.y = fl;
-    if (!wasG && v.y < -85) {
-      wave(tmp.copy(p).setY(p.y + 1), 30, '#ffe0b0');
-      bump(1);
-      tone('sine', 70, 24, 0.5, 0.8);
-      v.x *= 0.35;
-      v.z *= 0.35;
-    }
-    if (!wasG && v.y < -8) {
-      landV = clamp(-v.y / 60, 0.25, 1.3);
-      me.crouch = landV;
-      bump(landV * 1.1);
-      hiss('lowpass', 500, 60, 0.4, landV);
-      tone('sine', 90, 30, 0.35, landV * 0.8);
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * PI * 2;
-        emit(
-          puffs,
-          tmp.set(p.x + Math.sin(a) * 3, p.y + 0.8, p.z + Math.cos(a) * 3),
-          V(Math.sin(a) * 38 * landV, 3, Math.cos(a) * 38 * landV),
-          0.7 + R() * 0.4,
-          1.4,
-          1.5,
-          '#c4baa8',
-          '#8b867d',
-          0,
-          2.5
-        );
-      }
-    }
-    me.ground = true;
-    me.air = 0;
-    v.y = Math.max(v.y, 0);
-  } else {
+  if (MP.zero) {
+    zeroMove(p, v, dt, true);
     me.ground = false;
     me.air += dt;
+  } else stepMove();
+  function stepMove() {
+    unstick(p, 4, 17);
+    const ox = p.x,
+      oz = p.z;
+    p.x += v.x * dt;
+    if (walls(p, 'x')) v.x *= -0.05;
+    p.z += v.z * dt;
+    if (walls(p, 'z')) v.z *= -0.05;
+    cliff(p, ox, oz, v);
+    p.x = clamp(p.x, -LIM, LIM);
+    p.z = clamp(p.z, -LIM, LIM);
+    p.y += v.y * dt;
+    if (p.y > MP.cap) {
+      p.y = MP.cap;
+      v.y = Math.min(v.y, 0);
+    }
+    {
+      const c = ceilAt(p, py, 4, 17);
+      if (p.y > c - 17.1) {
+        p.y = c - 17.1;
+        v.y = Math.min(v.y, 0);
+      }
+    }
+    const fl = floorAt(p.x, p.z, py);
+    if (p.y <= fl || (wasG && me.ground && v.y <= 0 && p.y - fl < 1.5)) {
+      p.y = fl;
+      if (!wasG && v.y < -85) {
+        wave(tmp.copy(p).setY(p.y + 1), 30, '#ffe0b0');
+        bump(1);
+        tone('sine', 70, 24, 0.5, 0.8);
+        v.x *= 0.35;
+        v.z *= 0.35;
+      }
+      if (!wasG && v.y < -8) {
+        landV = clamp(-v.y / 60, 0.25, 1.3);
+        me.crouch = landV;
+        bump(landV * 1.1);
+        hiss('lowpass', 500, 60, 0.4, landV);
+        tone('sine', 90, 30, 0.35, landV * 0.8);
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * PI * 2;
+          emit(
+            puffs,
+            tmp.set(p.x + Math.sin(a) * 3, p.y + 0.8, p.z + Math.cos(a) * 3),
+            V(Math.sin(a) * 38 * landV, 3, Math.cos(a) * 38 * landV),
+            0.7 + R() * 0.4,
+            1.4,
+            1.5,
+            '#c4baa8',
+            '#8b867d',
+            0,
+            2.5
+          );
+        }
+      }
+      me.ground = true;
+      me.air = 0;
+      v.y = Math.max(v.y, 0);
+    } else {
+      me.ground = false;
+      me.air += dt;
+    }
   }
   /* 射撃 */
   {
@@ -395,6 +409,8 @@ function step(dt) {
   special(dt, lk);
   if (me.hush > 0) btn.l = L0;
   pose(my, me, dt, mv, fx, fz);
+  if (me.mel) me.pw = 0;
   turboFx(my, me, dt);
+  BURN(my, me, dt);
   world(dt);
 }

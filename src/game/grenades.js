@@ -44,6 +44,7 @@ const inSmoke = (p, c) =>
   clamp((NADES.smoke.time - c.t) / 1.5, 0, 1);
 /* 1コマ進める。床に触れたら true */
 function fly(g, dt) {
+  if (MP.zero) return zeroFlyN(g, dt);
   const p = g.p,
     v = g.v,
     y = p.y;
@@ -91,7 +92,7 @@ function aimToss() {
     v: camDir
       .clone()
       .multiplyScalar(135)
-      .add(V(me.vel.x * 0.5, 24 + me.vel.y * 0.3, me.vel.z * 0.5))
+      .add(V(me.vel.x * 0.5, (MP.zero ? 0 : 24) + me.vel.y * 0.3, me.vel.z * 0.5))
   };
 }
 function toss() {
@@ -173,7 +174,11 @@ function popN(k, c, ang, own) {
           u = Math.sqrt((i + 0.5) / NC),
           h = Math.sqrt(1 - u * u) * NADES.smoke.r * 0.4;
         return {
-          q: V(Math.sin(a) * u * NADES.smoke.r * 0.86, h * (0.35 + R() * 0.65), Math.cos(a) * u * NADES.smoke.r * 0.86),
+          q: V(
+            Math.sin(a) * u * NADES.smoke.r * 0.86,
+            (MP.zero && i % 2 ? -h : h) * (0.35 + R() * 0.65),
+            Math.cos(a) * u * NADES.smoke.r * 0.86
+          ),
           s: 19 + R() * 9,
           r: R() * 6
         };
@@ -261,7 +266,13 @@ function nadeWorld(dt) {
       oy = g.v.y,
       oz = g.v.z,
       hit = fly(g, dt),
-      bang = n.hit && (hit || g.v.x * ox < 0 || g.v.z * oz < 0 || (oy > 0 && g.v.y < 0 && oy > 200 * dt * 2)),
+      bang =
+        n.hit &&
+        (hit ||
+          (MP.zero && g.t > 2.6) ||
+          g.v.x * ox < 0 ||
+          g.v.z * oz < 0 ||
+          (oy > 0 && g.v.y < 0 && oy > 200 * dt * 2)),
       contact = g.k === 'smoke' || g.k === 'therm';
     g.o.position.copy(g.p);
     {
@@ -269,7 +280,9 @@ function nadeWorld(dt) {
       g.o.rotation.x += dt * 11 * q;
       g.o.rotation.z += dt * 5 * q;
     }
-    let pop = bang || (contact ? hit && g.p.y < floorAt(g.p.x, g.p.z, g.p.y, 0.6) + 2 : g.t > n.fuse);
+    let pop =
+      bang ||
+      (contact ? (MP.zero ? hit || g.t > 1.1 : hit && g.p.y < floorAt(g.p.x, g.p.z, g.p.y, 0.6) + 2) : g.t > n.fuse);
     if (!contact && g.own && g.t > 0.08)
       for (const f of foes)
         if (f.alive && Math.hypot(f.pos.x - g.p.x, f.pos.z - g.p.z) < 6.5 && g.p.y > f.pos.y && g.p.y < f.pos.y + 18)
@@ -389,7 +402,7 @@ function nadeWorld(dt) {
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
       dots.setMatrixAt(n, dummy.matrix);
-      if (g.v.y > 0 && g.p.y < floorAt(g.p.x, g.p.z, g.p.y, 0.6) + 1.3 && n > 2) break;
+      if (!MP.zero && g.v.y > 0 && g.p.y < floorAt(g.p.x, g.p.z, g.p.y, 0.6) + 1.3 && n > 2) break;
     }
     n = Math.min(30, n + 1);
     if (lb && n > 1) {

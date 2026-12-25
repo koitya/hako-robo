@@ -589,11 +589,11 @@ function comPlan(b, L, see, dist, want, dt) {
       }
     } else if (b.pl === 'flank' && see && dist < want * 1.15) set('fight', 1.8 + R() * 2);
     /* 撃ち合いの最中でも、痛い目を見たら引く */
-    if (b.pl === 'fight' && see && b.took > 36 && R() < dt * 5 * L.tac) b.pt = 0;
+    if (b.pl === 'fight' && see && b.took > 31 && R() < dt * 5 * L.tac) b.pt = 0;
     if (b.pt > 0) return;
   }
   const weak = me.rel > 0 || me.over || me.stun > 0 || ref.hp[0] < ref.max[0] * 0.3,
-    bad = b.rel > 0 || b.over || b.took > 32 || hp < ref.max[1] * 0.35;
+    bad = b.rel > 0 || b.over || b.took > 27 || hp < ref.max[1] * 0.35;
   if (R() < (see ? L.tac : Math.max(0.7, L.tac))) {
     if (bad && !weak) {
       const g = comSpot('cover', want);

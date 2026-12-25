@@ -1396,7 +1396,7 @@ const CUS = (() => {
       sum = f => L.reduce((a, q) => a + (q[f] || 0), 0),
       leg = part('legs', p.legs);
     return {
-      hp: Math.round(sum('hp') * 1.5),
+      hp: Math.round(sum('hp') * 1.25),
       sp: +(leg.v + sum('sp')).toFixed(2),
       up: +(leg.up + (part('back', p.back).up || 0)).toFixed(2),
       en: 100 + sum('en'),
@@ -1404,7 +1404,7 @@ const CUS = (() => {
     };
   }
   const ROWS = [
-    ['hp', '耐久', 315, v => v],
+    ['hp', '耐久', 262, v => v],
     ['sp', '速さ', 1.45, v => '×' + v.toFixed(2)],
     ['up', '上昇', 1.4, v => '×' + v.toFixed(2)],
     ['en', 'エネルギー', 150, v => v + '%'],

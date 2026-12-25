@@ -10,8 +10,8 @@ const TUNE={
  slide:1.1, brake:2.4,                // 走りより速い時の勢いの減り方。進む向きへ押している時 / 手を離した時(小さいほど長く滑る)
  adsWalk:.6, switchT:.3,             // 狙い中の歩き倍率 / 武器の持ち替え秒
  escCost:25, meleeGuard:1.4,         // 連撃から抜ける時のブースト消費 / 連撃を食らい切った後にひるまない秒
- /* 対戦 */ hp:150, winAt:3, lead:2, last:5, count:3, pick:45, repick:30, // 耐久 / 先取 / 必要な差 / 最終決着の本数 / カウントダウン / 最初の武器選択 / 合間の武器選択
- stunGuard:2, ringWait:70, ringR:480, ringDmg:9       // スタン後の耐性秒 / リング開始秒 / 最初の半径 / 外にいる時の毎秒ダメージ
+ /* 対戦 */ hp:125, winAt:3, lead:2, last:5, count:3, pick:45, repick:30, // 耐久 / 先取 / 必要な差 / 最終決着の本数 / カウントダウン / 最初の武器選択 / 合間の武器選択
+ stunGuard:2, ringWait:70, ringR:480, ringDmg:7.5       // スタン後の耐性秒 / リング開始秒 / 最初の半径 / 外にいる時の毎秒ダメージ
 };
 /* 武器。dmg は1発の最大値。hip は覗かずに撃った時の倍率、near〜far で威力が far 倍率 low まで落ちる(覗くと落ちない) */
 const WEAPONS={
@@ -20,8 +20,8 @@ const WEAPONS={
  rifle:{name:'ライフル',type:'gun',own:1,tag:'中',dmg:7.5,hip:1,rate:.125,mag:30,reload:1.6,spread:.022,tight:.18,zoom:36,speed:900,near:170,far:420,low:.6,info:'素直に当たる連射銃。覗くとよくまとまり、中距離で一番安定する'},
  sniper:{name:'スナイパー',type:'gun',tag:'遠',min:45,dmg:78,hip:.4,rate:1.25,mag:4,reload:2.0,spread:.05,zoom:15,speed:1500,near:200,far:500,low:.8,scope:'lens',info:'覗くと光学迷彩。撃つと1.5秒だけ姿が出る。近すぎると威力半減'},
  bazooka:{name:'バズーカ',type:'gun',tag:'中',dmg:0,hip:1,rate:1.1,mag:2,reload:2.3,spread:.015,zoom:46,speed:210,rocket:true,scope:'box',near:999,far:1000,low:1,info:'着弾で爆発。足元や角を狙うのが強い'},
- hammer:{name:'チェーンハンマー',type:'hammer',tag:'中',dmg:95,zoom:62,info:'最大2秒溜めて投げる。溜め中はダッシュできず、外すと1秒の隙。当たるとスタン、盾に1.8倍'},
- charge:{name:'チャージ砲',type:'charge',tag:'遠',min:45,dmg:127,mag:1,reload:2.6,time:4,zoom:44,info:'4秒溜めて壁を貫くビーム。溜め中は動けず、向きもほとんど変えられない'},
+ hammer:{name:'チェーンハンマー',type:'hammer',tag:'中',dmg:90,zoom:62,info:'最大2秒溜めて投げる。溜め中はダッシュできず、外すと1秒の隙。当たるとスタン、盾に1.8倍'},
+ charge:{name:'チャージ砲',type:'charge',tag:'遠',min:45,dmg:106,mag:1,reload:2.6,time:4,zoom:44,info:'4秒溜めて壁を貫くビーム。溜め中は動けず、向きもほとんど変えられない'},
  pile:{name:'パイルバンカー',type:'pile',tag:'近',time:1.3,info:'溜めながらダッシュできる。最大まで溜めて当てれば一撃必殺'},
  /* ここから機体ごとの固有武器 */
  bounce:{name:'跳弾ガン',type:'gun',tag:'中',dmg:12,hip:1,rate:.2,mag:18,reload:1.2,spread:.012,tight:.2,zoom:42,speed:430,near:150,far:340,low:.6,bounce:3,info:'壁や床で3回跳ね、跳ねるたびに威力1.35倍'},
@@ -83,12 +83,12 @@ const LOB={gl:{fuse:1.2,r:34,dmg:60,v:190,gv:1},ms:{fuse:9,r:42,dmg:78,gv:2.5,hi
 const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45}};
 const BLAST={...NADES,rocket:{r:34,dmg:78},missile:{r:15,dmg:10},drone:{r:32,dmg:82},...LOB},NK=Object.keys(NADES);
 const MECHS={
- std:{name:'標準',hp:150,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
- fast:{name:'高速',hp:112,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},
- heavy:{name:'重装',hp:225,speed:.8,accel:1.05,jump:.9,fly:.55,air:.7,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。足は遅い'},
- guard:{name:'ガード',hp:165,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
- lady:{name:'白磁',hp:120,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
- quad:{name:'四脚',hp:180,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
- drone:{name:'ドローン',hp:142,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'}
+ std:{name:'標準',hp:125,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
+ fast:{name:'高速',hp:93,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},
+ heavy:{name:'重装',hp:188,speed:.8,accel:1.05,jump:.9,fly:.55,air:.7,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。足は遅い'},
+ guard:{name:'ガード',hp:138,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
+ lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
+ quad:{name:'四脚',hp:150,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
+ drone:{name:'ドローン',hp:118,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'}
 };
 const SHIELD=80;

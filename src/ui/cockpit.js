@@ -139,18 +139,19 @@ const COCKPIT = (() => {
   let armK = null;
   function held() {
     const q = my.guns[me.wep],
-      id = me.mech + me.wep + (q && q.o && q.o[0] ? q.o[0].uuid : '');
+      own = { blade: my.blade, dagger: Array.isArray(my.dag) ? my.dag[0] : my.dag, bash: my.shield },
+      src = W0().type === 'drone' ? null : (q && q.o && q.o[0]) || (my.cu ? null : own[me.wep]),
+      id = me.mech + me.wep + (src ? src.uuid : '');
     if (id === armK) return;
     armK = id;
     arm.clear();
-    if (!q || !q.o || !q.o[0] || W0().type === 'drone') return;
-    const src = q.o[0],
-      inv = src.matrixWorld.clone().invert(),
+    if (!src) return;
+    const inv = src.matrixWorld.clone().invert(),
       g = new T.Group();
     src.updateMatrixWorld(true);
     inv.copy(src.matrixWorld).invert();
     src.traverse(o => {
-      if (!o.isMesh || !o.geometry || o.material.transparent || !o.visible) return;
+      if (!o.isMesh || !o.geometry || (o.material.transparent && me.wep !== 'saber')) return;
       const c = new T.Mesh(o.geometry, (o.userData && o.userData.m0) || o.material);
       c.matrixAutoUpdate = false;
       c.matrix.multiplyMatrices(inv, o.matrixWorld);
@@ -163,7 +164,8 @@ const COCKPIT = (() => {
     }
     if (bx.isEmpty()) return;
     /* 銃口の向きを正面(-z)へそろえ、長さを決まった大きさにする */
-    const mz = (q.m && q.m[0] ? q.m[0].getWorldPosition(V()) : bx.max.clone()).applyMatrix4(inv),
+    const mz =
+        q && q.m && q.m[0] ? q.m[0].getWorldPosition(V()).applyMatrix4(inv) : bx.getCenter(V()).multiplyScalar(2),
       c = bx.getCenter(V()),
       z = bx.getSize(V()),
       ax = ['x', 'y', 'z'].reduce((a, b) => (z[a] > z[b] ? a : b)),
@@ -278,7 +280,7 @@ const COCKPIT = (() => {
     }
     t.needsUpdate = true;
   }
-  const live = () => k > 0 && !photo && !me.drn && !me.dead && playing;
+  const live = () => k > 0 && !photo && !me.drn && !me.dead && playing && !LAUNCH.on;
   return {
     get on() {
       return on;
@@ -319,12 +321,14 @@ const COCKPIT = (() => {
       pit0 = me.pitch;
       lx = damp(lx + clamp(dy, -0.2, 0.2) * 0.35, 0, 7, dt);
       ly = damp(ly + clamp(dp, -0.2, 0.2) * 0.35, 0, 7, dt);
+      /* スコープを覗いている間は、照準器の画面だけにする */
+      if (W0().scope && me.ads > 0.45) return;
       const s = calm ? 0 : shake,
         z = time;
       G.position.set(
         clamp(lx, -0.07, 0.07) + Math.sin(z * 71) * s * 0.012,
         clamp(-ly, -0.06, 0.06) + Math.sin(z * 83) * s * 0.014 - (me.ground ? 0 : 0.012),
-        me.ads * 0.12 + me.recoil * 0.006 + (me.boost ? 0.03 : 0)
+        me.ads * 0.03 + me.recoil * 0.006 + (me.boost ? 0.012 : 0)
       );
       G.rotation.z = clamp(lx, -0.07, 0.07) * 0.5;
       const kx = (key2('KeyD') - key2('KeyA')) * 0.3,
@@ -345,11 +349,26 @@ const COCKPIT = (() => {
         /* 構えると中央へ寄り、撃つと跳ね、持ち替えとリロードで下がる */
         const dn = me.sw > 0 || me.rel > 0 ? 1 : 0,
           h = me.ads,
-          mv = me.mel ? Math.sin(clamp((me.mel.swing || 0) * 5, 0, 1) * PI) : 0;
-        arm.position.x = damp(arm.position.x, lerp(0.52, 0.3, h) - mv * 0.8, 14, dt);
-        arm.position.y = damp(arm.position.y, lerp(-0.44, -0.4, h) - dn * 0.35 + mv * 0.25, 12, dt);
-        arm.position.z = -1.62 + me.recoil * 0.07;
-        arm.rotation.set(0.05 + me.recoil * 0.05, 0.1 - lx * 1.5 + mv * 0.9, 0);
+          ml = me.mel;
+        if (ml) {
+          /* 近接: 刃物は左右へ振り抜き、それ以外は前へ突き出す */
+          const u = clamp((ml.swing || 0) / 0.2, 0, 1),
+            q = ml.swing < 0 ? 0 : u * u * (3 - 2 * u),
+            d = (ml.i | 0) % 2 ? -1 : 1,
+            cut = ['blade', 'dagger', 'saber'].includes(ml.k),
+            to = (o, k, v) => (o[k] = damp(o[k], v, 34, dt));
+          to(arm.position, 'x', cut ? d * lerp(0.62, -0.62, q) : 0.3);
+          to(arm.position, 'y', cut ? lerp(0.12, -0.24, q) : -0.3);
+          to(arm.position, 'z', cut ? -1.62 : lerp(-1.4, -2.1, Math.sin(q * PI)));
+          to(arm.rotation, 'x', cut ? lerp(0.9, 0.1, q) : 0.05);
+          to(arm.rotation, 'y', cut ? d * lerp(-0.5, 1.1, q) : 0.1);
+          to(arm.rotation, 'z', cut ? d * lerp(-0.5, 0.7, q) : 0);
+        } else {
+          arm.position.x = damp(arm.position.x, lerp(0.52, 0.3, h), 14, dt);
+          arm.position.y = damp(arm.position.y, lerp(-0.44, -0.4, h) - dn * 0.35, 12, dt);
+          arm.position.z = -1.62 + me.recoil * 0.07;
+          arm.rotation.set(0.05 + me.recoil * 0.05, 0.1 - lx * 1.5, 0);
+        }
         fl.visible = me.recoil > 0.75 && W0().type === 'gun';
         fl.material.rotation = R() * 6;
       }

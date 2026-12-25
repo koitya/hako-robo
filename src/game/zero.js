@@ -170,7 +170,7 @@ function zeroFree(p, q = 14) {
     )
   );
 }
-/* 体を進む向きへ倒す。宇宙空間ではいつも、地面のあるマップではダッシュ中だけ。
+/* 体を進む向きへ倒す。宇宙空間ではいつも、地面のあるマップでは空中ダッシュの間だけ。
    速いほど寝て、止まると縦に戻る。体の真ん中を軸に回す。
    m.up=体の軸の向き(当たり判定にも使う)、m.lx=前への傾き(腕と頭の補正に使う)、m.la=倒れ具合(0〜1) */
 const LEAN = { from: 8, to: 105, max: 0.86, sp: 6.5 },
@@ -185,7 +185,7 @@ function zeroLean(B, m, dt) {
   m.lx = m.la = 0;
   /* 四脚・車輪・浮遊の機体は、宇宙空間で乗り物のように少しだけ傾く */
   const car = m.mech === 'quad' || (B.cu && (B.cu.rig.quad || B.cu.rig.custom)),
-    on = m !== hm && (m.zj || (m.boost && !car && !m.dead));
+    on = m !== hm && (m.zj || (m.boost && !car && !m.dead && !m.ground));
   if (m === hm || (!on && (!B.lq || B.lq.w > 0.9998))) {
     m.up = null;
     B.lq = null;
@@ -201,11 +201,6 @@ function zeroLean(B, m, dt) {
     zC.copy(m.vel).multiplyScalar(1 / l);
     zC.x -= Math.sin(m.face) * 0.08;
     zC.z -= Math.cos(m.face) * 0.08;
-    /* 地面の近くでは、坂に沿わせる */
-    if (m.ground) {
-      const e = 9 / (Math.hypot(zC.x, zC.z) || 1);
-      zC.y += clamp((floorAt(m.pos.x + zC.x * e, m.pos.z + zC.z * e, m.pos.y + 6, 0) - m.pos.y) / 9, -0.7, 0.9);
-    }
     zC.normalize();
     zA.crossVectors(zU, zC);
     if (zA.lengthSq() > 1e-6) zQ.setFromAxisAngle(zA.normalize(), Math.min(2.3, zU.angleTo(zC)) * k);

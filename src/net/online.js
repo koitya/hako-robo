@@ -520,13 +520,13 @@ function pickSpawns() {
       return best;
     },
     r = () => (R() * 2 - 1) * (LIM - 50);
-  for (let i = 0; i < 500; i++) {
+  for (let i = 0; i < 1500; i++) {
     const x = r(),
       z = r(),
       X = r(),
       Z = r();
     if (Math.hypot(x - X, z - Z) < 380 || Math.hypot(x, z) < 150 || Math.hypot(X, Z) < 150) continue;
-    if (lastAt.some(q => Math.hypot(q[0] - x, q[2] - z) < 110 || Math.hypot(q[0] - X, q[2] - Z) < 110) && i < 350)
+    if (lastAt.some(q => Math.hypot(q[0] - x, q[2] - z) < 110 || Math.hypot(q[0] - X, q[2] - Z) < 110) && i < 900)
       continue;
     const a = seat(x, z, X, Z),
       b = a && seat(X, Z, x, z);

@@ -1,21 +1,35 @@
 /* 当たり判定 */
 function rayBox(o, d, b, max) {
+  /* 毎コマ何万回も呼ぶので、配列を作らず1軸ずつ調べる */
   let t0 = 0,
-    t1 = max;
-  for (const [p, v, a, c] of [
-    [o.x, d.x, b.x0, b.x1],
-    [o.y, d.y, b.y0 || 0, b.h],
-    [o.z, d.z, b.z0, b.z1]
-  ]) {
-    if (Math.abs(v) < 1e-6) {
-      if (p < a || p > c) return -1;
-      continue;
-    }
-    let u = (a - p) / v,
-      w = (c - p) / v;
-    if (u > w) [u, w] = [w, u];
-    t0 = Math.max(t0, u);
-    t1 = Math.min(t1, w);
+    t1 = max,
+    u,
+    w;
+  if (Math.abs(d.x) < 1e-6) {
+    if (o.x < b.x0 || o.x > b.x1) return -1;
+  } else {
+    u = (b.x0 - o.x) / d.x;
+    w = (b.x1 - o.x) / d.x;
+    t0 = Math.max(t0, Math.min(u, w));
+    t1 = Math.min(t1, Math.max(u, w));
+    if (t0 > t1) return -1;
+  }
+  if (Math.abs(d.z) < 1e-6) {
+    if (o.z < b.z0 || o.z > b.z1) return -1;
+  } else {
+    u = (b.z0 - o.z) / d.z;
+    w = (b.z1 - o.z) / d.z;
+    t0 = Math.max(t0, Math.min(u, w));
+    t1 = Math.min(t1, Math.max(u, w));
+    if (t0 > t1) return -1;
+  }
+  if (Math.abs(d.y) < 1e-6) {
+    if (o.y < (b.y0 || 0) || o.y > b.h) return -1;
+  } else {
+    u = ((b.y0 || 0) - o.y) / d.y;
+    w = (b.h - o.y) / d.y;
+    t0 = Math.max(t0, Math.min(u, w));
+    t1 = Math.min(t1, Math.max(u, w));
     if (t0 > t1) return -1;
   }
   /* 斜めの壁を持つ柱(prism) */
@@ -105,10 +119,10 @@ function castFoe(o, d, max) {
     }
   return { t, f };
 }
-/* 上から見て、q だけ太らせた柱の中にいるか */
+/* 上から見て、q だけ太らせた柱の中にいるか。となりの柱との継ぎ目は太らせない */
 const inB = (b, x, z, q) => {
   if (x <= b.x0 - q || x >= b.x1 + q || z <= b.z0 - q || z >= b.z1 + q) return false;
-  if (b.e) for (const e of b.e) if (e[0] * x + e[1] * z >= e[2] + q) return false;
+  if (b.e) for (const e of b.e) if (e[0] * x + e[1] * z >= e[2] + (e[3] ? 0.05 : q)) return false;
   return true;
 };
 const over = (b, p, q) => inB(b, p.x, p.z, q);

@@ -28,7 +28,7 @@ function poseC(B, me, dt, mv, fx, fz) {
   df = Math.atan2(Math.sin(df), Math.cos(df));
   me.face += df * (1 - Math.exp(-(ml ? 24 : 16) * dt));
   root.position.copy(p);
-  root.rotation.y = me.face;
+  zeroLean(B, me, dt);
   const s = Math.sin(me.face),
     c = Math.cos(me.face),
     lf = -(v.x * s + v.z * c),
@@ -38,10 +38,16 @@ function poseC(B, me, dt, mv, fx, fz) {
   const sx = g.quad ? g.sx || 0 : 0,
     sz = g.quad ? g.sz || 0 : 0;
   if (g.custom) RIG.tilt(g, me, 4.2, g.custom === 'track' ? 1 : 0.8, dt);
+  const zk = me.zj ? 0.25 : 1;
   const tx = g.custom ? g.sx : sx,
     tz2 = g.custom ? g.sz : sz;
-  hips.rotation.x = damp(hips.rotation.x, tx - clamp(lf / 150, -0.5, 0.62) * (ml ? 1.25 : 1) * (qd ? 0.16 : 1), 9, dt);
-  hips.rotation.z = damp(hips.rotation.z, tz2 - clamp(lr / 190, -0.45, 0.45) * (qd ? 0.2 : 1), 9, dt);
+  hips.rotation.x = damp(
+    hips.rotation.x,
+    tx - clamp(lf / 150, -0.5, 0.62) * zk * (ml ? 1.25 : 1) * (qd ? 0.16 : 1),
+    9,
+    dt
+  );
+  hips.rotation.z = damp(hips.rotation.z, tz2 - clamp(lr / 190, -0.45, 0.45) * zk * (qd ? 0.2 : 1), 9, dt);
   const ly = mv && !ml ? clamp(Math.atan2(-fx * (back ? -1 : 1), Math.abs(fz) + 0.001), -1.2, 1.2) : 0;
   me.legYaw = damp(me.legYaw, ly, 9, dt);
   hips.rotation.y = me.legYaw;
@@ -91,7 +97,7 @@ function poseC(B, me, dt, mv, fx, fz) {
   const cr = Math.cos((g.ph - 0.02) * PI * 2),
     cw = Math.cos(g.ph * PI * 2 - 0.2),
     ty = cr * 0.34 * run + cw * 0.17 * walk,
-    pt = me.pitch - hips.rotation.x;
+    pt = me.pitch - hips.rotation.x - me.lx;
   torso.position.y = n.ty + Math.sin(time * 1.8) * 0.05 * (1 - run) + roll * Math.sin(time * 23) * 0.024;
   const ry = -me.legYaw + ty + cr * 0.1 * run,
     rx =
@@ -103,7 +109,7 @@ function poseC(B, me, dt, mv, fx, fz) {
   hips.rotation.y -= cr * 0.1 * run;
   torso.rotation.set(rx - (n.disc ? 0 : tx * 0.65), ry, rz - (n.disc ? 0 : tz2 * 0.65));
   head.rotation.set(
-    clamp(pt * 0.4, -0.5, 0.5) - walk * 0.03,
+    clamp(pt * 0.4, -0.5, me.zj ? 0.75 : 0.5) - walk * 0.03,
     -ty * 0.9 + (mv ? 0 : Math.sin(time * 0.55) * 0.06),
     -rz * 0.8
   );
@@ -194,6 +200,7 @@ function poseC(B, me, dt, mv, fx, fz) {
         }
     if (H && !swing && !ml && !me.dead) {
       const Q = n.hold;
+      Q.root = root;
       Q.guns = { [al]: { o: use.hand } };
       if (Q.w !== id) {
         Q.w = id;

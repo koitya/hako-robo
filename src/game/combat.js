@@ -322,7 +322,7 @@ function shoot(b, k, aim, enemy, mul, flat, home = null) {
     m = mo.getWorldPosition(V()),
     s = shots.find(s => !s.on) || shots[0];
   /* 銃口が壁の向こうに出ていたら手前から撃つ */
-  const c = V(b.root.position.x, b.root.position.y + 12, b.root.position.z),
+  const c = V(0, 12, 0).applyQuaternion(b.root.quaternion).add(b.root.position),
     e = m.clone().sub(c),
     el = e.length();
   e.normalize();

@@ -124,7 +124,7 @@ function muz(b, k) {
   const mo = (b.cu ? cuM(b, k) : b.guns[k].m)[0];
   if (b.cu) kickC(mo, k);
   const m = mo.getWorldPosition(V()),
-    c = V(b.root.position.x, b.root.position.y + 12, b.root.position.z),
+    c = V(0, 12, 0).applyQuaternion(b.root.quaternion).add(b.root.position),
     e = m.clone().sub(c),
     l = e.length();
   e.normalize();

@@ -29,23 +29,26 @@ function pose(B, me, dt, mv, fx, fz) {
   df = Math.atan2(Math.sin(df), Math.cos(df));
   me.face += df * (1 - Math.exp(-(ml ? 24 : 16) * dt));
   root.position.copy(p);
-  root.rotation.y = me.face;
+  zeroLean(B, me, dt);
   const s = Math.sin(me.face),
     c = Math.cos(me.face),
     lf = -(v.x * s + v.z * c),
     lr = v.x * c - v.z * s,
     sp = Math.hypot(lf, lr);
-  const dv = me.boost && !me.ground && v.y < -50;
+  const dv = me.boost && !me.ground && v.y < -50 && !me.zj,
+    /* 宇宙空間では体ごと倒すので、腰だけの傾きは控えめ */
+    zk = me.zj ? 0.25 : 1;
   const qd = me.mech === 'quad';
   hips.rotation.x = damp(
     hips.rotation.x,
-    ((qd && B.rig && B.rig.sx) || 0) + (dv ? -1.15 : -clamp(lf / 150, -0.5, 0.62) * (ml ? 1.25 : 1)) * (qd ? 0.16 : 1),
+    ((qd && B.rig && B.rig.sx) || 0) +
+      (dv ? -1.15 : -clamp(lf / 150, -0.5, 0.62) * (ml ? 1.25 : 1) * zk) * (qd ? 0.16 : 1),
     9,
     dt
   );
   hips.rotation.z = damp(
     hips.rotation.z,
-    ((qd && B.rig && B.rig.sz) || 0) - clamp(lr / 190, -0.45, 0.45) * (qd ? 0.2 : 1),
+    ((qd && B.rig && B.rig.sz) || 0) - clamp(lr / 190, -0.45, 0.45) * zk * (qd ? 0.2 : 1),
     9,
     dt
   );
@@ -203,7 +206,7 @@ function pose(B, me, dt, mv, fx, fz) {
     if (R() < dt * 30) emit(bits, tmp.set(p.x, p.y + 11, p.z).add(rv(6)), rv(20), 0.3, 0.5, 0, '#fff08a', '#ffd02a', 0);
   }
   me.recoil = damp(me.recoil, 0, 13, dt);
-  const pt = me.pitch - hips.rotation.x;
+  const pt = me.pitch - hips.rotation.x - me.lx;
   torso.rotation.x = pt * 0.3 - me.crouch * 0.3;
   head.rotation.x = clamp(pt * 0.4, -0.5, 0.5);
   const up = 0.55 - me.recoil * 0.18,

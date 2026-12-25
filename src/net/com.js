@@ -54,7 +54,7 @@ function comStart(lv) {
   net.host = true;
   net.code = '';
   net.conn = { open: true, send: comHear, close() {} };
-  if (!NG.n) navInit();
+  if (!NG.n && !MP.zero) navInit();
   solo = false;
   duel('COM ' + CLV[lv].n);
   say('');
@@ -606,7 +606,8 @@ function comStep(dt) {
     const rr = ringNow(),
       c = V(ref.ring[0], 0, ref.ring[1]);
     b.goal = null;
-    if (rr && Math.hypot(p.x - c.x, p.z - c.z) > rr - 28) b.goal = c.setY(floorAt(c.x, c.z, MP.nav, 1));
+    if (rr && Math.hypot(p.x - c.x, p.z - c.z) > rr - 28)
+      b.goal = c.setY(MP.zero ? clamp(p.y, 90, 210) : floorAt(c.x, c.z, MP.nav, 1));
     else if (ref.hp[1] < ref.max[1] * 0.45) {
       let h = null,
         d = 230;
@@ -631,9 +632,14 @@ function comStep(dt) {
   const hx = me.pos.x - p.x,
     hz = me.pos.z - p.z,
     hl = Math.hypot(hx, hz) || 1;
-  const chase = !see && !hidden,
+  const zt = MP.zero ? zeroThink(b, see, hidden, dist, want, L, dt) : null,
+    chase = !see && !hidden,
     far = b.goal ? Math.hypot(b.goal.x - p.x, b.goal.z - p.z) : hl;
-  if (b.goal || chase) {
+  if (zt) {
+    dx = zt.d.x;
+    dz = zt.d.z;
+    boost = zt.burn;
+  } else if (b.goal || chase) {
     b.nv = (b.nv || 0) - dt;
     if (b.nv <= 0) {
       b.nv = 0.9;
@@ -673,12 +679,12 @@ function comStep(dt) {
     boost = hl > want + 45;
   }
   if (shots.some(s => s.on && !s.enemy && s.home === ri) && R() < dt * 3 * L.ag) b.dodge = 0.7;
-  if (b.dodge > 0 && !b.goal) {
+  if (b.dodge > 0 && !b.goal && !zt) {
     dx = (-hz / hl) * b.side;
     dz = (hx / hl) * b.side;
     boost = true;
   }
-  if (b.un > 0 && !(nav && !b.g && gy < p.y - 6)) {
+  if (b.un > 0 && !zt && !(nav && !b.g && gy < p.y - 6)) {
     dx = b.ux;
     dz = b.uz;
     boost = false;
@@ -686,11 +692,11 @@ function comStep(dt) {
   const dl = Math.hypot(dx, dz),
     pit = nav && gy < p.y - 6 && dl < 55;
   if (pit) boost = false;
-  if (dl > 0.01) {
+  if (dl > 0.01 && !zt) {
     dx /= dl;
     dz /= dl;
   }
-  const mv = act && !f.drn && dl > 0.01;
+  const mv = act && !f.drn && (zt ? zt.d.lengthSq() > 0.01 : dl > 0.01);
   f.guard = !!(M.guard && act && !b.ml && ref.sh[1] > 0 && !ref.brk[1] && ONE[k] && (b.gd > 0 || b.hurt > 0));
   b.gd -= dt;
   if (b.gd < -2 - R() * 3) b.gd = 1.5 + R() * 1.5;
@@ -740,6 +746,7 @@ function comStep(dt) {
       } else {
         v.x *= Math.exp(-7 * dt);
         v.z *= Math.exp(-7 * dt);
+        if (zt) v.y *= Math.exp(-7 * dt);
         if (!m.done && q.swing > 0.1) {
           m.done = true;
           if (near < D.reach && !me.dead) {
@@ -759,6 +766,11 @@ function comStep(dt) {
         }
       }
     }
+  } else if (zt) {
+    boost = boost && mv && !b.over && b.e > 12;
+    b.bt = boost ? b.bt + dt : 0;
+    if (boost) use += TUNE.useBoost;
+    zeroPush(f, v, zt.d, mv, boost, (0.6 + 0.4 * (M.dash || M.speed) * (M.air || 1)) * L.mv * fast, dt);
   } else {
     let sp = mv
         ? TUNE.walk * M.speed * L.mv * fast * (f.guard ? 0.6 : 1) * (pit ? Math.min(1.2, 0.15 + dl / 16) : 1)
@@ -796,7 +808,10 @@ function comStep(dt) {
       (!b.g || b.e > Math.min(92, 25 + need * 2.4)) &&
       (b.hop > 0 || need > (nav ? 2.5 : 7) || (b.un > 0 && b.blk > 0));
   f.jet = false;
-  if (rise && b.g) {
+  if (zt) {
+    f.jet = mv && !boost;
+    if (b.ml) f.pw = 0;
+  } else if (rise && b.g) {
     v.y = TUNE.jump * M.jump;
     b.g = false;
     b.air = 0;
@@ -815,53 +830,60 @@ function comStep(dt) {
       b.over = true;
     }
   } else {
-    b.e = Math.min(100, b.e + TUNE.recover * (b.g ? 1 : 0.35) * dt);
+    b.e = Math.min(100, b.e + TUNE.recover * (b.g ? 1 : zt ? 0.75 : 0.35) * dt);
     if (b.over && b.e > 45) b.over = false;
   }
   const wasG = b.g,
     py = p.y;
-  unstick(p, 4, 17);
-  const ox = p.x,
-    oz = p.z;
-  p.x += v.x * dt;
-  let hitW = walls(p, 'x');
-  if (hitW) v.x *= -0.05;
-  p.z += v.z * dt;
-  if (walls(p, 'z')) {
-    v.z *= -0.05;
-    hitW = true;
-  }
-  if (cliff(p, ox, oz, v)) hitW = true;
-  if (hitW && mv) {
-    if (see && b.blk <= 0 && !b.goal) b.side *= -1;
-    b.blk = 0.45;
-  }
-  p.x = clamp(p.x, -LIM, LIM);
-  p.z = clamp(p.z, -LIM, LIM);
-  p.y += v.y * dt;
-  if (p.y > MP.cap) {
-    p.y = MP.cap;
-    v.y = Math.min(v.y, 0);
-  }
-  {
-    const c = ceilAt(p, py, 4, 17);
-    if (p.y > c - 17.1) {
-      p.y = c - 17.1;
-      v.y = Math.min(v.y, 0);
-      b.un = Math.max(b.un, 0.35);
-      b.ux = b.ux || dx;
-      b.uz = b.uz || dz;
-    }
-  }
-  const fl = floorAt(p.x, p.z, py);
-  if (p.y <= fl || (wasG && v.y <= 0 && p.y - fl < 1.5)) {
-    p.y = fl;
-    b.g = true;
-    b.air = 0;
-    v.y = Math.max(v.y, 0);
-  } else {
+  if (zt) {
+    zeroMove(p, v, dt, false);
     b.g = false;
     b.air += dt;
+  } else comWalk();
+  function comWalk() {
+    unstick(p, 4, 17);
+    const ox = p.x,
+      oz = p.z;
+    p.x += v.x * dt;
+    let hitW = walls(p, 'x');
+    if (hitW) v.x *= -0.05;
+    p.z += v.z * dt;
+    if (walls(p, 'z')) {
+      v.z *= -0.05;
+      hitW = true;
+    }
+    if (cliff(p, ox, oz, v)) hitW = true;
+    if (hitW && mv) {
+      if (see && b.blk <= 0 && !b.goal) b.side *= -1;
+      b.blk = 0.45;
+    }
+    p.x = clamp(p.x, -LIM, LIM);
+    p.z = clamp(p.z, -LIM, LIM);
+    p.y += v.y * dt;
+    if (p.y > MP.cap) {
+      p.y = MP.cap;
+      v.y = Math.min(v.y, 0);
+    }
+    {
+      const c = ceilAt(p, py, 4, 17);
+      if (p.y > c - 17.1) {
+        p.y = c - 17.1;
+        v.y = Math.min(v.y, 0);
+        b.un = Math.max(b.un, 0.35);
+        b.ux = b.ux || dx;
+        b.uz = b.uz || dz;
+      }
+    }
+    const fl = floorAt(p.x, p.z, py);
+    if (p.y <= fl || (wasG && v.y <= 0 && p.y - fl < 1.5)) {
+      p.y = fl;
+      b.g = true;
+      b.air = 0;
+      v.y = Math.max(v.y, 0);
+    } else {
+      b.g = false;
+      b.air += dt;
+    }
   }
   /* 進めていなければ、別の方へ抜け出す */
   b.ck += dt;
@@ -872,6 +894,10 @@ function comStep(dt) {
       b.ux = Math.sin(a);
       b.uz = Math.cos(a);
       b.blk = 0.6;
+      if (zt) {
+        b.zt = 0;
+        b.side *= -1;
+      }
     }
     b.ck = 0;
     b.cp.copy(p);
@@ -901,7 +927,7 @@ function comStep(dt) {
       )
       .add(b.eo),
     ad = aim.clone().sub(eye).normalize();
-  const ty = see || drn ? Math.atan2(-ad.x, -ad.z) : mv ? Math.atan2(-dx, -dz) : b.yaw,
+  const ty = see || drn ? Math.atan2(-ad.x, -ad.z) : mv && Math.hypot(dx, dz) > 0.05 ? Math.atan2(-dx, -dz) : b.yaw,
     df = Math.atan2(Math.sin(ty - b.yaw), Math.cos(ty - b.yaw));
   b.yaw += clamp(df, -L.turn * dt, L.turn * dt);
   b.pitch = damp(b.pitch, see || drn ? Math.asin(clamp(ad.y, -1, 1)) : 0, 10, dt);
@@ -933,14 +959,14 @@ function comStep(dt) {
         .addScaledVector(me.vel, T0 * L.lead)
         .sub(q)
         .divideScalar(T0);
-    g.y += 32 * T0;
+    if (!MP.zero) g.y += 32 * T0;
     f.thr = 0.35;
     spawnN(b.nk, 1e6 + (b.ni = (b.ni || 0) + 1), q, g, false);
     nades[nades.length - 1].com = true;
     if (b.mech === 'quad') from(p, 320, n => tubeFx(q, g, n));
   }
   /* 自爆ドローン */
-  if (k === 'drone' && act && !f.drn && b.dcd <= 0 && b.g && dist > 50 && dist < 450) {
+  if (k === 'drone' && act && !f.drn && b.dcd <= 0 && (b.g || zt) && dist > 50 && dist < 450) {
     const q = p.clone().setY(p.y + 17);
     f.drn = { p: q, to: q.clone(), v: V(), hp: 15, x: 0, yaw: b.yaw, pitch: 0 };
     b.dp = q.clone();
@@ -973,6 +999,8 @@ function comStep(dt) {
   }
   f.boost = (boost && b.bt > 0.1) || b.adt > 0;
   f.ground = b.g;
+  if (zt) f.tb = f.boost && !b.ml ? 1 : 0;
+  else f.tb = 0;
   f.ads = 0;
   f.np.copy(p);
   f.nv.copy(v);

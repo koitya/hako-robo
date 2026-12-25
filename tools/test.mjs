@@ -56,7 +56,7 @@ const shot = async (page, name) => {
 };
 
 try {
-  console.log('1. 全機体を3つのマップで乱暴に動かす');
+  console.log('1. 全機体を全部のマップで乱暴に動かす');
   const A = await open('A');
   for (const map of await A.evaluate(() => Object.keys(game.MAPS))) {
     const r = await A.evaluate(map => {

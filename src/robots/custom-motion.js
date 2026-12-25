@@ -373,12 +373,17 @@ function poseC(B, me, dt, mv, fx, fz) {
             : me.jet
               ? 1
               : 0.12;
+  /* 宇宙空間では burner.js の青い炎だけにする */
   for (const o of jets) {
+    if (me.zj) {
+      o.scale.setScalar(0.001);
+      continue;
+    }
     const q = damp(o.scale.y, j * (0.8 + R() * 0.4), 22, dt);
     o.scale.set(0.6 + q * 0.4, q, 0.6 + q * 0.4);
   }
   for (const q of n.pi) RIG.pist(q);
-  if ((me.boost || me.jet || (ml && ml.swing < 0)) && R() < dt * 60) {
+  if (!me.zj && (me.boost || me.jet || (ml && ml.swing < 0)) && R() < dt * 60) {
     jets[(R() * jets.length) | 0].getWorldPosition(tmp);
     emit(
       puffs,

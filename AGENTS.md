@@ -22,11 +22,13 @@
 | 直したい物 | 場所 |
 |---|---|
 | 速さ・武器の威力・機体の性能の数値 | `src/config.js` |
-| マップ | `src/world/city.js`(市街地)、`terrain.js`(荒野・宇宙)、`maps.js`(一覧と切り替え) |
+| マップ | `src/world/city.js`(市街地)、`terrain.js`(荒野・月面)、`orbit.js`(宇宙空間)、`maps.js`(一覧と切り替え) |
 | 機体の形・歩き方・銃の持ち方 | `src/robots/rig.js`(`B.std` などが1機ずつ) |
 | カスタム機の見た目の調整(大きさ・部位の色・左腕・飾り)、胴と腕のすき間ふさぎ | `src/robots/custom-look.js`。性能には影響させない。選択肢は `DECO` と `LIM` |
 | カスタム機のパーツ・性能・保存 | `src/robots/custom.js`、動きは `custom-motion.js`、武器の割り当ては `custom-weapons.js` |
 | 走る・跳ぶ・ダッシュ・急降下 | `src/game/step.js` |
+| 宇宙空間(地面なし)の飛び方、岩とのぶつかり、COMの飛び方 | `src/game/zero.js`。強さの数値は `ZERO`。マップに `zero: true` があると切り替わる |
+| 宇宙空間の噴射の炎 | `src/game/burner.js` |
 | 撃つ・斬る・当たり判定 | `src/game/combat.js`、`collision.js` |
 | 迷彩・ドローン・赤熱など固有の技 | `src/game/skills.js` |
 | グレネード・山なりの弾 | `src/game/grenades.js` |
@@ -63,10 +65,11 @@
 - 機体は、巨体を支えられる説得力のある、カクカクしたメカ。頭は小さく
 - マップは大通りの広さと、高低差のある立体感の両方を残す
 - カスタムのパーツにコストはない。癖のある武器と、素直な武器の両方を置く
+- 宇宙空間は、手を離すと逆噴射ですぐ止まる。炎は青い方だけを使い、機体に付いた黄色い炎は出さない
 
 ## 動作確認
 
-- `npm start` で手元のサーバー、`npm test` で自動確認(全機体×3マップ、カスタム60機、COM戦、2人対戦)
+- `npm start` で手元のサーバー、`npm test` で自動確認(全機体×全マップ、カスタム60機、COM戦、2人対戦)
 - ブラウザのコンソールから `game` で中を触れる。例: `game.TUNE.boost=120`、`game.setMap('moon')`
 - `game.manual()` で自動の時間を止め、`game.tick(1/60)` と `game.draw()` で1コマずつ進められる
 - `npm run format` で整形。`config.js` は表として読みやすい形を保つため対象外

@@ -75,6 +75,11 @@ function lobV(k, m, aim) {
     dz = aim.z - m.z,
     d = Math.hypot(dx, dz) || 1,
     h = aim.y - m.y;
+  /* 重力がない所では、まっすぐ飛ぶ */
+  if (!G)
+    return V(dx, h, dz)
+      .normalize()
+      .multiplyScalar(L.v || 200);
   if (k === 'gl') {
     const t = Math.min(1.1, m.distanceTo(aim) / L.v);
     return V(dx, h + 0.5 * G * t * t * 0.85, dz)

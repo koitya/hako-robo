@@ -9,6 +9,7 @@ function rival(dt) {
   if (!f.alive) {
     op.ham.visible = op.disk.visible = op.dr.visible = false;
     f.o.visible = false;
+    BURN(op, f, dt);
     return;
   }
   f.o.visible = true;
@@ -62,6 +63,7 @@ function rival(dt) {
     sp = Math.hypot(lf, lr);
   pose(op, f, dt, sp > 4, sp > 4 ? lr / sp : 0, sp > 4 ? lf / sp : 0);
   turboFx(op, f, dt);
+  BURN(op, f, dt);
 }
 /* 対戦相手。foes に入れて的ロボと同じ当たり判定を使う */
 const ri = {

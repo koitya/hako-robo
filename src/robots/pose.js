@@ -492,7 +492,12 @@ function pose(B, me, dt, mv, fx, fz) {
             : me.jet
               ? 1
               : 0.12;
+  /* 宇宙空間では burner.js の青い炎だけにする */
   for (const g of jets) {
+    if (me.zj) {
+      g.scale.setScalar(0.001);
+      continue;
+    }
     const n = damp(g.scale.y, j * (0.8 + R() * 0.4), 22, dt);
     g.scale.set(0.6 + n * 0.4, n, 0.6 + n * 0.4);
     if (!B.rig) g.rotation.x = damp(g.rotation.x, me.boost ? -0.55 : -0.15, 10, dt);
@@ -501,7 +506,7 @@ function pose(B, me, dt, mv, fx, fz) {
     RIG.pist(B.rig);
     trail(B, me, dt, sp);
   }
-  if ((me.boost || me.jet || (ml && ml.swing < 0)) && R() < dt * 60) {
+  if (!me.zj && (me.boost || me.jet || (ml && ml.swing < 0)) && R() < dt * 60) {
     jets[(R() * jets.length) | 0].getWorldPosition(tmp);
     emit(
       puffs,

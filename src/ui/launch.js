@@ -1615,12 +1615,17 @@ const LAUNCH = (() => {
     me.pos.copy(fly).lerp(home.p, z);
     me.pos.y += Math.sin(k * Math.PI) * 7;
     if (dt > 0) me.vel.copy(me.pos).sub(o).divideScalar(dt).clampLength(0, 215);
-    me.ground = k >= 1;
+    me.ground = k >= 1 && !MP.zero;
     me.boost = k < 0.93;
     me.jet = k > 0.6 && k < 1;
     me.tb = k < 0.4 ? 0.2 : 0;
     time += dt;
     pose(my, me, dt, false, 0, 0);
+    if (MP.zero) {
+      me.th = (me.th || V()).set(-Math.sin(home.yaw), 0, -Math.cos(home.yaw));
+      me.pw = k < 0.8 ? 1 : 0;
+      BURN(my, me, dt);
+    }
     camera(dt);
     /* 操縦席の目線から、いつもの後ろの視点へ */
     const w = 1 - sm(sp(b, BX + 0.75, BX + 1.5));
@@ -1643,6 +1648,7 @@ const LAUNCH = (() => {
     ei = 0;
     roll = null;
     fly = null;
+    me.zj = false;
     quick2 = sec < FULL - 2;
     home = { p: me.pos.clone(), yaw: me.yaw };
     /* 選んだ機体の体がまだ組まれていなければ、ここで組む */ pose(my, me, 0.001, false, 0, 0);
@@ -1675,10 +1681,11 @@ const LAUNCH = (() => {
     if (home) {
       me.pos.copy(home.p);
       me.vel.set(0, 0, 0);
-      me.ground = true;
+      me.ground = !MP.zero;
+      me.pw = 0;
       me.boost = me.jet = false;
       me.tb = 0;
-      if (fly && fly.distanceTo(home.p) > 8 && net.on) {
+      if (fly && fly.distanceTo(home.p) > 8 && net.on && !MP.zero) {
         wave(tmp.copy(me.pos).setY(me.pos.y + 1), 24, '#ffe0b0');
         bump(0.8);
       }

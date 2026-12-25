@@ -58,6 +58,7 @@ const BURN = (() => {
     q = new T.Quaternion(),
     q2 = new T.Quaternion();
   return (B, m, dt) => {
+    m.zj = !!MP.zero;
     const own = B === my,
       k = K[own ? 0 : 1],
       ok = !!MP.zero && !m.dead && !(m.cloak > 0.35) && B.root.visible && m.th,

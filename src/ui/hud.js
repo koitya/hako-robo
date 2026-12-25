@@ -7,6 +7,7 @@ const put = (i, t) => {
 };
 let seeT = -9999;
 function hud() {
+  showTip();
   $('gB').style.strokeDashoffset = 100 - me.gauge;
   $('gB').style.stroke = me.over ? '#ff5a3c' : '#ffcf4a';
   $('ouch').style.opacity = ouch;

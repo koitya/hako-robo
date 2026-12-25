@@ -44,8 +44,7 @@ function zeroFly(dt, fx, fz, on, shift, able) {
   const push = zD.lengthSq() > 0.01;
   if (!push) zD.set(-sy * cp, sp, -cy * cp);
   zD.normalize();
-  let use = 0,
-    pw = 0;
+  let use = 0;
   if (dashQ && able && !me.over && me.gauge > TUNE.useDash) {
     /* 踏み出し: 横や逆へ流れている分を半分消してから足すので、曲がりたい方へ曲がれる */
     me.gauge -= TUNE.useDash / tankOf();
@@ -64,44 +63,48 @@ function zeroFly(dt, fx, fz, on, shift, able) {
     me.tb = Math.max(me.tb, 0.1);
     use = TUNE.useBoost;
   }
-  me.th = me.th || V();
-  if (push || burn) {
-    me.th.copy(zD);
-    pw = burn ? 1 : 0.42;
-    const cap = (burn ? ZERO.top : ZERO.cruise * (me.guard ? 0.6 : 1)) * m,
-      was = v.length(),
-      F = (burn ? ZERO.burn : ZERO.push) * m,
-      a = v.dot(zD);
-    v.addScaledVector(zD, F * (a < 0 ? ZERO.back : 1) * dt);
+  zeroPush(me, v, zD, push, burn, m, dt);
+  if (push && !burn) me.jet = !!up;
+  return use;
+}
+/* 噴射1コマ分。d=噴かす向き on=噴かしているか burn=アフターバーナー m=機体の強さ。
+   q.th と q.pw に、炎の見た目に使う向きと強さを残す(COM も同じ物を使う) */
+function zeroPush(q, v, d, on, burn, m, dt) {
+  q.th = q.th || V();
+  q.pw = 0;
+  if (on || burn) {
+    q.th.copy(d);
+    q.pw = burn ? 1 : 0.42;
+    const cap = (burn ? ZERO.top : ZERO.cruise * (q.guard ? 0.6 : 1)) * m,
+      was = v.length();
+    v.addScaledVector(d, (burn ? ZERO.burn : ZERO.push) * m * (v.dot(d) < 0 ? ZERO.back : 1) * dt);
     /* 横へ流れている分も、噴かしている間は少しずつ消える */
-    zO.copy(v).addScaledVector(zD, -v.dot(zD));
+    zO.copy(v).addScaledVector(d, -v.dot(d));
     v.addScaledVector(zO, -(1 - Math.exp(-(burn ? 1.5 : 0.6) * dt)));
     const l = v.length(),
       c = Math.max(cap, was);
     if (l > c) v.multiplyScalar(c / l);
     /* 長押しをやめたら、普通の速さまでゆっくり戻る */
     if (l > cap && ZERO.drift) v.setLength(damp(Math.min(l, c), cap, ZERO.drift * 0.6, dt));
-    if (!burn) me.jet = !!up;
   } else if (ZERO.drift) {
     /* 手を離すと、逆噴射で自動的に止まる */
     const l = v.length();
     if (l > 6) {
-      me.th.copy(v).multiplyScalar(-1 / l);
-      pw = clamp(l / 110, 0.12, 0.42);
+      q.th.copy(v).multiplyScalar(-1 / l);
+      q.pw = clamp(l / 110, 0.12, 0.42);
     }
     v.multiplyScalar(Math.exp(-ZERO.drift * dt));
   }
-  me.pw = pw;
-  const l = v.length();
-  if (l > ZERO.top * m * 1.15) v.multiplyScalar((ZERO.top * m * 1.15) / l);
-  return use;
+  const l = v.length(),
+    x = ZERO.top * m * 1.15;
+  if (l > x) v.multiplyScalar(x / l);
 }
 /* 跳ね返り。n はぶつかった面の向き */
-function zeroHit(v, n) {
+function zeroHit(v, n, own) {
   const a = v.dot(n);
   if (a >= 0) return;
   v.addScaledVector(n, -a * (1 + ZERO.bounce));
-  if (a < -28) {
+  if (own && a < -28) {
     const f = clamp(-a / 120, 0.2, 1);
     bump(f);
     tone('sine', 90, 30, 0.3, f * 0.7);
@@ -109,10 +112,8 @@ function zeroHit(v, n) {
   }
 }
 /* 移動と衝突。床も「面の1つ」として跳ね返す */
-function zeroMove(dt) {
-  const p = me.pos,
-    v = me.vel,
-    n = Math.max(1, Math.ceil((v.length() * dt) / 3));
+function zeroMove(p, v, dt, own) {
+  const n = Math.max(1, Math.ceil((v.length() * dt) / 3));
   for (let i = 0; i < n; i++) {
     p.addScaledVector(v, dt / n);
     for (const b of solids) {
@@ -133,7 +134,7 @@ function zeroMove(dt) {
           zN.set(x, y, z);
         }
       p.addScaledVector(zN, m + 0.01);
-      zeroHit(v, zN);
+      zeroHit(v, zN, own);
     }
     for (const b of balls) {
       zN.set(p.x - b.x, p.y + 8.5 - b.y, p.z - b.z);
@@ -142,7 +143,7 @@ function zeroMove(dt) {
       if (d >= r || d < 0.01) continue;
       zN.multiplyScalar(1 / d);
       p.addScaledVector(zN, r - d);
-      zeroHit(v, zN);
+      zeroHit(v, zN, own);
     }
   }
   for (const [a, lo, hi] of [
@@ -159,8 +160,6 @@ function zeroMove(dt) {
       v[a] = -Math.abs(v[a]) * ZERO.bounce;
     }
   }
-  me.ground = false;
-  me.air += dt;
 }
 /* 何もない場所。q は空けておく距離 */
 function zeroFree(p, q = 14) {
@@ -170,6 +169,117 @@ function zeroFree(p, q = 14) {
       b => p.x > b.x0 - q && p.x < b.x1 + q && p.z > b.z0 - q && p.z < b.z1 + q && p.y < b.h + q && p.y + 17 > b.y0 - q
     )
   );
+}
+/* a から b まで、機体の太さで通れるか(どちらも足元の位置) */
+function zeroClear(a, b) {
+  const d = b.clone().sub(a),
+    l = d.length();
+  if (l < 1) return true;
+  d.normalize();
+  const s = V(-d.z, 0, d.x).normalize().multiplyScalar(6.5);
+  for (const [x, y, z] of [
+    [0, 8.5, 0],
+    [0, 1, 0],
+    [0, 17, 0],
+    [s.x, 8.5, s.z],
+    [-s.x, 8.5, -s.z]
+  ])
+    if (cast(V(a.x + x, a.y + y, a.z + z), d, l) < l - 0.5) return false;
+  return true;
+}
+/* COM の行き先。to へ直接行けなければ、見通しのいい中継点を探す */
+function zeroRoute(b, to) {
+  if (zeroClear(b.p, to)) return to.clone();
+  let w = null,
+    s = 1e9;
+  for (let i = 0; i < 26; i++) {
+    const r = 30 + R() * 130,
+      q = rv(1).normalize().multiplyScalar(r).add(b.p);
+    q.x = clamp(q.x, -LIM, LIM);
+    q.z = clamp(q.z, -LIM, LIM);
+    q.y = clamp(q.y, MP.low + 4, MP.cap - 20);
+    if (!zeroFree(q, 8) || !zeroClear(b.p, q)) continue;
+    const c =
+      q.distanceTo(b.p) * 0.5 +
+      q.distanceTo(to) +
+      (zeroClear(q, to) ? 0 : 160) +
+      (b.was && b.was.distanceTo(q) < 40 ? 80 : 0);
+    if (c < s) {
+      s = c;
+      w = q;
+    }
+  }
+  b.was = b.p.clone();
+  return w;
+}
+/* 無重力の COM。向き(d)と、アフターバーナーを使うか(burn)を決める */
+function zeroThink(b, see, hidden, dist, want, L, dt) {
+  const d = V(),
+    p = b.p,
+    t = V(me.pos.x - p.x, me.pos.y - p.y, me.pos.z - p.z);
+  b.zt = (b.zt || 0) - dt;
+  if (b.zt <= 0) {
+    b.zt = 0.7 + R() * 1.1;
+    b.zv = (R() - 0.5) * 1.5;
+    b.wp = null;
+    if (b.goal || (!see && !hidden)) b.wp = zeroRoute(b, b.goal || me.pos);
+  }
+  let burn = false;
+  if (b.wp) {
+    d.copy(b.wp).sub(p);
+    const l = d.length();
+    burn = l > 70;
+    if (l < 7) {
+      b.zt = 0;
+      d.set(0, 0, 0);
+    }
+  } else if (see) {
+    /* 間合いを保ちながら、横と上下に回り込む */
+    const e = clamp((dist - want) / 30, -1, 1),
+      s = 1 - Math.abs(e) * 0.5;
+    t.normalize();
+    d.copy(t)
+      .multiplyScalar(e)
+      .add(V(-t.z * b.side * s, (b.zv || 0) * s, t.x * b.side * s));
+    burn = dist > want + 70 || b.dodge > 0;
+  } else d.set(b.side * Math.cos(time * 0.7), b.zv || 0, Math.sin(time * 0.7));
+  /* 目の前がふさがっていたら、空いている方へ避ける */
+  if (d.lengthSq() > 0.01) {
+    d.normalize();
+    const c = p.clone().setY(p.y + 8.5),
+      need = clamp(b.v.length() * 0.55, 18, 60);
+    if (cast(c, d, need) < need) {
+      let best = null,
+        s = -9;
+      for (let i = 0; i < 12; i++) {
+        const q = rv(1).normalize().add(d).normalize(),
+          x = cast(c, q, need) / need + q.dot(d) * 0.6;
+        if (x > s) {
+          s = x;
+          best = q;
+        }
+      }
+      d.lerp(best, 0.85).normalize();
+      burn = false;
+      if (R() < dt * 2) b.side *= -1;
+    }
+  }
+  return { d, burn: burn && L.mv > 0.5 };
+}
+/* グレネード1コマ。何かに触れて跳ね返ったら true */
+function zeroFlyN(g, dt) {
+  const l = g.v.length(),
+    d = g.v.clone().multiplyScalar(1 / (l || 1)),
+    w = cast(g.p, d, l * dt + 1.2);
+  if (w >= l * dt + 1.2) {
+    g.p.addScaledVector(g.v, dt);
+    return false;
+  }
+  g.p.addScaledVector(d, Math.max(0, w - 1.2));
+  const n = normalAt(g.p.clone().addScaledVector(d, 1.2));
+  if (g.v.dot(n) < 0) g.v.reflect(n).multiplyScalar(0.5);
+  else g.v.multiplyScalar(-0.5);
+  return true;
 }
 /* 流れる的 */
 function zeroPlace(f) {

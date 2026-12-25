@@ -126,6 +126,22 @@ const quiet = () => {
   atkQ = dashQ = false;
   if (jetG) jetG.gain.value = 0;
 };
+const tipped = {},
+  TIP0 = $('tip').textContent;
+let tipT = 0;
+const showTip = () => {
+  /* 操作の案内。初めてのマップの種類(地面あり・無重力)ごとに1回だけ出す */
+  const tk = MP.zero ? 'z' : 'g';
+  if (!tipped[tk]) {
+    tipped[tk] = true;
+    $('tip').textContent = MP.zero
+      ? 'WASDで噴射、手を離すと止まる。スペースで上、Vで下。Shift長押しでアフターバーナー'
+      : TIP0;
+    $('tip').style.opacity = 1;
+    clearTimeout(tipT);
+    tipT = setTimeout(() => ($('tip').style.opacity = 0), 9000);
+  }
+};
 const begin = () => {
   playing = true;
   if (PICKING()) {
@@ -133,10 +149,6 @@ const begin = () => {
     return;
   }
   say('');
-  if (!me.started0) {
-    me.started0 = true;
-    setTimeout(() => ($('tip').style.opacity = 0), 9000);
-  }
   show('none');
 };
 const unlock = () => {

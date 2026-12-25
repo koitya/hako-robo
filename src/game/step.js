@@ -10,6 +10,7 @@ function step(dt) {
     v = me.vel;
   if (me.dead) {
     special(dt, true);
+    BURN(my, me, dt);
     world(dt);
     return;
   }
@@ -244,8 +245,11 @@ function step(dt) {
   /* 移動と衝突 */
   const wasG = me.ground,
     py = p.y;
-  if (MP.zero) zeroMove(dt);
-  else stepMove();
+  if (MP.zero) {
+    zeroMove(p, v, dt, true);
+    me.ground = false;
+    me.air += dt;
+  } else stepMove();
   function stepMove() {
     unstick(p, 4, 17);
     const ox = p.x,

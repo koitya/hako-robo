@@ -35,9 +35,9 @@ function pose(B, me, dt, mv, fx, fz) {
     lf = -(v.x * s + v.z * c),
     lr = v.x * c - v.z * s,
     sp = Math.hypot(lf, lr);
-  const dv = me.boost && !me.ground && v.y < -50 && !me.zj,
-    /* 宇宙空間では体ごと倒すので、腰だけの傾きは控えめ */
-    zk = me.zj ? 0.25 : 1;
+  const dv = me.boost && !me.ground && v.y < -50 && me.mech === 'quad',
+    /* 体ごと倒している間は、腰だけの傾きは控えめ */
+    zk = 1 - 0.75 * (me.la || 0);
   const qd = me.mech === 'quad';
   hips.rotation.x = damp(
     hips.rotation.x,
@@ -497,7 +497,8 @@ function pose(B, me, dt, mv, fx, fz) {
               : 0.12;
   /* 宇宙空間では burner.js の青い炎だけにする */
   for (const g of jets) {
-    if (me.zj) {
+    /* 足の裏は、噴かしている時だけ */
+    if (me.zj || (g.userData.sole && !me.boost && !me.jet)) {
       g.scale.setScalar(0.001);
       continue;
     }

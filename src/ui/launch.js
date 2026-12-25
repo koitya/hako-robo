@@ -592,7 +592,7 @@ const LAUNCH = (() => {
         o.rotateZ(sw(0.09 + (ni % 2) * 0.04, 0.12));
       }
     my.jets.forEach((o, i) => {
-      o.visible = p2 > 0.02;
+      o.visible = p2 > 0.02 && !o.userData.sole;
       const n = p2 * ((k === 'std' ? 0.85 : 0.4) + 0.07 * Math.sin(t * 70 + i * 2));
       o.scale.set(0.75, Math.max(0.01, n), 0.75);
     });

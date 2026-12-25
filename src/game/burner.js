@@ -2,7 +2,7 @@
    m.th=噴射で進もうとしている向き、m.pw=強さ(0〜1。0.4くらいまでが普通の移動、1がアフターバーナー)。
    機体の噴射口のうち、進む向きと逆を向いている物を選んで、そこから炎を伸ばす */
 const BURN = (() => {
-  const N = 6,
+  const N = 8,
     geo = new T.CylinderGeometry(1, 1, 1, 14, 24, true).translate(0, 0.5, 0),
     mk = (c0, c1, c2, core) =>
       new T.ShaderMaterial({
@@ -92,7 +92,11 @@ const BURN = (() => {
     for (const j of B.jets || []) {
       const e = j.matrixWorld.elements,
         z = V(-e[4], -e[5], -e[6]).normalize();
-      c.push({ x: V(e[12], e[13], e[14]), z, s: z.dot(back) + Math.min(0.5, (j.userData.r || 0.5) * 0.4) });
+      c.push({
+        x: V(e[12], e[13], e[14]),
+        z,
+        s: z.dot(back) + Math.min(0.5, (j.userData.r || 0.5) * 0.4) + (j.userData.sole ? 0.35 : 0)
+      });
     }
     c.sort((a, b) => b.s - a.s);
     const use = [];

@@ -449,6 +449,7 @@ function comFire(k, aim) {
   b.mag[k]--;
   b.cool = (wp.spin ? 0.075 : wp.burst ? 0.17 : wp.rate) * (k === 'swarm' ? 1 : 1 / L.fire);
   if (b.mag[k] <= 0) {
+    if (k === 'swarm') ri.lockT = 0;
     b.rel = wp.reload * (1.5 - L.fire * 0.5);
     b.relK = k;
   }

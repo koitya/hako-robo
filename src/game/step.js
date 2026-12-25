@@ -169,6 +169,8 @@ function step(dt) {
     } else {
       if (shift && free1) {
         me.boost = true;
+        /* 空中で押し続けている間は、ターボの演出も続ける */
+        if (air && (me.tb > 0 || me.air > 0.15)) me.tb = Math.max(me.tb, 0.1);
         use += TUNE.useBoost + (pu > 0.1 ? TUNE.useJet * 0.5 : 0);
       }
       const sp = me.boost

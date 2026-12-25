@@ -1578,41 +1578,13 @@ const LAUNCH = (() => {
   const EV = [...SA, ...SB];
   /* ================= 街へ飛び出す ================= */
   /* 開始位置の後ろの高い所から、建物に当たらない道を探す */
+  /* 真後ろから、まっすぐ前へ。道が取れない時だけ真上から降りる */
   function route() {
-    if (MP.zero) {
-      /* 宇宙空間: 真後ろから。機体の太さで通れる道だけを使う */
-      const f = V(-Math.sin(home.yaw), 0, -Math.cos(home.yaw));
-      for (const d of [120, 95, 70, 45])
-        for (const u of [0, 25, -25, 50]) {
-          const s = home.p.clone().addScaledVector(f, -d);
-          s.y += u;
-          if (
-            Math.abs(s.x) <= LIM &&
-            Math.abs(s.z) <= LIM &&
-            s.y < MP.cap &&
-            s.y > MP.low &&
-            zeroFree(s, 6) &&
-            zeroClear(s, home.p)
-          )
-            return s;
-        }
-      return home.p.clone().addScaledVector(f, -20);
-    }
-    const y = home.yaw,
-      b = V(Math.sin(y), 0, Math.cos(y)),
-      h = home.p.clone(),
-      e = h.clone().setY(h.y + 9);
-    for (const d of [120, 90, 60])
-      for (const u of [62, 80, 44, 30]) {
-        const s = e.clone().addScaledVector(b, d);
-        s.y += u;
-        if (Math.abs(s.x) > LIM || Math.abs(s.z) > LIM || s.y > MP.cap) continue;
-        const v = s.clone().sub(e),
-          l = v.length();
-        if (cast(e, v.normalize(), l) >= l - 1) return s.setY(s.y - 9);
-      }
-    const up = ceilAt(h, h.y, 4, 17) - h.y - 18;
-    return h.clone().setY(h.y + cl(up, 0, 60));
+    const s = launchRoute(home.p, home.yaw);
+    if (s) return s;
+    const h = home.p.clone();
+    if (MP.zero) return h.addScaledVector(V(Math.sin(home.yaw), 0, Math.cos(home.yaw)), 20);
+    return h.setY(h.y + cl(ceilAt(h, h.y, 4, 17) - h.y - 18, 0, 60));
   }
   function out3(b, dt) {
     if (!fly) {
@@ -1632,7 +1604,8 @@ const LAUNCH = (() => {
       z = k * (2 - k),
       o = me.pos.clone();
     me.pos.copy(fly).lerp(home.p, z);
-    if (!MP.zero) me.pos.y += Math.sin(k * Math.PI) * 7;
+    /* 高さは保ったまままっすぐ飛び、最後だけ着地に向けて下げる */
+    me.pos.y = lerp(fly.y, home.p.y, sm(sp(k, 0.55, 1)));
     if (dt > 0) me.vel.copy(me.pos).sub(o).divideScalar(dt).clampLength(0, 215);
     me.ground = k >= 1 && !MP.zero;
     me.boost = k < 0.93;

@@ -78,7 +78,7 @@ function tubeAt(q, k) {
 function aimToss() {
   let s = V(-Math.cos(me.yaw) * 3, 15, Math.sin(me.yaw) * 3).add(me.pos);
   if (me.mech === 'quad') {
-    s = tubeAt(me, me.tb ? 1 : -1);
+    s = tubeAt(me, me.tube ? 1 : -1);
     const o = me.pos.clone().setY(me.pos.y + 16),
       d = s.clone().sub(o),
       l = d.length();
@@ -103,7 +103,7 @@ function toss() {
   const g = aimToss();
   if (me.mech === 'quad') {
     tubeFx(g.p, g.v, 1);
-    me.tb = !me.tb;
+    me.tube = !me.tube;
   }
   spawnN(k, ++nid, g.p, g.v, true);
   send({ t: 'n', k, i: nid, p: g.p.toArray(), v: g.v.toArray() });

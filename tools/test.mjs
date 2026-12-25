@@ -100,6 +100,12 @@ try {
     for (let n = 0; n < 60; n++) {
       const b = g.CUS.clone(g.CUS.PRESET[0]);
       for (const k in g.CUS.PARTS) b.p[k] = pick(g.CUS.PARTS[k]).id;
+      b.x = {
+        s: [0, 1, 2, 3].map(() => 0.7 + Math.random() * 0.7),
+        c: [0, 1, 2, 3].map(() => (Math.random() < 0.3 ? ['#c8323c', '#20262e'] : null)),
+        al: Math.random() < 0.5 ? pick(g.CUS.PARTS.arms).id : '',
+        d: g.LOOKS.DECO.map(L => pick(L)[0])
+      };
       g.CUS.fix(b.p);
       try {
         g.CUS.set(g.CUS.clean(b));

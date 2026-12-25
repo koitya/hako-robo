@@ -292,6 +292,125 @@ const LOOKS = (() => {
       });
     return b;
   }
+  /* 肩の軸のまわりで、胴の表面と腕の内側のすき間を測る。
+     軸の近くだけを見るので、腕を振ってもこの値は変わらない */
+  const ray = new T.Raycaster();
+  function gap(torso, T0, a, s, r) {
+    torso.updateWorldMatrix(true, true);
+    const w = V(),
+      dir = V(),
+      hit = (list, y, z, from) => {
+        torso.localToWorld(w.set(from ? s * 12 : a.u.position.x - s * 4, a.u.position.y + y, a.u.position.z + z));
+        dir.set(from ? -s : s, 0, 0).transformDirection(torso.matrixWorld);
+        ray.set(w, dir);
+        const h = ray.intersectObjects(list, false)[0];
+        return h ? torso.worldToLocal(h.point).x * s : null;
+      },
+      arm = a.u.children.filter(q => q !== a.f);
+    const solid = L => {
+        const o = [];
+        for (const q of L) q.traverse(m => m.isMesh && !m.material.transparent && o.push(m));
+        return o;
+      },
+      TM = solid(T0),
+      AM = solid(arm);
+    let g = 1e9,
+      body = -1e9,
+      inn = 1e9;
+    for (let i = 0; i < 9; i++) {
+      const t = (i * PI) / 4,
+        y = i < 8 ? Math.cos(t) * r : 0,
+        z = i < 8 ? Math.sin(t) * r : 0,
+        b = hit(TM, y, z, true),
+        m = hit(AM, y, z, false);
+      if (b !== null) body = Math.max(body, b);
+      if (m !== null) inn = Math.min(inn, m);
+      if (b !== null && m !== null) g = Math.min(g, m - b);
+    }
+    return { g, body, inn };
+  }
+  /* 胴と腕が離れていたら、腕を寄せて、残ったすき間は肩の軸でつなぐ */
+  function joint(torso, T0, a, s) {
+    let q = gap(torso, T0, a, s, 0.3);
+    if (q.g < -0.05) return;
+    const wide = gap(torso, T0, a, s, 1.1),
+      near = Math.min(q.g, wide.g);
+    if (near > 0.1 && near < 1e8) a.u.position.x -= s * Math.min(near - 0.05, 2.5);
+    q = gap(torso, T0, a, s, 0.3);
+    const px = a.u.position.x * s,
+      to = q.body > 0.3 ? q.body - 0.45 : 0.5,
+      out = Math.max(px, q.inn < 1e8 ? q.inn + 0.3 : px),
+      g = new T.Group(),
+      l = [],
+      I = (x, y, z) => new T.Matrix4().setPosition(x, y, z),
+      len = Math.max(0.3, out - to);
+    l.push([{ geometry: cyl(0.5, 0.5, len, 'x', 14), material: dk }, I((s * (out + to)) / 2, 0, 0)]);
+    l.push([
+      { geometry: cyl(0.66, 0.66, 0.26, 'x', 14), material: st },
+      I(s * Math.max(to + 0.5, (out + to) / 2), 0, 0)
+    ]);
+    bake(g, l, []);
+    g.position.set(0, a.u.position.y, a.u.position.z);
+    torso.add(g);
+  }
+  /* 胴の下と腰の上が離れていたら、間を円い柱でつなぐ */
+  function waist(torso, T0, hips) {
+    hips.add(torso);
+    hips.updateWorldMatrix(true, true);
+    const w = V(),
+      dir = V(),
+      solid = L => {
+        const o = [];
+        for (const q of L) q.traverse(m => m.isMesh && !m.material.transparent && o.push(m));
+        return o;
+      },
+      hit = (list, x, z, y, d) => {
+        hips.localToWorld(w.set(x, y, z));
+        dir.set(0, d, 0).transformDirection(hips.matrixWorld);
+        ray.set(w, dir);
+        const h = ray.intersectObjects(list, false)[0];
+        return h ? hips.worldToLocal(h.point).y : null;
+      },
+      TM = solid(T0),
+      HM = solid(hips.children.filter(q => q !== torso)),
+      zc = torso.position.z;
+    let lo = 1e9,
+      hi = -1e9,
+      g = 1e9;
+    for (let i = 0; i < 9; i++) {
+      const t = (i * PI) / 4,
+        x = i < 8 ? Math.cos(t) * 0.6 : 0,
+        z = zc + (i < 8 ? Math.sin(t) * 0.6 : 0),
+        a = hit(TM, x, z, -9, 1),
+        b = hit(HM, x, z, 9, -1);
+      if (a !== null) lo = Math.min(lo, a);
+      if (b !== null) hi = Math.max(hi, b);
+      if (a !== null && b !== null) g = Math.min(g, a - b);
+    }
+    if (g < -0.1 || g > 8) return;
+    const up = lo + 0.6,
+      dn = hi - 0.4,
+      r = clamp(
+        Math.min(
+          extent(T0, torso).max.x * 0.42,
+          extent(
+            hips.children.filter(q => q !== torso),
+            hips
+          ).max.x * 0.6
+        ),
+        0.6,
+        1.3
+      ),
+      o = new T.Group(),
+      l = [],
+      I = y => new T.Matrix4().setPosition(0, y, 0);
+    l.push([{ geometry: cyl(r, r, up - dn, 'y', 18), material: dk }, I((up + dn) / 2)]);
+    for (let y = hi + 0.12; y < lo; y += 0.34)
+      l.push([{ geometry: cyl(r + 0.12, r + 0.12, 0.16, 'y', 18), material: rb }, I(y)]);
+    bake(o, l, []);
+    o.position.set(0, -torso.position.y, 0);
+    torso.add(o);
+  }
   /* 脚の太さ。長さは変えないので、足は今まで通り地面を踏む */
   function thick(L, k) {
     for (const g of [L.L, L.Rr])
@@ -356,5 +475,5 @@ const LOOKS = (() => {
         o.hips.add(g);
       }
   }
-  return { NONE, LIM, DECO, clean, extent, thick, dress };
+  return { NONE, LIM, DECO, clean, extent, gap, joint, waist, thick, dress };
 })();

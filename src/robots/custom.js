@@ -1177,7 +1177,7 @@ const CUS = (() => {
       { id: 'chief', n: '将レッグ', hp: 34, v: 0.9, up: 0.95, d: '長い草摺りつき' },
       { id: 'proto', n: '素骨レッグ', hp: 17, v: 1.08, up: 1.06, d: '太い内部フレームの脚' },
       { id: 'diver', n: '潜りレッグ', hp: 32, v: 0.9, up: 0.96, d: '蛇腹の腿と足の爪' },
-      { id: 'belle', n: '鈴蘭レッグ', hp: 19, v: 1.06, up: 1.08, d: '花を伏せた形の裾とヒール' },
+      { id: 'belle', n: '鈴蘭レッグ', hp: 19, v: 1.06, up: 1.08, d: '細く伸びた足先に、小さな猫足' },
       { id: 'std', n: '標準レッグ', hp: 23, v: 1, up: 1, d: '基本形' },
       { id: 'drone', n: '偵察レッグ', hp: 26, v: 0.95, up: 1, d: 'どっしり歩く' },
       { id: 'guard', n: 'ガードレッグ', hp: 30, v: 0.9, up: 0.95, d: '幅広で安定' },
@@ -1266,7 +1266,8 @@ const CUS = (() => {
     ['right', 'メイン'],
     ['left', 'サブ'],
     ['shoulder', '肩武器'],
-    ['paint', '塗装']
+    ['paint', '塗装'],
+    ['look', '見た目']
   ];
   const PRESET = [
     {
@@ -1886,6 +1887,8 @@ const CUS = (() => {
         if (!i) A.hand = A.hand.map(q => q * k);
       });
     if (x.s[3] !== 1 && !L.quad && !L.custom) LOOKS.thick(L, x.s[3]);
+    if (p.body !== 'quad' && !L.quad && !L.custom) LOOKS.waist(torso, T0, hips);
+    if (p.body !== 'quad') arms.forEach((a, i) => LOOKS.joint(torso, T0, a, i ? 1 : -1));
     const rest = arms.map(a => [a.u.rotation.x, a.f.rotation.x]);
     /* 武器: 背中のラックに背負い、使う時は手に持つ。手に持つ分は別に用意して切り替える */
     const Q = p.body === 'quad',

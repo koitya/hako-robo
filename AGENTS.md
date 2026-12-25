@@ -24,6 +24,7 @@
 | 速さ・武器の威力・機体の性能の数値 | `src/config.js` |
 | マップ | `src/world/city.js`(市街地)、`terrain.js`(荒野・宇宙)、`maps.js`(一覧と切り替え) |
 | 機体の形・歩き方・銃の持ち方 | `src/robots/rig.js`(`B.std` などが1機ずつ) |
+| カスタム機の見た目の調整(大きさ・部位の色・左腕・飾り)、胴と腕のすき間ふさぎ | `src/robots/custom-look.js`。性能には影響させない。選択肢は `DECO` と `LIM` |
 | カスタム機のパーツ・性能・保存 | `src/robots/custom.js`、動きは `custom-motion.js`、武器の割り当ては `custom-weapons.js` |
 | 走る・跳ぶ・ダッシュ・急降下 | `src/game/step.js` |
 | 撃つ・斬る・当たり判定 | `src/game/combat.js`、`collision.js` |

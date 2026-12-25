@@ -1254,7 +1254,7 @@ button:focus-visible {
 }
 #ctb {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 3px;
 }
 #ctb button {
@@ -1407,6 +1407,42 @@ button:focus-visible {
   height: 100%;
   min-height: 0;
   padding: 0;
+}
+#cls .sz {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 700;
+}
+#cls .sz span {
+  width: 5em;
+}
+#cls .sz input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 32px;
+  padding: 0;
+  accent-color: var(--sun);
+}
+#cls .sz output {
+  width: 3.4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#cls .sz select {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 10px;
+  background: #1a2438;
+  color: var(--ink);
+  border: 2px solid #0006;
+  font: inherit;
+}
+#cls .rs {
+  margin-bottom: 10px;
 }
 #cst {
   display: grid;

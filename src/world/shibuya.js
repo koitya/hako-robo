@@ -317,9 +317,13 @@ function mkShibuya(W, sol, roofs) {
       lo = Math.min(...gs),
       hi = Math.max(...gs),
       t = lo + H,
-      c = pick(H > 170 ? glass : tone),
+      c = tag === 4 ? '#c9ced3' : tag === 5 ? '#1f6f78' : pick(H > 170 ? glass : tone),
       dk = shade(c, 0.45);
-    wall(r, lo - 2, t, c, 0, 0, H > 170 ? 0 : pick(H < 40 ? [1, 3, 3, 2] : [1, 2, 3]));
+    if (tag === 4) {
+      /* 窓のない銀色の壁。継ぎ目の線だけ入れる */
+      wall(r, lo - 2, t, c, 0, 1);
+      for (let y = lo + 5; y < t - 2; y += 4.2) wall(r, y, y + 0.22, '#8f979f', 0.08, 1);
+    } else wall(r, lo - 2, t, c, 0, 0, H > 170 ? 0 : pick(H < 40 ? [1, 3, 3, 2] : [1, 2, 3]));
     front.push([r, lo, hi, t, H, tag]);
     lid(r, t, shade(c, 0.85));
     /* 1階の腰壁と屋上の縁。体が引っかからない薄さ */
@@ -501,9 +505,9 @@ function signs(W, D, gy, front, RL) {
         g.globalAlpha = 1;
       }
       g.fillStyle = '#fff';
-      g.fillRect(2030, 1024, 18, 16);
+      g.fillRect(2030, 700, 18, 16);
       g.fillStyle = '#232830';
-      g.fillRect(2030, 1040, 18, 16);
+      g.fillRect(2030, 716, 18, 16);
     });
   /* 白と黒の無地 */
   at.wrapS = at.wrapT = T.ClampToEdgeWrapping;
@@ -628,7 +632,7 @@ function signs(W, D, gy, front, RL) {
             [x, z] = at(0, -1.5);
           const c = rnd() < 0.5 ? V8((rnd() * 7) | 0) : YY((rnd() * 16) | 0);
           quad([x, t + 2.5, z], tx, tz, w, c[3] === 512 ? h : w * 0.25, c);
-          quad([x - nx * 0.1, t + 2.5, z - nz * 0.1], -tx, -tz, w, c[3] === 512 ? h : w * 0.25, [2034, 1042, 12, 12]);
+          quad([x - nx * 0.1, t + 2.5, z - nz * 0.1], -tx, -tz, w, c[3] === 512 ? h : w * 0.25, [2034, 718, 12, 12]);
           BX.push(
             [1, 3, 1, x - tx * w * 0.35, t + 1.2, z - tz * w * 0.35, '#2a2f38'],
             [1, 3, 1, x + tx * w * 0.35, t + 1.2, z + tz * w * 0.35, '#2a2f38']
@@ -761,9 +765,9 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
       strip(L, 0.7, lo + 5, 3, YY(5));
     } else if (tag === 4) {
       /* 二股の角に立つ銀の円筒 */
-      const x = -147,
+      const x = -143.5,
         z = -57,
-        h = H + 13,
+        h = H + 18,
         o = mesh(
           new T.CylinderGeometry(9, 9, h + 3, 40),
           new T.MeshLambertMaterial({
@@ -783,12 +787,69 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
         g.position.set(x, lo + y, z);
         W.add(g);
       }
-      const C = [];
-      for (let a = -1.0; a <= 1.01; a += 0.2) C.push([x + 9.25 * Math.cos(a), z - 9.25 * Math.sin(a)]);
-      strip(C, 0, lo + h - 13, 11, V8(4), 1);
-      strip(C, 0, lo + 5, 4.5, YY(4));
-      const C2 = C;
-      strip(C2, 0, lo + 0.3, 4.4, white, 0.95);
+      const arc = (A, B) => {
+        const o = [];
+        for (let a = A; a <= B + 0.01; a += 0.2) o.push([x + 9.25 * Math.cos(a), z - 9.25 * Math.sin(a)]);
+        return o;
+      };
+      /* 上の大きな看板、縦の垂れ幕、入口のひさしと明かり */
+      strip(arc(-1.2, 1.2), 0, lo + h - 15, 13, V8(2), 1.05);
+      for (const [a, k] of [
+        [-0.9, 0],
+        [0.5, 4]
+      ])
+        strip(arc(a, a + 0.4), 0.05, lo + 10, h - 28, TT(k));
+      strip(arc(-1.2, 1.2), 0.25, lo + 5.4, 3, YY(4));
+      strip(arc(-1.2, 1.2), 0, lo + 0.3, 5, white, 1.05);
+      const cap = mesh(new T.CylinderGeometry(10.6, 10.6, 0.8, 40), new T.MeshLambertMaterial({ color: '#eceff1' }));
+      cap.position.set(x, lo + 5.1, z);
+      W.add(cap);
+      /* 左右の翼の広告 */
+      const L = path(r, [-184, -34], [-142, -48]),
+        M = path(r, [-141, -63], [-166, -73]);
+      for (const [Q, a] of [
+        [L, [V8(5), V8(1), V8(6)]],
+        [M, [V8(3), V8(0), V8(4)]]
+      ]) {
+        const q = Q.slice(1)
+          .map((p, i) => [Q[i], p, Math.hypot(p[0] - Q[i][0], p[1] - Q[i][1])])
+          .sort((a, b) => b[2] - a[2])[0];
+        const [p, e, l] = q,
+          tx = (e[0] - p[0]) / l,
+          tz = (e[1] - p[1]) / l,
+          n = Math.min(3, Math.max(1, Math.round(l / 11)));
+        for (let k = 0; k < n; k++) {
+          const f = (k + 0.5) / n;
+          quad(
+            [p[0] + tx * l * f - tz * 0.6, lo + 10, p[1] + tz * l * f + tx * 0.6],
+            tx,
+            tz,
+            (l / n) * 0.86,
+            15,
+            a[k],
+            1.02
+          );
+          quad(
+            [p[0] + tx * l * f - tz * 0.6, lo + 0.3, p[1] + tz * l * f + tx * 0.6],
+            tx,
+            tz,
+            (l / n) * 0.94,
+            5,
+            white
+          );
+        }
+      }
+    } else if (tag === 5) {
+      musicShop(W, path(r, [30, -325], [29, -297]), lo, H);
+      /* 交差点から見える南側にも */
+      let m = null;
+      const e = Math.max(...r.map(p => p[1]));
+      r.forEach((p, i) => {
+        const q = r[(i + 1) % r.length],
+          l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if ((p[1] + q[1]) / 2 > e - 6 && (!m || l > m[2])) m = [p, q, l];
+      });
+      if (m) musicShop(W, m[0][0] < m[1][0] ? [m[0], m[1]] : [m[1], m[0]], lo, H);
     }
   }
   /* 高架の線路と電車 */
@@ -901,4 +962,75 @@ function landmarks(W, D, gy, front, quad, V8, TT, YY, BX) {
   }
   tm.castShadow = true;
   W.add(tm, mesh(boxes(tr)));
+}
+
+/* 通り沿いのレコード店。色も絵もこのゲームのオリジナル */
+function musicShop(W, L, lo, H) {
+  const a = L[0],
+    b = L[L.length - 1],
+    l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    tx = (b[0] - a[0]) / l,
+    tz = (b[1] - a[1]) / l,
+    t = canvas(1024, 1536, g => {
+      const F = n => (g.font = `900 ${n}px "Noto Sans JP","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif`);
+      g.fillStyle = '#16606a';
+      g.fillRect(0, 0, 1024, 1536);
+      /* 音の波 */
+      for (let i = 0; i < 26; i++) {
+        const h = 60 + 170 * Math.abs(Math.sin(i * 0.9) * Math.sin(i * 0.37 + 1));
+        g.fillStyle = i % 2 ? '#2fd0c0' : '#ff8a5c';
+        g.fillRect(24 + i * 38, 1080 - h, 26, h);
+      }
+      /* 巨大なレコード */
+      g.translate(512, 560);
+      g.fillStyle = '#12151b';
+      g.beginPath();
+      g.arc(0, 0, 330, 0, 7);
+      g.fill();
+      for (let r = 140; r < 325; r += 12) {
+        g.strokeStyle = r % 36 ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.22)';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(0, 0, r, 0, 7);
+        g.stroke();
+      }
+      for (const q of [0.5, 3.64]) {
+        g.fillStyle = 'rgba(255,255,255,.14)';
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.arc(0, 0, 326, q, q + 0.42);
+        g.fill();
+      }
+      g.fillStyle = '#ff8a5c';
+      g.beginPath();
+      g.arc(0, 0, 122, 0, 7);
+      g.fill();
+      g.fillStyle = '#12151b';
+      g.beginPath();
+      g.arc(0, 0, 14, 0, 7);
+      g.fill();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#f7f4ec';
+      F(150);
+      g.fillText('音盤ビル', 512, 120);
+      g.fillStyle = '#12151b';
+      g.fillRect(0, 1110, 1024, 190);
+      g.fillStyle = '#f7f4ec';
+      F(110);
+      g.fillText('レコード・楽譜', 512, 1210);
+      for (let i = 0; i < 8; i++) {
+        g.fillStyle = i % 3 === 1 ? '#dcecff' : '#ffe9c4';
+        g.fillRect(12 + i * 127, 1322, 112, 206);
+        for (let q = 0; q < 9; q++) {
+          g.fillStyle = ['#ff2f5e', '#2b6bff', '#ffcf2e', '#28e08a', '#3a4250'][(i + q * 2) % 5];
+          g.fillRect(20 + i * 127 + (q % 3) * 34, 1400 + ((q / 3) | 0) * 38, 28, 28);
+        }
+      }
+    }),
+    o = new T.Mesh(new T.PlaneGeometry(l * 0.96, H - 2), new T.MeshBasicMaterial({ map: t }));
+  o.position.set((a[0] + b[0]) / 2 - tz * 1.6, lo + (H - 2) / 2 + 0.4, (a[1] + b[1]) / 2 + tx * 1.6);
+  o.rotation.y = Math.atan2(-tz, tx);
+  W.add(o);
 }

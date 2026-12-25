@@ -1145,6 +1145,7 @@ const RIG = (() => {
           o.setAttribute('normal', n);
           return o;
         };
+      const n0 = r.children.length;
       add(r, cyl(0.3, 0.36, 0.7, 'y', 14), rb, [0, 15.05, 0]);
       add(r, cyl(0.62, 0.5, 0.22, 'y', 20), st, [0, 15.25, 0]);
       add(r, ball(Rh), W, [0, Y, 0]);
@@ -1159,6 +1160,12 @@ const RIG = (() => {
       EYEO = lens(r, [0, Y - 0.12, Rh - 0.1], 0.5, ic, [0.08, 0, 0]);
       for (const s of S2)
         add(r, new T.CircleGeometry(0.1, 16), lit('#ff9fb0'), [s * 0.86, Y - 0.52, 1.13], [0.36, s * 0.65, 0]);
+      /* 頭全体の大きさ。首の付け根を中心に縮める */
+      const k = 0.76;
+      for (const o of r.children.slice(n0)) {
+        o.position.set(o.position.x * k, 15 + (o.position.y - 15) * k, o.position.z * k);
+        o.scale.multiplyScalar(k);
+      }
     }
     tag('arm'); /* 腕: 細い上腕と少し太い前腕、手首で反る */
     for (const s of S2) {

@@ -19,14 +19,9 @@ function world(dt) {
         s.age += dt;
         s.v = s.ph === 2 ? Math.min(250, s.v + 160 * dt) : Math.min(215, s.v + (s.age < 0.25 ? 60 : 330) * dt);
         if (s.ph === 2) s.t2 = (s.t2 || 0) + dt;
-        /* 降り始めたら着弾点は変えない。そこから動けば避けられる */ const hm = s.home;
+        /* 降り始めたら着弾点は変えない。動きの先読みもしないので、まっすぐ走り抜けても避けられる */ const hm = s.home;
         if (hm && !(s.t2 > 0.1) && (hm === me ? !me.dead && me.cloak < 0.5 : hm.alive && !(hm.cloak > 0.35))) {
           s.tgt.copy(hm.pos).setY(hm.pos.y + 6);
-          if (hm.vel) {
-            const e = Math.min(1.2, o.distanceTo(s.tgt) / 225);
-            s.tgt.x += hm.vel.x * e;
-            s.tgt.z += hm.vel.z * e;
-          }
         }
         const hx = s.tgt.x + s.off.x - o.x,
           hz = s.tgt.z + s.off.z - o.z,

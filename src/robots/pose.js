@@ -4,6 +4,11 @@ function lobAim() {
     h = castFoe(o, camDir, w);
   return o.clone().addScaledVector(camDir, h.f ? h.t + 2 : Math.max(w, 30));
 }
+/* 走りより速く地面を滑っている間は、走る動きではなくダッシュと同じ姿勢にする */
+function sliding(m) {
+  const h = m === hm ? 0 : Math.hypot(m.vel.x, m.vel.z);
+  m.skid = !!m.ground && !m.boost && !m.mel && h > TUNE.walk * MECHS[m.mech].speed * (m.rage > 0 ? 1.35 : 1) * 1.15;
+}
 function pose(B, me, dt, mv, fx, fz) {
   if (isC(me.mech)) return poseC(B, me, dt, mv, fx, fz);
   if (B.cu) {
@@ -29,6 +34,7 @@ function pose(B, me, dt, mv, fx, fz) {
   df = Math.atan2(Math.sin(df), Math.cos(df));
   me.face += df * (1 - Math.exp(-(ml ? 24 : 16) * dt));
   root.position.copy(p);
+  sliding(me);
   zeroLean(B, me, dt);
   const s = Math.sin(me.face),
     c = Math.cos(me.face),

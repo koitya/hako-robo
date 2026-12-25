@@ -28,6 +28,7 @@ function poseC(B, me, dt, mv, fx, fz) {
   df = Math.atan2(Math.sin(df), Math.cos(df));
   me.face += df * (1 - Math.exp(-(ml ? 24 : 16) * dt));
   root.position.copy(p);
+  sliding(me);
   zeroLean(B, me, dt);
   const s = Math.sin(me.face),
     c = Math.cos(me.face),
@@ -89,8 +90,8 @@ function poseC(B, me, dt, mv, fx, fz) {
   const D = (k, to, q = 7) => (n.w[k] = damp(n.w[k] || 0, to, q, dt)),
     act = me.recoil > 0.07 || me.ads > 0.2 || me.charging || me.rel > 0 || trig,
     run = D('run', g.run && !ml ? 1 : 0),
-    walk = D('walk', me.ground && !me.boost && sp > 4 && !ml && !qd ? 1 : 0),
-    skate = D('skate', ((me.boost && !g.run) || !me.ground) && !ml ? 1 : 0),
+    walk = D('walk', me.ground && !me.boost && !me.skid && sp > 4 && !ml && !qd ? 1 : 0),
+    skate = D('skate', (((me.boost || me.skid) && !g.run) || !me.ground) && !ml ? 1 : 0),
     roll = D('roll', mv && qd ? 1 : 0, 6),
     thr = D('thr', me.thr > 0 ? 1 : 0, 26),
     gd = D('gd', me.guard || (ml && ml.k === 'bash') ? 1 : 0, 16);

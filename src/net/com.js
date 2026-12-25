@@ -776,7 +776,7 @@ function comStep(dt) {
     let sp = mv
         ? TUNE.walk * M.speed * L.mv * fast * (f.guard ? 0.6 : 1) * (pit ? Math.min(1.2, 0.15 + dl / 16) : 1)
         : 0,
-      kk = b.g || pit ? 7 : 1.6;
+      kk = pit ? 7 : b.g ? (Math.hypot(v.x, v.z) > sp + 10 ? 2 : 7) : 1.6;
     b.adc = (b.adc || 0) - dt;
     b.adt = (b.adt || 0) - dt;
     if (b.adt > 0) kk = 0;

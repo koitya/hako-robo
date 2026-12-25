@@ -480,7 +480,18 @@ function pose(B, me, dt, mv, fx, fz) {
   }
   B.mzT -= dt;
   mz.visible = B.mzT > 0;
-  const j = ml && ml.swing < 0 ? 1.5 : me.tb > 0 && !ml ? 2.7 : me.boost ? 1.25 : me.jet ? 1 : 0.12;
+  const j =
+    ml && ml.swing < 0
+      ? 1.5
+      : me.pw > 0
+        ? 0.35 + me.pw * 0.9
+        : me.tb > 0 && !ml
+          ? 2.7
+          : me.boost
+            ? 1.25
+            : me.jet
+              ? 1
+              : 0.12;
   for (const g of jets) {
     const n = damp(g.scale.y, j * (0.8 + R() * 0.4), 22, dt);
     g.scale.set(0.6 + n * 0.4, n, 0.6 + n * 0.4);

@@ -97,7 +97,10 @@ function turboFx(B, m, dt) {
         }
         if (f.children[2]) f.children[2].material.color.set(on ? C[0] : '#ffb050');
       }
-    if (on) {
+    if (on && MP.zero) {
+      B.tw = 0.25;
+      h.length = 0;
+    } else if (on) {
       B.tw = 0;
       h.length = 0;
       const d = tmp2.copy(v).normalize().clone(),
@@ -181,7 +184,7 @@ function turboFx(B, m, dt) {
       const N = pt(i + 1),
         q = h[Math.min(i, h.length - 1)],
         f = Math.max(0, 1 - q[5] / 0.42),
-        e = i >= h.length ? 0 : f * clamp((A.distanceTo(cam.position) - 10) / 16, 0, 1);
+        e = i >= h.length ? 0 : (MP.zero ? 0.3 : 1) * f * clamp((A.distanceTo(cam.position) - 10) / 16, 0, 1);
       const d = N.clone().sub(A);
       if (d.lengthSq() < 1e-4) d.copy(v).negate();
       const sd = d
@@ -191,7 +194,7 @@ function turboFx(B, m, dt) {
       P.setXYZ(i * 2, A.x + sd.x, A.y + sd.y, A.z + sd.z);
       P.setXYZ(i * 2 + 1, A.x - sd.x, A.y - sd.y, A.z - sd.z);
       for (const j of [0, 1]) {
-        const u = f * f * 0.7;
+        const u = f * f * (MP.zero ? 0.15 : 0.7);
         K.setXYZ(i * 2 + j, lerp(c.r, w.r, u) * e, lerp(c.g, w.g, u) * e, lerp(c.b, w.b, u) * e);
       }
       A = N;

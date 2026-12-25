@@ -8,7 +8,7 @@ const ZERO = {
   burn: 210, // Shift 長押しの噴射の強さ
   top: 150, // 一番速い速さ
   back: 2.1, // 進んでいる向きと逆へ噴かした時の倍率。止まりやすさ
-  drift: 0, // 手を離した時に自然に止まる強さ。0 なら止まらない
+  drift: 2.4, // 手を離した時に自動で止まる強さ。0 なら止まらない
   bounce: 0.35 // ぶつかった時の跳ね返り
 };
 const zN = V(),
@@ -44,7 +44,8 @@ function zeroFly(dt, fx, fz, on, shift, able) {
   const push = zD.lengthSq() > 0.01;
   if (!push) zD.set(-sy * cp, sp, -cy * cp);
   zD.normalize();
-  let use = 0;
+  let use = 0,
+    pw = 0;
   if (dashQ && able && !me.over && me.gauge > TUNE.useDash) {
     /* 踏み出し: 横や逆へ流れている分を半分消してから足すので、曲がりたい方へ曲がれる */
     me.gauge -= TUNE.useDash / tankOf();
@@ -60,9 +61,13 @@ function zeroFly(dt, fx, fz, on, shift, able) {
   const burn = shift && able && !me.over;
   if (burn) {
     me.boost = true;
+    me.tb = Math.max(me.tb, 0.1);
     use = TUNE.useBoost;
   }
+  me.th = me.th || V();
   if (push || burn) {
+    me.th.copy(zD);
+    pw = burn ? 1 : 0.42;
     const cap = (burn ? ZERO.top : ZERO.cruise * (me.guard ? 0.6 : 1)) * m,
       was = v.length(),
       F = (burn ? ZERO.burn : ZERO.push) * m,
@@ -74,8 +79,19 @@ function zeroFly(dt, fx, fz, on, shift, able) {
     const l = v.length(),
       c = Math.max(cap, was);
     if (l > c) v.multiplyScalar(c / l);
+    /* 長押しをやめたら、普通の速さまでゆっくり戻る */
+    if (l > cap && ZERO.drift) v.setLength(damp(Math.min(l, c), cap, ZERO.drift * 0.6, dt));
     if (!burn) me.jet = !!up;
-  } else if (ZERO.drift) v.multiplyScalar(Math.exp(-ZERO.drift * dt));
+  } else if (ZERO.drift) {
+    /* 手を離すと、逆噴射で自動的に止まる */
+    const l = v.length();
+    if (l > 6) {
+      me.th.copy(v).multiplyScalar(-1 / l);
+      pw = clamp(l / 110, 0.12, 0.42);
+    }
+    v.multiplyScalar(Math.exp(-ZERO.drift * dt));
+  }
+  me.pw = pw;
   const l = v.length();
   if (l > ZERO.top * m * 1.15) v.multiplyScalar((ZERO.top * m * 1.15) / l);
   return use;

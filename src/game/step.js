@@ -405,6 +405,8 @@ function step(dt) {
   special(dt, lk);
   if (me.hush > 0) btn.l = L0;
   pose(my, me, dt, mv, fx, fz);
+  if (me.mel) me.pw = 0;
   turboFx(my, me, dt);
+  BURN(my, me, dt);
   world(dt);
 }

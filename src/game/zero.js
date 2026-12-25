@@ -170,6 +170,49 @@ function zeroFree(p, q = 14) {
     )
   );
 }
+/* 体を進む向きへ倒す。速いほど寝て、止まると縦に戻る。体の真ん中を軸に回す。
+   m.up=体の軸の向き(当たり判定にも使う)、m.lx=前への傾き(腕と頭の補正に使う) */
+const LEAN = { from: 8, to: 105, max: 0.86, sp: 6.5 },
+  zU = V(0, 1, 0),
+  zA = V(),
+  zC = V(),
+  zQ = new T.Quaternion(),
+  zY = new T.Quaternion();
+function zeroLean(B, m, dt) {
+  const r = B.root;
+  r.rotation.set(0, m.face, 0);
+  m.lx = 0;
+  if (!m.zj || m === hm) {
+    m.up = null;
+    B.lq = null;
+    return;
+  }
+  const q = B.lq || (B.lq = new T.Quaternion()),
+    l = m.vel.length();
+  let k = clamp((l - LEAN.from) / (LEAN.to - LEAN.from), 0, 1);
+  /* 四脚・車輪・浮遊の機体は、乗り物のように少しだけ傾く */
+  const car = m.mech === 'quad' || (B.cu && (B.cu.rig.quad || B.cu.rig.custom)) ? 0.25 : 1;
+  k = k * (2 - k) * LEAN.max * car * (m.mel ? 0.4 : 1) * (m.stun > 0 ? 0.4 : 1);
+  zQ.identity();
+  if (k > 0.01) {
+    /* 真下へ進む時に倒れる向きが定まらないよう、少しだけ正面を混ぜる */
+    zC.copy(m.vel).multiplyScalar(1 / l);
+    zC.x -= Math.sin(m.face) * 0.08;
+    zC.z -= Math.cos(m.face) * 0.08;
+    zC.normalize();
+    zA.crossVectors(zU, zC);
+    if (zA.lengthSq() > 1e-6) zQ.setFromAxisAngle(zA.normalize(), Math.min(2.3, zU.angleTo(zC)) * k);
+  }
+  q.slerp(zQ, 1 - Math.exp(-LEAN.sp * dt));
+  zY.setFromAxisAngle(zU, m.face);
+  r.quaternion.copy(q).multiply(zY);
+  m.up = (m.up || V()).copy(zU).applyQuaternion(q);
+  zC.set(0, 9, 0);
+  r.position.copy(m.pos).add(zC).addScaledVector(m.up, -9);
+  /* 機体から見た前後の傾き。前に倒れていると負 */
+  zA.copy(m.up).applyQuaternion(zY.invert());
+  m.lx = Math.atan2(zA.z, Math.max(0.05, zA.y));
+}
 /* a から b まで、機体の太さで通れるか(どちらも足元の位置) */
 function zeroClear(a, b) {
   const d = b.clone().sub(a),

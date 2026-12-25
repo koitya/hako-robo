@@ -7482,7 +7482,8 @@ const RIG = (() => {
     g.torso.rotation.y += (two ? (lad ? H.t : H.b ? -0.6 : -0.15) : H.b ? 0.12 : 0) * w * (R.one ? up : 1 - lo * 0.65);
     g.torso.updateWorldMatrix(true, false);
     g.torso.getWorldQuaternion(qT).invert();
-    qY.setFromEuler(eA.set(0, me.face, 0));
+    /* 休めの構えは、傾いた体に付いていく。狙う向き(qA)は照準のまま */
+    B.root.getWorldQuaternion(qY);
     qA.setFromEuler(eA.set(clamp(me.pitch, -1, 0.9) - rl * 0.3 - sw * 0.5 + me.recoil * 0.05, me.face, 0, 'YXZ'));
     g.torso.localToWorld(wc.set(0, lad ? 2.75 : cy - 0.15, 0));
     if (!g.sk) {

@@ -38,7 +38,7 @@ function cast(o, d, max) {
   }
   return t;
 }
-const fbox = (f, w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : f.mech === 'quad' ? 7.6 : 6) => ({
+const fbox0 = (f, w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : f.mech === 'quad' ? 7.6 : 6) => ({
   x0: f.pos.x - w,
   x1: f.pos.x + w,
   y0: f.pos.y,
@@ -60,6 +60,21 @@ const fbox = (f, w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : f
   z0: f.pos.z - 5,
   z1: f.pos.z + 5
 });
+/* 宇宙空間で体を倒している時は、倒れた体を囲む箱にする */
+const fbox = (f, w) => {
+  const b = fbox0(f, w),
+    u = f.up;
+  if (!u) return b;
+  const h = (b.h - b.y0) / 2,
+    x = (b.x1 - b.x0) / 2,
+    z = (b.z1 - b.z0) / 2,
+    c = f.pos.y + h,
+    e = (a, t) => Math.abs(a) * h + t * Math.sqrt(Math.max(0, 1 - a * a)),
+    X = e(u.x, x),
+    Y = e(u.y, z),
+    Z = e(u.z, z);
+  return { x0: f.pos.x - X, x1: f.pos.x + X, y0: c - Y, h: c + Y, z0: f.pos.z - Z, z1: f.pos.z + Z };
+};
 function castMe(o, d, max) {
   const h = me.dead ? -1 : rayBox(o, d, fbox(me), max);
   return h >= 0 ? { t: h, f: me } : { t: max, f: null };

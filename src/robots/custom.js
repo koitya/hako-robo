@@ -1119,6 +1119,7 @@ const CUS = (() => {
       { id: 'edge', n: '疾刃ヘッド', hp: 7, en: 8, d: '後ろへ流れる2枚の耳' },
       { id: 'patrol', n: '現場番ヘッド', hp: 12, en: 2, d: '頭の上に回転灯が1つ' },
       { id: 'chief', n: '将ヘッド', hp: 15, en: -4, d: '欠けた輪の前立て' },
+      { id: 'diver', n: '潜りヘッド', hp: 13, d: '胴に沈む低い司令塔' },
       { id: 'std', n: '標準ヘッド', hp: 10, en: 4, d: 'クセのない基本形' },
       { id: 'crt', n: '球眼ヘッド', hp: 6, en: 10, d: '球のカメラが埋まった頭。もろい' },
       { id: 'radar', n: 'アンテナヘッド', hp: 4, en: 14, d: '長いアンテナと回るレーダー。とてももろい' },
@@ -1136,6 +1137,7 @@ const CUS = (() => {
       { id: 'edge', n: '疾刃コア', hp: 42, sp: 0.04, d: '舳先のような胸と、背中の長い翼' },
       { id: 'patrol', n: '現場番コア', hp: 62, sp: -0.01, en: 2, d: '大きな風防と保護枠' },
       { id: 'chief', n: '将コア', hp: 80, sp: -0.07, en: 4, d: '高い襟と、背に広がる3枚の板' },
+      { id: 'diver', n: '潜りコア', hp: 78, sp: -0.06, en: 4, d: '潜水艦の船首のように張り出す胴' },
       { id: 'std', n: '標準コア', hp: 58, d: '迷ったらこれ' },
       { id: 'boil', n: 'ボイラーコア', hp: 60, sp: -0.04, en: 24, d: '蒸気で動く。エネルギーは一番多い' },
       { id: 'guard', n: 'ガードコア', hp: 68, sp: -0.04, d: '正面が硬い' },
@@ -1151,6 +1153,7 @@ const CUS = (() => {
       { id: 'edge', n: '疾刃アーム', hp: 9, sp: 0.02, d: '3枚の羽根が重なる肩' },
       { id: 'patrol', n: '現場番アーム', hp: 14, d: '泥よけの形の肩' },
       { id: 'chief', n: '将アーム', hp: 22, sp: -0.04, d: '4段に重なる袖' },
+      { id: 'diver', n: '潜りアーム', hp: 19, sp: -0.03, d: '銃もつかめる4本の大爪' },
       { id: 'std', n: '標準アーム', hp: 13, d: '基本形' },
       { id: 'hydra', n: '油圧アーム', hp: 10, fp: 10, d: 'むき出しの油圧。力が強くて攻撃向き' },
       { id: 'drone', n: '偵察アーム', hp: 15, sp: -0.01, d: '大きな肩パーツ' },
@@ -1166,6 +1169,7 @@ const CUS = (() => {
       { id: 'edge', n: '疾刃レッグ', hp: 16, v: 1.12, up: 1.08, d: 'ふくらはぎに刃の細い脚' },
       { id: 'patrol', n: '現場番レッグ', hp: 25, v: 0.99, up: 1, d: '作業靴と道具箱' },
       { id: 'chief', n: '将レッグ', hp: 34, v: 0.9, up: 0.95, d: '長い草摺りつき' },
+      { id: 'diver', n: '潜りレッグ', hp: 32, v: 0.9, up: 0.96, d: '蛇腹の腿と足の爪' },
       { id: 'std', n: '標準レッグ', hp: 23, v: 1, up: 1, d: '基本形' },
       { id: 'drone', n: '偵察レッグ', hp: 26, v: 0.95, up: 1, d: 'どっしり歩く' },
       { id: 'guard', n: 'ガードレッグ', hp: 30, v: 0.9, up: 0.95, d: '幅広で安定' },
@@ -1491,7 +1495,8 @@ const CUS = (() => {
     grunt: 2,
     edge: 2,
     patrol: 2,
-    chief: 2
+    chief: 2,
+    diver: 2
   };
   const own = (k, id) => EXTRA[k] && EXTRA[k][id];
   function made(kind, c, eye) {
@@ -1883,7 +1888,8 @@ const CUS = (() => {
               grunt: 1.7,
               edge: 1.1,
               patrol: 1.45,
-              chief: 1.6
+              chief: 1.6,
+              diver: 1.6
             }[p.arms] + 0.5
           ),
           -Math.abs(A.hand[1]) * 0.45,
@@ -2064,7 +2070,8 @@ const CUS = (() => {
       grunt: 3.5,
       edge: 2.3,
       patrol: 2.6,
-      chief: 3.2
+      chief: 3.2,
+      diver: 3.4
     };
     const G2 = {
       kind: p.arms === 'lady' ? 'lady' : p.body === 'fast' ? 'fast' : p.arms,
@@ -2158,6 +2165,7 @@ const CUS = (() => {
     edge: { dash: 1.14, accel: 0.85, jump: 1.08 },
     patrol: {},
     chief: { dash: 1.05, jump: 0.94 },
+    diver: { dash: 1.02, accel: 1.05, jump: 0.96 },
     guard: { jump: 0.97 },
     heavy: { dash: 1.04, accel: 1.05, jump: 0.88 },
     quad: { dash: 1.42, accel: 1.2, jump: 1.24, air: 0.7 },
@@ -2185,7 +2193,7 @@ const CUS = (() => {
       L = LEG[p.legs],
       w = load(p),
       big = Math.max(
-        { heavy: 7.8, box: 7.2, quad: 7.6, boil: 6.6, grunt: 6.8, chief: 6.8, edge: 5.4 }[p.body] || 6,
+        { heavy: 7.8, box: 7.2, quad: 7.6, boil: 6.6, grunt: 6.8, chief: 6.8, diver: 7, edge: 5.4 }[p.body] || 6,
         { heavy: 7.8, plate: 7.4, guard: 6.6, drone: 6.6, grunt: 7.2, chief: 7 }[p.arms] && p.body !== 'quad'
           ? { heavy: 7.8, plate: 7.4, guard: 6.6, drone: 6.6, grunt: 7.2, chief: 7 }[p.arms]
           : 6

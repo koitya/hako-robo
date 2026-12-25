@@ -195,9 +195,7 @@ function navInit() {
         }
   const near = (x, z) => bk.get(key(Math.floor(x / B), Math.floor(z / B))) || [],
     hit = (x, z, y, q) => {
-      for (const b of near(x, z))
-        if (b.h > y + 2.5 && (b.y0 || 0) < y + 16 && x > b.x0 - q && x < b.x1 + q && z > b.z0 - q && z < b.z1 + q)
-          return true;
+      for (const b of near(x, z)) if (b.h > y + 2.5 && (b.y0 || 0) < y + 16 && inB(b, x, z, q)) return true;
       return false;
     };
   const X = [],
@@ -217,10 +215,9 @@ function navInit() {
         un = GH.u && maskAt(x, z) === 1;
       ys.push([g, 1]);
       if (un) ys.push([GH.fl, 1]);
-      const S = near(x, z).filter(b => x > b.x0 - 4.5 && x < b.x1 + 4.5 && z > b.z0 - 4.5 && z < b.z1 + 4.5);
+      const S = near(x, z).filter(b => inB(b, x, z, 4.5));
       for (const b of S)
-        if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.h < 230 && !(b.h < g - 0.5 && (!un || b.h > GH.ce - 2)))
-          ys.push([b.h, 0]);
+        if (inB(b, x, z, 0) && b.h < 230 && !(b.h < g - 0.5 && (!un || b.h > GH.ce - 2))) ys.push([b.h, 0]);
       ys.sort((a, b) => a[0] - b[0]);
       let last = -1e9;
       for (const [y, gr] of ys) {
@@ -507,7 +504,7 @@ function comSpot(kind, want) {
   if (!MP.zero && !n) return null;
   let best = null,
     s = 1e9;
-  for (let i = 0; i < (kind === 'cover' ? 44 : 60); i++) {
+  for (let i = 0; i < (kind === 'cover' ? 160 : 60); i++) {
     let c;
     if (MP.zero) {
       c = rv(1)
@@ -532,6 +529,13 @@ function comSpot(kind, want) {
     let v;
     if (kind === 'cover') {
       if (seen) continue;
+      /* 角から体がはみ出す所は選ばない */
+      const w = [-8, 8].some(o => {
+        const r = V(c.x - t.z * o, c.y + 11, c.z + t.x * o).sub(e),
+          k = r.length();
+        return cast(e, r.normalize(), k) >= k - 4;
+      });
+      if (w) continue;
       v = l + Math.max(0, 40 - d) * 2 + Math.abs(c.y - p.y) * 0.8;
     } else {
       /* 相手の正面ほど損。横や背中に出られる所を選ぶ */
@@ -1039,13 +1043,18 @@ function comStep(dt) {
     const ox = p.x,
       oz = p.z;
     p.x += v.x * dt;
-    let hitW = walls(p, 'x');
+    /* 斜めの壁へ正面から当たったら、箱の壁と同じく「ふさがった」とみなす */
+    const sp = Math.hypot(v.x, v.z),
+      head = () => walls.n && sp > 4 && Math.hypot(v.x, v.z) < sp * 0.35;
+    walls.n = null;
+    let hitW = walls(p, 'x', 4, 17, v);
     if (hitW) v.x *= -0.05;
     p.z += v.z * dt;
-    if (walls(p, 'z')) {
+    if (walls(p, 'z', 4, 17, v)) {
       v.z *= -0.05;
       hitW = true;
     }
+    if (head()) hitW = true;
     if (cliff(p, ox, oz, v)) hitW = true;
     if (hitW && mv) {
       if (see && b.blk <= 0 && !b.goal) b.side *= -1;

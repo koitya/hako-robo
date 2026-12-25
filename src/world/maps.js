@@ -51,6 +51,32 @@ const MAPS = {
     dir: [-0.55, 0.6, 0.58],
     rail: p => p.y < 3
   },
+  /* 本物の地図データから。交差点へ向かって下る坂の街 */
+  shibuya: {
+    name: '渋谷',
+    in: 2,
+    make: mkShibuya,
+    g: 1,
+    cap: 260,
+    nav: 1,
+    start: [-20, 0, 40],
+    heals: [
+      [-20, -36, 1],
+      [160, -190, 1],
+      [-175, 190, 1]
+    ],
+    spots: [
+      [-311, -16, 241, 151],
+      [-202, 285, 184, -17],
+      [142, -286, -267, 313]
+    ],
+    sky: 2,
+    fog: ['#c9c6bd', 420, 1900],
+    hemi: ['#e4ecf4', '#87807a', 1.8],
+    sun: ['#ffeccb', 3.0],
+    dir: [-0.55, 0.62, 0.5],
+    rail: () => false
+  },
   wild: {
     name: '荒野',
     in: 3,
@@ -177,10 +203,7 @@ function setMap(id) {
   sky.material.uniforms.k.value = MP.sky;
   for (const f of onMap) f();
 }
-const freeSpot = (x, z, y) =>
-  !solids.some(
-    b => x > b.x0 - 8 && x < b.x1 + 8 && z > b.z0 - 8 && z < b.z1 + 8 && b.h > y + 1 && (b.y0 || 0) < y + 20
-  );
+const freeSpot = (x, z, y) => !solids.some(b => b.h > y + 1 && (b.y0 || 0) < y + 20 && inB(b, x, z, 8));
 /* 選んだマップ。rand はおまかせ */
 let pickMap = 'city';
 try {

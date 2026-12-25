@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <script>
 /* 版の番号。src の中を直して公開するたびに 1 上げる(2人の版が違うと、対戦前に更新を案内する) */
-const VER = 52;
+const VER = 53;
 document.write('<link rel="stylesheet" href="src/style.css?v='+VER+'">');
 </script>
 </head><body>
@@ -65,6 +65,7 @@ document.write('<link rel="stylesheet" href="src/style.css?v='+VER+'">');
  <section id="ready" hidden>
   <p id="head"></p><div id="stat" hidden></div><div class="row"><button id="go">出撃</button><button id="chg" class="sub">装備を変える</button><button class="sub quit">抜ける</button></div>
  </section>
+ <p id="src">渋谷マップ: 国土交通省 Project PLATEAU、国土地理院 標高タイル、<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> のデータを加工</p>
  <p id="msg" role="status">PCのキーボードとマウス専用。音が出ます</p>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -78,6 +79,8 @@ for(const f of[
  'world/terrain',
  'world/orbit',
  'world/towers',
+ 'world/shibuya-data',
+ 'world/shibuya',
  'world/maps',
  'robots/player',
  'robots/parts',

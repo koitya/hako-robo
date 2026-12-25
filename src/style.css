@@ -1676,3 +1676,18 @@ button:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 地図データの出典。タイトル画面だけに出す */
+#src {
+  position: fixed;
+  right: 14px;
+  bottom: 8px;
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.6;
+}
+#src a {
+  color: inherit;
+}
+#title[hidden] ~ #src {
+  display: none;
+}

@@ -366,6 +366,7 @@ function step(dt) {
     }
   }
   me.fo = Math.max(0, (me.fo || 0) - dt * (btn.l ? 0.1 : 1.6));
+  me.av = Math.max(0, (me.av || 0) - dt * (btn.l && !me.rel ? 0 : 1.5));
   me.ht = (me.ht || 0) - dt;
   /* ビームは撃たない間に冷えて弾が戻る */ if (W0().heat && !me.rel && me.ht <= 0 && me.mags[me.wep] < W0().mag) {
     me.hr = (me.hr || 0) + dt * 7;

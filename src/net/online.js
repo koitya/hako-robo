@@ -17,7 +17,7 @@ const freshRef = () => ({
   ring: [55, 0],
   win: -1,
   mech: ['std', 'std'],
-  max: [100, 100],
+  max: [150, 150],
   log: [{}, {}],
   sh: [SHIELD, SHIELD],
   brk: [0, 0],
@@ -406,7 +406,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     P = [me, ri],
     vic = P[to],
     e = { to, k, d: d.toArray() };
-  a = clamp(a, 0, M ? 1.5 : k === 'bounce' ? 2.5 : 1);
+  a = clamp(a, 0, M ? 1.5 : TOPA[k] || 1);
   let dmg = M ? H.d * a : (w.dmg || 0) * a,
     st = 0;
   const env = k === 'ring' || k === 'therm';
@@ -422,7 +422,7 @@ function judge(by, to, k, a, life, d, i = 0) {
       return;
     }
     if (!hi && face > 0.45 && k !== 'pile') {
-      if (!MECHS[ref.mech[to]].bkg) dmg += 26;
+      if (!MECHS[ref.mech[to]].bkg) dmg += 33;
       e.bk = 1;
     }
     e.kb = H.kb;
@@ -452,6 +452,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     st = w.stun;
     stunOk[to] = n + (st + TUNE.stunGuard) * 1000;
   }
+  if (w.push && a > 0.4 && !e.blk) e.kb = w.push * a;
   e.st = st;
   e.a = dmg;
   if (k !== 'ring' && dmg > 0) {
@@ -603,7 +604,7 @@ setInterval(() => {
       ) {
         ref.heal[i] = 0;
         healT[i] = 25;
-        ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + 50);
+        ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + 75);
         share({ heal: 1, to: j });
         ch = false;
       }

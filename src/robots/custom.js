@@ -1216,16 +1216,14 @@ const CUS = (() => {
     { id: 'blade', n: 'ブレード', fp: 40, d: '軽い。踏み込んで斬る' },
     { id: 'saber', n: '光の剣', fp: 48, sp: -0.01, en: -6, d: '軽くて長い光の刃。4連撃' },
     { id: 'uzi', n: 'ウージー', fp: 45, sp: -0.01, d: '近距離でばらまく' },
-    { id: 'bounce', n: '跳弾ガン', fp: 52, sp: -0.02, d: '壁で3回跳ねる' },
     { id: 'revolver', n: 'リボルバー', fp: 55, sp: -0.02, d: '近距離で1発45' },
-    { id: 'shotgun', n: 'ショットガン', fp: 58, sp: -0.03, d: '至近距離で大ダメージ' },
-    { id: 'mg', n: 'マシンガン', fp: 60, sp: -0.03, d: '一番安定。60発' },
+    { id: 'shotgun', n: 'ショットガン', fp: 58, sp: -0.03, d: '近くで当てると押し返す' },
     { id: 'rifle', n: 'ライフル', fp: 60, sp: -0.03, d: '素直に当たる連射銃' },
-    { id: 'smg', n: 'サブマシンガン', fp: 52, sp: -0.01, d: '軽くて速い連射' },
-    { id: 'burst', n: '3点バースト', fp: 60, sp: -0.03, d: '1クリックで3発' },
-    { id: 'dmr', n: '狙撃ライフル', fp: 62, sp: -0.04, d: '連射も利く単発銃' },
-    { id: 'lmg', n: '軽機関銃', fp: 70, sp: -0.07, d: '100発。撃ち続けるとまとまる' },
-    { id: 'auto', n: 'オートショットガン', fp: 64, sp: -0.05, d: '押しっぱなしの散弾' },
+    { id: 'smg', n: 'サブマシンガン', fp: 52, sp: -0.01, d: '走り撃ちでまとまる' },
+    { id: 'burst', n: '3点バースト', fp: 60, sp: -0.03, d: '3発当てると追加ダメージ' },
+    { id: 'dmr', n: '狙撃ライフル', fp: 62, sp: -0.04, d: '続けて当てるほど強い' },
+    { id: 'lmg', n: '軽機関銃', fp: 70, sp: -0.07, d: '100発。止まって撃つと強い' },
+    { id: 'auto', n: 'オートショットガン', fp: 64, sp: -0.05, d: '撃ち続けると速くなる散弾' },
     { id: 'beam', n: 'ビームライフル', fp: 62, sp: -0.03, en: -6, d: 'ほぼ一瞬で届く。熱に注意' },
     { id: 'mega', n: '大型ビームライフル', fp: 72, sp: -0.06, en: -8, d: '長押しで溜めて、離すと太い一発' },
     { id: 'flamer', n: '火炎放射器', fp: 56, sp: -0.03, d: '近くを燃やし続ける' },
@@ -1293,7 +1291,7 @@ const CUS = (() => {
         arms: 'grunt',
         legs: 'grunt',
         back: 'hilt',
-        right: 'mg',
+        right: 'lmg',
         left: 'saber',
         shoulder: 'twin'
       },
@@ -1398,7 +1396,7 @@ const CUS = (() => {
       sum = f => L.reduce((a, q) => a + (q[f] || 0), 0),
       leg = part('legs', p.legs);
     return {
-      hp: sum('hp'),
+      hp: Math.round(sum('hp') * 1.5),
       sp: +(leg.v + sum('sp')).toFixed(2),
       up: +(leg.up + (part('back', p.back).up || 0)).toFixed(2),
       en: 100 + sum('en'),
@@ -1406,7 +1404,7 @@ const CUS = (() => {
     };
   }
   const ROWS = [
-    ['hp', '耐久', 210, v => v],
+    ['hp', '耐久', 315, v => v],
     ['sp', '速さ', 1.45, v => '×' + v.toFixed(2)],
     ['up', '上昇', 1.4, v => '×' + v.toFixed(2)],
     ['en', 'エネルギー', 150, v => v + '%'],
@@ -2182,6 +2180,8 @@ const CUS = (() => {
     KEY = 'hako-cus',
     P8 = SLOTS.slice(0, 8).map(q => q[0]);
   /* 相手から届いた構成も必ずここを通す。知らないパーツや色は受け取らない */
+  /* 選べなくなった銃を持つ保存機は、近い銃に持ち替えさせて残す */
+  const GONE = { mg: 'rifle', bounce: 'smg' };
   function clean(b) {
     if (
       !b ||
@@ -2196,8 +2196,9 @@ const CUS = (() => {
       return null;
     const p = {};
     for (const k of P8) {
-      if (!PARTS[k].some(q => q.id === b.p[k])) return null;
-      p[k] = b.p[k];
+      const id = (k === 'right' || k === 'left') && Object.hasOwn(GONE, b.p[k]) ? GONE[b.p[k]] : b.p[k];
+      if (!PARTS[k].some(q => q.id === id)) return null;
+      p[k] = id;
     }
     fix(p);
     return {
@@ -2303,9 +2304,8 @@ const CUS = (() => {
       p = {};
     for (const k of P8) p[k] = pick(PARTS[k]).id;
     p.right = pick([
-      'mg',
-      'mg',
       'smg',
+      'rifle',
       'burst',
       'dmr',
       'lmg',
@@ -2313,7 +2313,6 @@ const CUS = (() => {
       'beam',
       'rifle',
       'uzi',
-      'bounce',
       'revolver',
       'shotgun',
       'flamer',
@@ -2324,7 +2323,6 @@ const CUS = (() => {
     ]);
     p.left = pick(
       [
-        'mg',
         'smg',
         'burst',
         'auto',

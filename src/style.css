@@ -1691,3 +1691,40 @@ button:focus-visible {
 #title[hidden] ~ #src {
   display: none;
 }
+/* 弾が届くころの相手の場所 */
+#lead,
+#hitdot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+}
+#lead::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin: -5.5px;
+  border-radius: 50%;
+  background: #ffcf4a;
+  border: 2px solid #20304a;
+}
+/* 手前の壁に当たってしまう時の、実際の着弾点 */
+#hitdot::before,
+#hitdot::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 4px;
+  margin: -3px -11px;
+  background: #ff4a30;
+  border: 1px solid #20304a;
+  transform: rotate(45deg);
+}
+#hitdot::after {
+  transform: rotate(-45deg);
+}
+#aim.blocked #cross,
+#aim.blocked #cross2 {
+  opacity: 0.35;
+}

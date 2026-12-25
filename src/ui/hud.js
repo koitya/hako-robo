@@ -6,6 +6,68 @@ const put = (i, t) => {
   if ($(i).textContent !== t) $(i).textContent = t;
 };
 let seeT = -9999;
+/* 照準の助け。
+   hitdot: 銃口のすぐ前の壁や角に弾が当たってしまう時だけ、実際に当たる場所を赤で示す
+   lead: 見えている相手の近くを狙っている時だけ、弾が届くころの場所を点で示す */
+const sgA = V(),
+  sgB = V(),
+  sgC = V();
+let ldT = 0;
+function sights(wp) {
+  const gun = wp.type === 'gun' && !me.drn && !me.dead && !me.mel && me.stun <= 0 && me.sw <= 0,
+    o = cam.position,
+    dot = (id, p) => {
+      const e = $(id);
+      if (p) p.project(cam);
+      if (!p || p.z > 1 || Math.abs(p.x) > 1 || Math.abs(p.y) > 1) {
+        e.style.display = 'none';
+        return false;
+      }
+      e.style.display = 'block';
+      e.style.transform = `translate(${(p.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - p.y * 0.5) * innerHeight}px)`;
+      return true;
+    };
+  /* 弾が出る場所と向きは shoot() と同じ */
+  let hit = null;
+  const g = gun && !wp.lob && me.wep !== 'swarm' && (my.cu ? cuM(my, me.wep) : (my.guns[me.wep] || {}).m);
+  if (g && g[0]) {
+    const w = cast(o, camDir, 900),
+      h = castFoe(o, camDir, w);
+    sgA.copy(o).addScaledVector(camDir, h.f ? h.t : Math.max(w, camDist + 26));
+    g[0].getWorldPosition(sgB);
+    sgC.set(0, 12, 0).applyQuaternion(my.root.quaternion).add(my.root.position);
+    const e = tmp2.copy(sgB).sub(sgC),
+      el = e.length();
+    const c = cast(sgC, e.normalize(), el);
+    if (c < el) sgB.copy(sgC).addScaledVector(e, Math.max(0, c - 1));
+    const L = sgB.distanceTo(sgA),
+      d = tmp2.copy(sgA).sub(sgB).normalize(),
+      q = cast(sgB, d, L);
+    if (q < L - 5) hit = sgB.addScaledVector(d, q);
+  }
+  $('aim').classList.toggle('blocked', dot('hitdot', hit));
+  /* 相手の先を示す点 */
+  const dt = clamp(time - ldT, 0.001, 0.1);
+  ldT = time;
+  let best = 0.2,
+    f0 = null;
+  for (const f of foes) {
+    if (!f.rival) {
+      f.lv = f.lv || V();
+      if (f.lp) f.lv.lerp(sgA.copy(f.pos).sub(f.lp).divideScalar(dt).clampLength(0, 200), 0.25);
+      f.lp = (f.lp || V()).copy(f.pos);
+    }
+    if (!gun || wp.lob || me.wep === 'swarm' || !f.alive || f.cloak > 0.35) continue;
+    sgA.set(f.pos.x, f.pos.y + 9.5, f.pos.z).sub(o);
+    const l = sgA.length(),
+      a = sgA.normalize().angleTo(camDir);
+    if (a < best && l < 600 && !smoky(o, f.pos) && cast(o, sgA, l) > l - 10) {
+      best = a;
+      f0 = f;
+    }
+  }
+  dot('lead', f0 && leadAt(f0, wp, sgA));
+}
 function hud() {
   showTip();
   $('gB').style.strokeDashoffset = 100 - me.gauge;
@@ -15,6 +77,7 @@ function hud() {
   $('cross').setAttribute('transform', `scale(${1.35 - me.ads * 0.7 + me.recoil * 0.35})`);
   const wp = W0(),
     gun = wp.type === 'gun';
+  sights(wp);
   {
     const u = me.wep === 'uzi',
       k = me.ads * me.ads * (3 - 2 * me.ads),

@@ -74,6 +74,34 @@ const MAPS = {
     sun: ['#ffffff', 3.7],
     dir: [-0.62, 0.5, 0.5],
     rail: () => false
+  },
+  /* 地面なし。zero があると、動きは src/game/zero.js に切り替わる */
+  orbit: {
+    name: '宇宙空間',
+    zero: true,
+    in: 1,
+    make: mkOrbit,
+    g: 0,
+    low: 14,
+    cap: 292,
+    nav: 150,
+    start: [-60, 150, 0],
+    heals: [
+      [26, 118, 122],
+      [-26, -118, 122],
+      [0, 0, 236]
+    ],
+    spots: [
+      [-300, -60, 300, 60],
+      [200, -260, -200, 260],
+      [60, 320, -60, -320]
+    ],
+    sky: 1,
+    fog: ['#090b11', 900, 3200],
+    hemi: ['#8fa3cc', '#4a4d5c', 1.0],
+    sun: ['#fffaf0', 3.6],
+    dir: [-0.62, 0.5, 0.5],
+    rail: () => false
   }
 };
 const WORLD = {},
@@ -102,6 +130,8 @@ function setMap(id) {
   solids.length = roofs.length = 0;
   for (const b of w.solids) solids.push(b);
   for (const b of w.roofs) roofs.push(b);
+  balls.length = 0;
+  for (const b of w.balls || []) balls.push(b);
   GH.on = !!w.h;
   GH.h = w.h;
   GH.top = w.top;
@@ -178,7 +208,7 @@ const setHeals = () =>
   HEALS.forEach((h, i) => {
     const q = MP.heals[i];
     [h.x, h.z] = q;
-    h.y = floorAt(h.x, h.z, q[2] === undefined ? 8 + GH.top : q[2], 1);
+    h.y = MP.zero ? q[2] : floorAt(h.x, h.z, q[2] === undefined ? 8 + GH.top : q[2], 1);
     h.o.position.set(h.x, h.y, h.z);
   });
 onMap.push(setHeals);

@@ -133,6 +133,7 @@ const eyeM = new T.MeshBasicMaterial({ color: '#ff4a30' }),
   hitM = new T.MeshBasicMaterial({ color: '#fff1d8' });
 function place(f, near) {
   let p;
+  if (MP.zero) near = zeroPlace(f);
   for (let n = 0; n < 60; n++) {
     p = near || spots[(R() * spots.length) | 0];
     if (
@@ -149,7 +150,7 @@ function place(f, near) {
     t: R() * 9,
     pop: 0,
     hit: 0,
-    amp: p.y ? 0 : R() < 0.6 ? 9 : 0,
+    amp: p.y || MP.zero ? 0 : R() < 0.6 ? 9 : 0,
     sp: 0.6 + R() * 0.7
   });
   f.base.copy(p);
@@ -171,7 +172,7 @@ onMap.push(() => {
   mkSpots();
   if (!net.on) {
     me.pos.set(...MP.start);
-    me.pos.y = floorAt(me.pos.x, me.pos.z, me.pos.y + 4, 1);
+    if (!MP.zero) me.pos.y = floorAt(me.pos.x, me.pos.z, me.pos.y + 4, 1);
     me.vel.set(0, 0, 0);
     camPos.copy(me.pos).setY(me.pos.y + 18.5);
     for (const f of foes) place(f);

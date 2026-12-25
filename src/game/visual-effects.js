@@ -364,6 +364,8 @@ function camera(dt) {
   sky.position.copy(cam.position);
   const g = Math.round;
   const sc = me.drn ? me.drn.p : me.pos;
-  sun.target.position.set(g(sc.x / 4) * 4, 0, g(sc.z / 4) * 4);
+  sun.target.position.set(g(sc.x / 4) * 4, MP.zero ? g(sc.y / 4) * 4 : 0, g(sc.z / 4) * 4);
+  DUST(!!MP.zero && me.started, me.vel);
+  HEAD(!!MP.zero && me.started && !photo, me.vel);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 420);
 }

@@ -254,7 +254,7 @@ addEventListener('mousemove', e => {
     (me.chg > 0 ? 0.15 / (me.ads > 0.5 ? 0.7 : 1) : 1);
   if (!e.shiftKey) key.ShiftLeft = key.ShiftRight = 0;
   me.yaw -= e.movementX * k;
-  me.pitch = clamp(me.pitch - e.movementY * k, -1, 0.95);
+  me.pitch = clamp(me.pitch - e.movementY * k, MP.zero ? -1.4 : -1, MP.zero ? 1.4 : 0.95);
 });
 addEventListener(
   'wheel',
@@ -325,7 +325,7 @@ addEventListener('keydown', e => {
   }
   if (photo) return;
   if (e.code === 'KeyE' || e.code === 'KeyR') reload();
-  if (e.code === 'KeyF' || e.code === 'KeyV') quick();
+  if (e.code === 'KeyF' || (e.code === 'KeyV' && !MP.zero)) quick();
   if (/^Digit[1-5]$/.test(e.code)) pick(+e.code[5] - 1);
   if (e.code === 'KeyC' && me.cs) pick(me.slot === 2 ? me.hd : 2);
   if (e.code === 'KeyQ') pick(me.slot === 4 ? me.gun : 4);

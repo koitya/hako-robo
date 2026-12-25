@@ -184,6 +184,10 @@ function world(dt) {
     const s = f.pop,
       e = s < 1 ? s * (1 + 0.5 * Math.sin(s * PI)) : 1;
     f.o.scale.setScalar(Math.max(0.01, e));
+    if (MP.zero) {
+      zeroDrift(f, dt);
+      f.pos.copy(f.base);
+    }
     f.pos.x = f.base.x + Math.sin(f.t * f.sp) * f.amp;
     f.o.position.copy(f.pos);
     f.o.position.y += Math.abs(Math.sin(f.t * 4)) * (f.amp ? 0.5 : 0.12);

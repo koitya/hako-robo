@@ -83,7 +83,7 @@ const LOB={gl:{fuse:1.2,r:34,dmg:60,v:190,gv:1},ms:{fuse:9,r:42,dmg:78,gv:2.5,hi
 const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45},pull:{name:'引き寄せ',dmg:6},ram:{name:'砕氷前進',dmg:34,stun:.5,push:120},roll:{name:'転がり体当たり',dmg:32,stun:.45,push:130}};
 const BLAST={...NADES,rocket:{r:34,dmg:78},missile:{r:15,dmg:10},drone:{r:32,dmg:82},...LOB},NK=Object.keys(NADES);
 const MECHS={
- std:{name:'標準',hp:125,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
+ std:{name:'標準',hp:125,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。本体が半分を切ると8秒間、赤熱化して速くなる'},
  fast:{name:'高速',hp:93,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},
  heavy:{name:'重装',hp:188,speed:.8,accel:1.05,jump:.9,fly:.55,air:.7,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。足は遅い'},
  guard:{name:'ガード',hp:138,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
@@ -103,6 +103,9 @@ const MECHS={
  dango:{name:'団子',hp:146,speed:.76,dash:.96,jump:1,fly:.7,air:.85,up:17,side:8,gun:'cannon',mel:'tackle',dango:1,info:'ダンゴムシ型。地面のダッシュは丸まって転がり、弾をほとんど弾く(その間は撃てない)。壁へ歩けばそのまま登れて、張り付いたまま撃てる。Cは跳ね返る体当たり。歩きは一番遅く、開いた直後と腹の下が弱点'}
 };
 const SHIELD=80;
+/* バリア: 機体の耐久 hp のうち part を、自動で戻るバリアにする(残りが本体。合計は変わらない)。
+   wait 秒撃たれなければ、fill 秒かけて満タンまで戻る。heal=回復スポットで本体に戻る量 */
+const BAR={part:.4,wait:4,fill:3.2,heal:42},barOf=k=>Math.round(MECHS[k].hp*BAR.part);
 /* カスタム機に1枚だけ挿せる特殊能力チップ。E で使う。動きは src/game/chips.js */
 const CHIPS={
  wire:{name:'ワイヤー',info:'Eを押している間、照準の先の壁へつながって振り子で飛ぶ。離した勢いのまま壁走りへ'},

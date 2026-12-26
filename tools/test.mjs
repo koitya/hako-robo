@@ -172,10 +172,10 @@ try {
   const gap = await D.evaluate(() => game.ri.pos.toArray());
   const real = await B.evaluate(() => game.me.pos.toArray());
   check('相手の位置が届く', Math.hypot(gap[0] - real[0], gap[2] - real[2]) < 8);
-  const hp0 = await D.evaluate(() => [...game.ref.hp]);
+  const hp0 = await D.evaluate(() => game.ref.hp.map((v, i) => v + game.ref.bar[i]));
   await B.evaluate(() => game.claim('rifle', 1));
   await both(8);
-  const hp1 = await D.evaluate(() => [...game.ref.hp]);
+  const hp1 = await D.evaluate(() => game.ref.hp.map((v, i) => v + game.ref.bar[i]));
   check('ダメージが届く', hp1[1] < hp0[1], hp0.map(Math.round) + ' → ' + hp1.map(Math.round));
   await shot(B, 'versus');
 } catch (e) {

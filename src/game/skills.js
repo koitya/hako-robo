@@ -259,7 +259,7 @@ function special(dt, lk) {
   if (MECHS[me.mech].rage && !me.dead) {
     if (
       !me.raged &&
-      (net.on ? ref.phase === 'fight' && ref.alive[ME()] && ref.hp[ME()] <= ref.max[ME()] * 0.3 : key.KeyC)
+      (net.on ? ref.phase === 'fight' && ref.alive[ME()] && ref.hp[ME()] <= ref.max[ME()] * 0.5 : key.KeyC)
     )
       goRage();
     if (me.rage > 0) {

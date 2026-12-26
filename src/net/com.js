@@ -812,14 +812,8 @@ function comStep(dt) {
       b.bcd = BELL.cool;
     }
   } else f.bell = null;
-  /* パージ: シールドが割れて傷ついたら脱ぐ。詰め寄られた時も、吹き飛ばすついでに使う */
-  if (
-    M.pg &&
-    act &&
-    see &&
-    !b.ml &&
-    ((ref.bar[1] <= 0 && ref.hp[1] < ref.max[1] * 0.7 && R() < dt * 1.5) || (dist < 34 && R() < dt * 0.5))
-  ) {
+  /* パージ: 使えるようになったら脱ぐ。詰め寄られている時は、吹き飛ばすついでにすぐ使う */
+  if (M.pg && act && see && !b.ml && ref.pg[1] && R() < dt * (dist < 40 ? 2.5 : 0.8)) {
     b.mech += 'N';
     const g = MECHS[b.mech].gun;
     if (g !== M.gun) {

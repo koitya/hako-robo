@@ -237,9 +237,7 @@ function hud() {
             ? '体当たり!'
             : (g.n ? 'スペースで降りる / ' : '') + (g.cd > 0 ? '体当たり ' + Math.ceil(g.cd) + '秒' : 'C 体当たり');
       } else if (M.pg || M.pn) {
-        e = M.pg ? 1 : 0;
-        c = M.pg ? 'f' : 'no f';
-        t = M.pg ? 'C 装甲パージ 1回だけ' : net.on ? 'パージ済み! 身軽' : 'パージ済み! Cで着直す(練習だけ)';
+        [e, c, t] = purgeHud(M);
       } else if (M.raid) {
         const d = me.rd || { c: 2, b: 1 };
         e = d.b;

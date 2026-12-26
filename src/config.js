@@ -85,7 +85,7 @@ const BLAST={...NADES,rocket:{r:34,dmg:78},missile:{r:15,dmg:10},drone:{r:32,dmg
 const MECHS={
  std:{name:'標準',hp:125,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。本体が半分を切ると8秒間、赤熱化して速くなる'},
  fast:{name:'高速',hp:93,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},
- heavy:{name:'重装',hp:188,speed:.8,accel:1.05,jump:.9,fly:.55,air:.7,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。Cで装甲を全部捨てると、2本腕の身軽な機体になる。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。足は遅い'},
+ heavy:{name:'重装',hp:200,df:.85,speed:.78,dash:.82,accel:1.25,jump:.82,fly:.5,air:.65,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。硬くて鈍い。傷ついたらCで装甲を全部捨てて、2本腕の速い機体になれる。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。装甲は一番厚い'},
  guard:{name:'ガード',hp:138,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
  lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
  quad:{name:'四脚',hp:150,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
@@ -95,17 +95,19 @@ const MECHS={
  proto:{name:'素骨',hp:92,speed:1.14,dash:1.2,jump:1.08,tank:1.45,gun:'burst',mel:'dagger',info:'装甲を捨てて炉を載せた骨組み。エネルギーは一番多く、長く飛び続けられる'},
  patrol:{name:'現場番',hp:132,speed:1,jump:1,tank:1.15,gun:'revolver',mel:'tackle',info:'丈夫で燃費がいい現場の機体。近づいてリボルバーで仕留める'},
  grunt:{name:'重歩兵',hp:160,speed:.89,dash:1.02,accel:1.05,jump:.95,gun:'auto',mel:'tackle',info:'撃ち続けるほど速くなる散弾で押し込む。硬いが足は遅い'},
- chief:{name:'将',hp:166,speed:.9,dash:1.04,accel:1.05,jump:.94,air:.9,pw:1.1,gun:'lmg',mel:'blade',info:'全部の攻撃が1割強い。Cで鎧を全部脱ぎ捨て、足の速い斬り込み役に変わる'},
- diver:{name:'潜り',hp:172,speed:.86,dash:1.1,jump:.92,tank:1.25,gun:'bazooka',mel:'tackle',info:'深海用の分厚い丸い殻。最初からバズーカを持つ。遅いが、燃料は多い'},
+ chief:{name:'将',hp:180,df:.85,speed:.81,dash:.86,accel:1.2,jump:.84,air:.75,pw:1.1,gun:'lmg',mel:'blade',info:'全部の攻撃が1割強い。硬くて鈍い。傷ついたらCで鎧を脱ぎ捨て、足の速い斬り込み役に変わる'},
+ diver:{name:'潜り',hp:186,df:.85,speed:.79,dash:.84,accel:1.2,jump:.82,air:.75,tank:1.25,gun:'bazooka',mel:'tackle',info:'深海用の分厚い丸い殻。最初からバズーカを持つ。硬くて鈍い。傷ついたらCで殻を脱ぎ捨て、泳ぐように速く飛べる'},
  belle:{name:'鈴蘭',hp:104,speed:1.06,dash:1.14,accel:.85,jump:1.1,gun:'dmr',mel:'dagger',bell:1,info:'回復型。Cで足元に鈴の花を置き、輪の中にいる間だけ毎秒9回復する(7秒、再使用20秒)'},
  raid:{name:'急襲',hp:112,speed:1,dash:1.12,accel:.75,jump:1.04,gun:'shotgun',mel:'blade',raid:1,info:'使い捨ての装備で一気に攻める。Cで腕の砲を2発撃つ。背中の加速器はダッシュで減っていく。使い切った物から捨てて、どんどん速くなる'},
  saihyo:{name:'砕氷',hp:138,speed:.94,dash:1.16,accel:.8,jump:1.02,gun:'revolver',mel:'blade',bow:1,info:'ふだんはゆったり、攻める時だけ鋭い。Cで船首の盾を構えて一直線に突っ込み、正面の弾を4分の1にする(横と後ろは無防備)。近接は錨の槍で、3発目は相手を引っかけて引き寄せる'},
  dango:{name:'団子',hp:146,speed:.76,dash:.96,jump:1,fly:.7,air:.85,up:17,side:8,gun:'cannon',mel:'tackle',dango:1,info:'ダンゴムシ型。地面のダッシュは丸まって転がり、弾をほとんど弾く(その間は撃てない)。壁へ歩けばそのまま登れて、張り付いたまま撃てる。Cは跳ね返る体当たり。歩きは一番遅く、開いた直後と腹の下が弱点'}
 };
-/* パージ(src/game/purge.js)で脱いだ後の姿。選ぶ画面には出ない。耐久は脱ぐ前の物を使う */
+/* パージ(src/game/purge.js)で脱いだ後の姿。選ぶ画面には出ない。脱ぐ前は硬くて鈍く、脱ぐと全部逆になる。
+   df=受けるダメージの倍率。本体の残りの上限とシールドも減る(PURGE の low と cut) */
 const PGK={
- heavy:{speed:1.06,dash:1.3,accel:.85,jump:1.1,fly:1,air:1,side:undefined,up:undefined,gun:'revolver'},
- chief:{speed:1.14,dash:1.38,accel:.75,jump:1.1,air:1.12}
+ diver:{df:1.2,speed:1.16,dash:1.46,accel:.7,jump:1.16,air:1.22},
+ heavy:{df:1.2,speed:1.12,dash:1.4,accel:.75,jump:1.14,fly:1,air:1.08,side:undefined,up:undefined,gun:'revolver'},
+ chief:{df:1.2,speed:1.2,dash:1.48,accel:.68,jump:1.15,air:1.15}
 };
 for(const k in PGK){MECHS[k].pg=1;MECHS[k+'N']={...MECHS[k],...PGK[k],pg:0,pn:k};}
 const SHIELD=80;

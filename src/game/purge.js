@@ -1,9 +1,10 @@
 /* ===== 装甲パージ(C) =====
-   重装と将が、1ラウンドに1回だけ外装を全部吹き飛ばし、中の細い機体になる。元には戻せない。
+   潜り・重装・将が、1ラウンドに1回だけ外装を全部吹き飛ばし、中の細い機体になる。元には戻せない。
    中身は MECHS の「名前+N」(config.js の PGK)という別の機体で、m.mech を切り替えるだけ。
-   耐久の種類は脱ぐ前のまま(ref.mech は変えない)。シールドの上限だけ、部屋主が cut 倍にする */
-const PURGE = { r: 46, go: 95, cut: 0.5, arm: 0.34, hold: 0.3, snap: 0.13 };
-const canPurge = m => !!(MECHS[m.mech] && MECHS[m.mech].pg);
+   使えるのは、本体が low 倍を切ってから(ref.pg。一度切れば、回復しても使える)。
+   脱ぐと、本体の上限が low 倍、シールドの上限が cut 倍になる(部屋主が計算。ref.mech は変えない) */
+const PURGE = { r: 46, go: 95, cut: 0.5, low: 0.6, arm: 0.34, hold: 0.3, snap: 0.13 };
+const canPurge = m => !!(MECHS[m.mech] && MECHS[m.mech].pg) && (!net.on || !!ref.pg[m === me ? ME() : 1 - ME()]);
 /* 脱いだ後の最初の武器。ほかの枠と重なる時は別の銃にする */
 const purgeGun = (M, l) => [M.gun, 'revolver', 'shotgun', 'smg'].find(k => !l.includes(k));
 function purgeSkill(dt, lk) {
@@ -17,7 +18,8 @@ function purgeSkill(dt, lk) {
     applyKit();
     return;
   }
-  if (!canPurge(me)) return;
+  if (!MECHS[me.mech].pg) return;
+  if (!canPurge(me)) return void tone('square', 200, 150, 0.1, 0.12);
   const M = MECHS[(me.mech += 'N')],
     old = me.slots[0],
     g = purgeGun(M, me.slots.slice(1));
@@ -47,7 +49,31 @@ function purgeRef(j, m) {
   if (ref.bmax[j] <= q) return false;
   ref.bmax[j] = q;
   ref.bar[j] = Math.min(ref.bar[j], q);
+  ref.max[j] = Math.round(ref.max[j] * PURGE.low);
+  ref.hp[j] = Math.min(ref.hp[j], ref.max[j]);
   return true;
+}
+/* 本体が low 倍を切ったら、脱げるようになる */
+const purgeOpen = j => {
+  if (ref.mech[j] in PGK && ref.hp[j] <= ref.max[j] * PURGE.low) ref.pg[j] = 1;
+};
+let pgWas = 0;
+/* 画面の下の表示: [残りの割合, 色, 文] */
+function purgeHud(M) {
+  if (M.pn) return [0, 'no f', net.on ? 'パージ済み! 身軽だが、もろい' : 'パージ済み! Cで着直す(練習だけ)'];
+  const on = canPurge(me),
+    a = ME(),
+    h = net.on ? ref.hp[a] / (ref.max[a] || 1) : 0;
+  if (on && !pgWas && net.on && !me.dead) {
+    tone('sine', 520, 1040, 0.16, 0.24);
+    setTimeout(() => tone('sine', 780, 1560, 0.2, 0.24), 110);
+    flashMsg = 'パージ解禁! C';
+    flashT = performance.now();
+  }
+  pgWas = on ? 1 : 0;
+  return on
+    ? [1, 'on f', 'C 装甲パージ 使える!']
+    : [clamp((1 - h) / (1 - PURGE.low), 0, 1), 'no f', '装甲パージ 本体が' + PURGE.low * 10 + '割を切ると使える'];
 }
 /* ----- 飛び散る殻 ----- */
 /* 骨1つぶんの外装を、中心から見た向きごとに割って、1つずつの板にする */

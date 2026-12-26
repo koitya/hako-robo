@@ -21,6 +21,8 @@ const freshRef = () => ({
   /* シールドの残りと最大 */
   bar: [0, 0],
   bmax: [0, 0],
+  /* 装甲パージが使えるか */
+  pg: [0, 0],
   log: [{}, {}],
   sh: [SHIELD, SHIELD],
   brk: [0, 0],
@@ -448,7 +450,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     st = 0;
   const env = k === 'ring' || k === 'therm';
   if (vic.mel && !M && !env) dmg *= 0.7;
-  if (k !== 'ring') dmg *= MECHS[ref.mech[by]].pw || 1;
+  if (k !== 'ring') dmg *= (MECHS[ref.mech[by]].pw || 1) * ((MECHS[vic.mech] || {}).df || 1);
   const face = -Math.sin(vic.yaw) * d.x - Math.cos(vic.yaw) * d.z;
   if (M) {
     if (n < clashT) return;
@@ -520,6 +522,7 @@ function judge(by, to, k, a, life, d, i = 0) {
       if (e.ba > 1) ref.bar[to] = 0;
     }
     ref.hp[to] = Math.max(0, ref.hp[to] - (dmg - q));
+    purgeOpen(to);
   }
   if (ref.hp[to] <= 0) {
     ref.alive[to] = false;
@@ -619,6 +622,7 @@ function round() {
   ref.mech = [kit.mech, theirs.mech];
   ref.bmax = ref.mech.map(barOf);
   ref.bar = [...ref.bmax];
+  ref.pg = [0, 0];
   ref.max = ref.mech.map((k, i) => MECHS[k].hp - ref.bmax[i]);
   ref.hp = [...ref.max];
   barAt = [0, 0];

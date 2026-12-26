@@ -1,6 +1,8 @@
 /* 入力 */
 const key = {},
-  btn = {};
+  btn = {},
+  /* 上下に見られる角度。ほぼ真上・真下(88度)まで */
+  LOOK = 1.54;
 let playing = false,
   free = false,
   locked = false,
@@ -269,7 +271,7 @@ addEventListener('mousemove', e => {
     (me.chg > 0 ? 0.15 / (me.ads > 0.5 ? 0.7 : 1) : 1);
   if (!e.shiftKey) key.ShiftLeft = key.ShiftRight = 0;
   me.yaw -= e.movementX * k;
-  me.pitch = clamp(me.pitch - e.movementY * k, MP.zero ? -1.4 : -1, MP.zero ? 1.4 : 0.95);
+  me.pitch = clamp(me.pitch - e.movementY * k, -LOOK, LOOK);
 });
 addEventListener(
   'wheel',

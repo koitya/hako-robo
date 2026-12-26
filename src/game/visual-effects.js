@@ -307,7 +307,8 @@ function camera(dt) {
     const Mc = MECHS[me.mech],
       sc = W0().scope ? me.ads : 0,
       hi = lerp(Mc.up || 18.5, 16.5, sc),
-      sw = lerp(Mc.side || 6.5, 3, sc),
+      /* 真上・真下を向くほど横へ寄せて、自分の体で狙う先が隠れないようにする */
+      sw = lerp(Mc.side || 6.5, 3, sc) + 3.5 * T.MathUtils.smoothstep(Math.abs(me.pitch), 0.9, 1.4),
       side = V(Math.cos(me.yaw), 0, -Math.sin(me.yaw));
     tmp2.set(me.pos.x, me.pos.y + 12, me.pos.z);
     tmp2.y += Math.min(hi - 12, Math.max(0, cast(tmp2, V(0, 1, 0), hi) - 1.5));

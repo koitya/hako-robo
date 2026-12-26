@@ -1,13 +1,20 @@
 /* ===== 壁走り・壁蹴り =====
-   空中で W を押したまま壁に触れると張り付いて走る。約3秒でずり落ちる。走っている間にスペースで、壁と反対側の斜め上へ跳ぶ。
+   空中で W を押したまま壁に触れると張り付いて走る。軽い機体ほど速く、長く走れる(wallKg)。走っている間にスペースで、壁と反対側の斜め上へ跳ぶ。
    エネルギーは使わない。me.wr={n:壁の外向き, d:走る向き, t:経過秒} がある間だけ走っている */
 const WALL = {
-  /* 速さ、走れる秒数、ずり落ち始める秒、蹴って離れる速さ、蹴って上がる速さ */
+  /* 標準機(重さ1)の速さと走れる秒数。どちらも重さに反比例する。
+     slip=ずり落ち始める割合、out=蹴って離れる速さ、up=蹴って上がる速さ、kg=重さの下限と上限 */
   v: 116,
   time: 3,
-  slip: 2.1,
+  slip: 0.7,
+  kg: [0.68, 1.55],
   out: 94,
   up: 58
+};
+/* 重さ(標準機=1)。耐久が高く足が遅いほど重い。合わない機体だけ config.js の kg で決める。急襲は装備を捨てるほど軽くなる */
+const wallKg = m => {
+  const M = MECHS[m.mech];
+  return clamp((M.kg || Math.sqrt(M.hp / MECHS.std.hp) / M.speed) / raidK(m), ...WALL.kg);
 };
 /* 体のすぐ横にある、体より高い壁を探す。r=届く距離 */
 function wallAt(p, r, up = 3) {
@@ -73,10 +80,13 @@ function wallRun(dt, fz, ok) {
     tone('sine', 110, 45, 0.2, 0.5);
   }
   w.t += dt;
+  const kg = wallKg(me),
+    end = WALL.time / kg,
+    slip = w.t > end * WALL.slip;
   /* 走り出した後は、上半身の高さに壁があれば続ける(入口の上を通り抜けられる) */
   const h = wallAt(p, 5, 12);
   w.g = h ? h.g : 0;
-  if (!h || w.t > WALL.time || w.n.x * h.x + w.n.z * h.z < 0.85) {
+  if (!h || w.t > end || w.n.x * h.x + w.n.z * h.z < 0.85) {
     /* 壁が終わったか、角か、時間切れ。勢いは残したまま離れる */
     me.wr = null;
     return false;
@@ -115,13 +125,12 @@ function wallRun(dt, fz, ok) {
       );
     return true;
   }
-  const k = Math.min(1.12, Math.max(0.85, dspd())),
-    a = damp(v.x * w.d.x + v.z * w.d.z, WALL.v * k, 5, dt),
+  const a = damp(v.x * w.d.x + v.z * w.d.z, WALL.v / kg, 5, dt),
     /* 隙間があれば壁へ寄せる */
     q = clamp(h.g * 12, 0, 30);
   v.x = w.d.x * a - h.x * q;
   v.z = w.d.z * a - h.z * q;
-  v.y = damp(v.y, w.t < WALL.slip ? 0 : -34, w.t < WALL.slip ? 2.6 : 3.2, dt);
+  v.y = damp(v.y, slip ? -34 : 0, slip ? 3.2 : 2.6, dt);
   if (R() < dt * 45)
     emit(
       puffs,

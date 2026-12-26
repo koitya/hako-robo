@@ -8,7 +8,7 @@ function extra(B, me, dt) {
   const k = me.mech;
   if (k === 'heavy') {
     const on = true;
-    B.bo = (B.bo || 0) + dt * (B.sp || 0) * (B.mzT > -0.2 ? 7 : 0);
+    B.beltU = (B.beltU || 0) + dt * (B.sp || 0) * (B.mzT > -0.2 ? 7 : 0);
     if (on) {
       B.torso.updateWorldMatrix(true, false);
       B.guns.mini.o[0].updateWorldMatrix(true, false);
@@ -31,7 +31,7 @@ function extra(B, me, dt) {
     B.belt.forEach((o, i) => {
       o.visible = on;
       if (!on) return;
-      const u = (i + (B.bo % 1)) / n;
+      const u = (i + (B.beltU % 1)) / n;
       P(u, o.position);
       P(Math.min(1.02, u + 0.03), vb).sub(o.position);
       o.quaternion.setFromUnitVectors(ZA, vb.normalize());

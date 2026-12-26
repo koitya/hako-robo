@@ -971,7 +971,15 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
       api.anc = RIG.anchor(TEAM);
       blade.add(api.anc);
     }
-    if (api.anc) for (const c of blade.children) c.visible = (c === api.anc) === (k === 'saihyo');
+    if (k === 'kishi' && !api.swd) {
+      api.swd = RIG.sword(TEAM);
+      blade.add(api.swd);
+    }
+    /* 近接の見た目: 砕氷は錨の槍、騎士は長剣、ほかは普通の刃 */
+    if (api.anc || api.swd) {
+      const w = k === 'saihyo' ? api.anc : k === 'kishi' ? api.swd : null;
+      for (const c of blade.children) c.visible = c === api.anc || c === api.swd ? c === w : !w;
+    }
     const c = g || old;
     for (const n of ['hips', 'L', 'Rr', 'torso', 'head', 'aL', 'aR']) api[n] = c[n];
     api.jets = dg ? api.dg.jets : g ? g.flames : old.jets;

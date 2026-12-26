@@ -6,8 +6,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <script>
 /* 版の番号。src の中を直して公開するたびに 1 上げる(2人の版が違うと、対戦前に更新を案内する) */
-const VER = 71;
-document.write('<link rel="stylesheet" href="src/style.css?v='+VER+'">');
+const VER = 72;
+for(const f of['style','garage'])document.write('<link rel="stylesheet" href="src/'+f+'.css?v='+VER+'">');
 </script>
 </head><body>
 <div id="hud">
@@ -41,10 +41,15 @@ document.write('<link rel="stylesheet" href="src/style.css?v='+VER+'">');
   <div id="wait" hidden><p>この合言葉を友達に送ってね</p><p id="room"></p><button id="copy">招待リンクをコピー</button></div>
   <button class="sub quit">戻る</button>
  </section>
- <section id="mech" hidden>
+ <section id="mech" class="gar" hidden>
   <div class="top"><h2>ロボを選ぶ</h2><span class="tm"></span><div class="mpk"><b>マップ</b></div></div>
-  <button id="prev" class="arw" aria-label="前のロボ">&#8249;</button><button id="next" class="arw" aria-label="次のロボ">&#8250;</button>
-  <div class="card"><p id="mn"></p><p id="mi"></p><div id="ms"></div><div id="mw"></div><div id="mt"></div><div id="cqs"></div><div class="row"><button id="mok">このロボで出る</button><button id="cgo" class="sub" hidden>組み立てる</button><button class="sub quit">抜ける</button></div></div>
+  <div class="mid">
+   <div id="mL"><div id="mbd"></div><p id="mn"></p><p id="mi"></p><p id="mk"></p><div id="mw"></div><div id="cqs"></div></div>
+   <div class="free"></div>
+   <div id="mR"><div id="ms"></div></div>
+  </div>
+  <div class="bot"><button id="prev" class="arw" aria-label="前のロボ">&#8249;</button><div id="mt"></div><button id="next" class="arw" aria-label="次のロボ">&#8250;</button></div>
+  <div class="act"><button class="sub quit">抜ける</button><button id="cgo" class="sub" hidden>組み立てる</button><button id="mok">このロボで出る</button></div>
  </section>
  <section id="cus" hidden>
   <div class="top"><h2>機体を組む</h2><span class="tm"></span></div>
@@ -58,9 +63,15 @@ document.write('<link rel="stylesheet" href="src/style.css?v='+VER+'">');
    <div class="cft"><button id="cok">この機体にする</button><button id="csa" class="sub">新しく保存</button></div><p class="chp">メインとサブは試合前に選ぶ。名前を変えて保存すると、別の機体として増える</p>
   </div>
  </section>
- <section id="arm" hidden>
+ <section id="arm" class="gar" hidden>
   <div class="top"><h2>武器を選ぶ</h2><span class="tm"></span></div>
-  <div class="card"><p id="aw">1 固有銃 <b id="a1"></b>(固定)</p><p id="awc" hidden></p><div id="ag"></div><h3>グレネード</h3><div id="an"></div><p id="ad"></p><div class="row"><button id="aok">出撃準備よし</button><button id="aback" class="sub">ロボ選択に戻る</button></div></div>
+  <div class="mid">
+   <div id="as"></div>
+   <div id="ag"></div>
+   <div class="free"></div>
+   <div id="ad"></div>
+  </div>
+  <div class="act"><button id="aback" class="sub">ロボ選択に戻る</button><button id="aok">出撃準備よし</button></div>
  </section>
  <section id="ready" hidden>
   <p id="head"></p><div id="stat" hidden></div><div class="row"><button id="go">出撃</button><button id="chg" class="sub">装備を変える</button><button class="sub quit">抜ける</button></div>
@@ -78,6 +89,7 @@ for(const f of[
  'world/city',
  'world/terrain',
  'world/orbit',
+ 'world/wreck',
  'world/towers',
  'world/shibuya-data',
  'world/shibuya',
@@ -117,6 +129,7 @@ for(const f of[
  'game/burner',
  'net/online',
  'net/com',
+ 'ui/hangar',
  'ui/loadout',
  'ui/custom-build',
  'ui/hud',

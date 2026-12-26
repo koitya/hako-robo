@@ -549,6 +549,7 @@ const beams = Array.from({ length: 4 }, () => {
 });
 let bn = 0;
 function beam(p, d, enemy) {
+  if (!enemy || COM.on) wreckBy('charge', p.clone(), d);
   const b = beams[(bn = (bn + 1) % 4)];
   b.t = 0.55;
   b.a.color.set(enemy ? '#ff6a2e' : '#3ff0dc');

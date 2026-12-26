@@ -163,6 +163,7 @@ const areaHit = (k, c) => {
     }
 };
 function popN(k, c, ang, own) {
+  if (own || COM.on) wreckBy(k, c);
   const near = clamp(1.4 - c.distanceTo(me.pos) / 240, 0.15, 1.2);
   if (k === 'smoke') {
     if (clouds.length > 5) clouds.shift();

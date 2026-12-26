@@ -372,6 +372,11 @@ function hear(m) {
     }
     return;
   }
+  if (m.t === 'bk') {
+    if (Object.hasOwn(WR.r, m.k) && WORLD[mapId].wreck)
+      wreckHit(vec(V(), m.p), WR.r[m.k], Array.isArray(m.d) ? vec(V(), m.d, 1) : null, WR.deep);
+    return;
+  }
   if (m.t === 'x') {
     if (!Object.hasOwn(BLAST, m.k) || fires.length > 8) return;
     if (m.k === 'missile') {
@@ -476,6 +481,9 @@ function judge(by, to, k, a, life, d, i = 0) {
     dmg *= BOW.cut;
     e.bo = 1;
   }
+  /* 騎士: 正面の板金と、弱い背中 */
+  const pl = (MECHS[vic.mech] || {}).plate;
+  if (pl && !env) dmg *= face < -0.3 ? pl[0] : face > 0.3 ? pl[1] : 1;
   if (!env) hitAt[to] = n;
   /* 盾: 正面からの攻撃だけ防ぐ */
   if (!env && vic.guard && MECHS[ref.mech[to]].guard && !ref.brk[to] && ref.sh[to] > 0 && face < -0.3) {
@@ -753,6 +761,7 @@ const sendK = () => send({ t: 'k', c: kit.mech, b: kit.mech === 'cus' ? CUS.mine
   };
 function spawnMe(a) {
   resetLifts();
+  wreckReset();
   me.wire = me.bell = null;
   raidNew(me);
   raidNew(ri);

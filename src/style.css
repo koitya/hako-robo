@@ -341,12 +341,6 @@ body.launch #hud {
 #lvs b {
   font-size: 18px;
 }
-#mt {
-  flex-wrap: wrap;
-}
-#mt button {
-  white-space: nowrap;
-}
 #skl {
   margin: 5px 0 0;
   font-size: 13px;
@@ -866,258 +860,16 @@ h3 {
     sans-serif;
   color: var(--sun);
 }
-.card {
-  width: min(480px, 100%);
-  margin-block: auto;
-}
-#mn {
-  font:
-    400 clamp(44px, 7vw, 84px)/1 'Dela Gothic One',
-    sans-serif;
-  margin-bottom: 10px;
-}
-#mi {
-  font-weight: 700;
-  margin-bottom: 16px;
-  max-width: 26em;
-}
-#ms {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 7px 14px;
-  align-items: center;
-  font-weight: 700;
-  margin-bottom: 16px;
-}
-#ms i {
-  height: 12px;
-  background: #ffffff2b;
-}
-#ms u {
-  display: block;
-  height: 100%;
-  background: var(--sun);
-  transition: width 0.3s;
-}
-#mw {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-#mw div {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  background: #0d1422b0;
-  padding: 8px 14px;
-}
-#mw svg {
-  width: 104px;
-  height: 40px;
-  fill: var(--ink);
-  flex: none;
-}
-#mw b {
-  display: block;
-}
-#mw span {
-  font-size: 14px;
-  line-height: 1.35;
-}
-#mt {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 18px;
-}
-#mt button,
-#ag button,
-#an button {
-  font:
-    700 15px 'Zen Kaku Gothic New',
-    sans-serif;
-  background: #0d1422c8;
-  color: var(--ink);
-  border: 2px solid #ffffff3a;
-  padding: 4px 14px;
-  min-height: 44px;
-}
 #menu button[aria-pressed='true'] {
   background: var(--sun);
   color: #20304a;
   border-color: var(--sun);
-}
-.arw {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 58px;
-  height: 86px;
-  padding: 0;
-  font-size: 52px;
-  line-height: 1;
-  background: #0d1422a8;
-  color: var(--ink);
-}
-#prev {
-  left: max(46%, 500px);
-}
-#next {
-  right: 20px;
-}
-@media (max-width: 760px) {
-  #prev {
-    left: auto;
-    right: 92px;
-  }
-  .arw {
-    top: 90px;
-  }
-}
-#arm .card {
-  width: min(660px, 100%);
-}
-#aw {
-  margin: 0 0 10px;
-  font-weight: 700;
-}
-#ag {
-  margin-bottom: 14px;
-}
-.sg {
-  margin-bottom: 10px;
-}
-.sg h3 {
-  margin: 0 0 5px;
-}
-.sg h3 b {
-  display: inline-block;
-  min-width: 1.5em;
-  color: #ffcf4a;
-}
-.sg div {
-  display: flex;
-  gap: 8px;
-}
-#arm .card {
-  width: min(780px, 100%);
 }
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-bottom: 8px;
-}
-#ag .two button {
-  font-size: 18px;
-  min-height: 52px;
-  justify-content: flex-start;
-  padding: 4px 14px;
-}
-#ag .two b {
-  color: #ffcf4a;
-}
-#ag .two [aria-pressed='true'] b {
-  color: inherit;
-}
-#ag .two svg {
-  width: 92px;
-  height: 36px;
-}
-.pool {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px 16px;
-  margin-bottom: 8px;
-}
-.gr {
-  display: flex;
-  align-items: center;
-}
-.gr h4 {
-  margin: 0;
-  width: 3.6em;
-  font-size: 14px;
-  color: #ffcf4a;
-}
-.gr > div {
-  display: flex;
-  gap: 5px;
-}
-/* 近接とグレネードは、見出しを左に置いて1行に収める */
-#arm .sg {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-#arm .sg h3 {
-  margin: 0;
-}
-#arm h3:has(+ #an) {
-  float: left;
-  margin: 10px 14px 0 0;
-}
-#ad > span {
-  display: block;
-}
-#ad .spec {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 18px;
-  margin: 4px 0;
-}
-.spec > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-.spec i,
-.spec em {
-  font-style: normal;
-}
-.spec u {
-  width: 64px;
-  height: 7px;
-  background: #ffffff26;
-}
-.spec s {
-  display: block;
-  height: 100%;
-  background: #ffcf4a;
-}
-#ag .pool button {
-  flex-direction: column;
-  gap: 0;
-  padding: 4px 2px;
-  min-height: 48px;
-  font-size: 12px;
-  width: 112px;
-}
-#ag .pool svg {
-  width: 60px;
-  height: 22px;
-}
-#ag .pool .oth {
-  border-color: #ffcf4a88;
-}
-#ag button:disabled {
-  opacity: 0.3;
-}
-#ag button {
-  flex: 0 1 204px;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 6px 8px;
-  font-size: 14px;
-}
-#ag svg {
-  width: 74px;
-  height: 30px;
-  fill: currentColor;
-  flex: none;
 }
 .mpk {
   display: flex;
@@ -1149,17 +901,6 @@ h3 {
 .top .mpk {
   margin-left: auto;
 }
-#an {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-#ad {
-  min-height: 6em;
-  font-weight: 700;
-  margin-bottom: 12px;
-}
 #menu button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -1168,52 +909,6 @@ h3 {
   .hang h2,
   .tm {
     font-size: 22px;
-  }
-  #mn {
-    font-size: 40px;
-    margin-bottom: 4px;
-  }
-  #mi,
-  #ms,
-  #mw,
-  #mt,
-  #ag {
-    margin-bottom: 8px;
-  }
-  .sg {
-    margin-bottom: 5px;
-  }
-  #aw {
-    margin-bottom: 5px;
-  }
-  #ms {
-    gap: 3px 12px;
-    font-size: 14px;
-  }
-  #mw {
-    gap: 4px;
-  }
-  #mw div {
-    padding: 3px 12px;
-  }
-  #mw svg {
-    width: 72px;
-    height: 28px;
-  }
-  #ag button {
-    padding: 3px 6px;
-  }
-  #ag svg {
-    width: 62px;
-    height: 25px;
-  }
-  #an,
-  #ad {
-    margin-bottom: 4px;
-  }
-  #ad {
-    min-height: 2.8em;
-    font-size: 14px;
   }
   .hang button {
     min-height: 44px;
@@ -1566,28 +1261,6 @@ button:focus-visible {
   align-self: stretch;
   text-align: left;
 }
-#mt {
-  flex-wrap: wrap;
-}
-#cqs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-#cqs button {
-  min-height: 44px;
-  font:
-    700 15px 'Zen Kaku Gothic New',
-    sans-serif;
-  padding: 4px 14px;
-  background: #0d1422c8;
-  color: var(--ink);
-  border: 2px solid #ffffff3a;
-}
-#cqs:empty {
-  display: none;
-}
 @media (max-height: 660px) {
   .cp {
     gap: 5px;
@@ -1612,40 +1285,6 @@ button:focus-visible {
 #cls {
   min-height: 0;
 }
-#mech .card {
-  width: min(600px, 100%);
-}
-#mech #mi,
-#mech #ms {
-  max-width: 480px;
-}
-#mt button {
-  padding: 4px 10px;
-}
-#mech #mw {
-  max-width: 480px;
-}
-#awc {
-  font-weight: 700;
-  margin-bottom: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 20px;
-}
-#awc[hidden] {
-  display: none;
-}
-#awc b {
-  color: var(--sun);
-}
-#ag .pool.cw button {
-  min-height: 46px;
-  font-size: 12px;
-  letter-spacing: -0.05em;
-}
-#ag .pool button:disabled {
-  opacity: 0.35;
-}
 #cls:not(.paint):not(.nope) {
   grid-auto-rows: minmax(108px, max-content);
 }
@@ -1653,27 +1292,6 @@ button:focus-visible {
   min-height: 108px;
 }
 @media (max-height: 780px) {
-  #mech #mn {
-    font-size: 44px;
-    margin-bottom: 4px;
-  }
-  #mech #mi,
-  #mech #ms,
-  #mech #mw,
-  #mech #mt,
-  #cqs {
-    margin-bottom: 9px;
-  }
-  #mech #mw {
-    gap: 4px;
-  }
-  #mech #mw div {
-    padding: 4px 12px;
-  }
-  #mech #mw svg {
-    width: 78px;
-    height: 30px;
-  }
   #cus h2 {
     font-size: 26px;
   }
@@ -1691,16 +1309,6 @@ button:focus-visible {
 #csn {
   font-size: 14px;
   color: var(--sun);
-}
-#cqs {
-  max-height: 104px;
-  overflow-y: auto;
-}
-#cqs button {
-  max-width: 11em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 #csv b {
   overflow: hidden;
@@ -1764,22 +1372,4 @@ button:focus-visible {
 .chp {
   display: block;
   margin-top: 8px;
-}
-.chp button {
-  min-height: 40px;
-  padding: 4px 12px;
-  margin: 0 4px 0 6px;
-  font:
-    700 15px 'Zen Kaku Gothic New',
-    sans-serif;
-  background: #0d1422c8;
-  color: var(--ink);
-  border: 2px solid #ffffff3a;
-}
-.chp em {
-  display: block;
-  margin-top: 5px;
-  font-style: normal;
-  font-weight: 400;
-  font-size: 14px;
 }

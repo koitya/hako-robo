@@ -7898,7 +7898,9 @@ const RIG = (() => {
     }
     for (const o of rig.nzS) o.visible = !on;
   }
-  /* 噴射口の首振り。加速する向きの逆へ、1本ずつバネで振れる(行き過ぎて戻る)。止まったら元の1つの塊に戻す */
+  /* 噴射口の首振り。首振りモーターのように、全部そろって素早く回り、ぴたっと止まる。止まったら元の1つの塊に戻す。
+     SV: 回る速さ、加速、無視する小さな差(rad) */
+  const SV = { v: 17, a: 210, dead: 0.004 };
   const gF = V(),
     gA = V(),
     gT = V(),
@@ -7928,42 +7930,44 @@ const RIG = (() => {
       }
     }
     if (!on) return;
-    /* 炎を向けたい向き */
-    gF.copy(st.a)
-      .multiplyScalar(-1 / 130)
-      .clampLength(0, 1.3);
-    if (act) {
-      const l = m.vel.length();
-      if (m.boost && l > 5) gF.addScaledVector(m.vel, -0.75 / l);
-      gF.y -= m.jet ? 1.1 : 0.3;
-    } else gF.y -= 0.8;
-    const h = Math.min(dt, 0.034) / 2;
-    let i = 0;
+    /* 噴射を向ける向き: 進む向きの真後ろ。急に減速する間は前へ向けて逆噴射。止まったら元の向きへ戻す */
+    const l = m.vel.length(),
+      brake = l > 20 && st.a.dot(m.vel) / l < -110,
+      home = !act && !brake;
+    gF.set(0, 0, 0);
+    if (brake) gF.addScaledVector(m.vel, 0.9 / l);
+    else if (l > 8 && (m.boost || m.zj || m.tb > 0)) gF.addScaledVector(m.vel, -1 / l);
+    gF.y -= m.jet ? 1.1 : 0.25;
     for (const r of rs)
       for (const q of r.piv) {
-        const u = q.userData,
-          k = i++;
+        const u = q.userData;
         /* カスタムで使わなかった部位の物 */
         if (!q.parent) continue;
         if (!u.d) u.d = DN.clone().applyQuaternion(u.q);
         if (!u.s) {
           u.s = u.d.clone();
-          u.w = V();
+          u.to = u.d.clone();
+          u.w = 0;
         }
-        gQ.setFromRotationMatrix(gM.extractRotation(q.parent.matrixWorld)).invert();
-        gT.copy(gF).applyQuaternion(gQ);
-        /* 1本ずつ少し違う向きと速さにして、ばらばらに動いて見せる */
-        gT.x += Math.sin(time * 9 + k * 2.1) * 0.16;
-        gT.z += Math.cos(time * 7.3 + k * 1.7) * 0.16;
-        gT.normalize();
-        const a = Math.acos(clamp(gT.dot(u.d), -1, 1));
-        if (a > 1.05) gT.lerp(u.d, 1 - 1.05 / a).normalize();
-        const K = 210 + (k % 3) * 60;
-        for (let j = 0; j < 2; j++) {
-          u.w.addScaledVector(gA.copy(gT).sub(u.s), K * h).multiplyScalar(Math.exp(-9 * h));
-          u.s.addScaledVector(u.w, h);
+        gT.copy(u.d);
+        if (!home) {
+          gQ.setFromRotationMatrix(gM.extractRotation(q.parent.matrixWorld)).invert();
+          gT.copy(gF).applyQuaternion(gQ).normalize();
+          const a = Math.acos(clamp(gT.dot(u.d), -1, 1));
+          if (a > 1.05) gT.lerp(u.d, 1 - 1.05 / a).normalize();
         }
-        u.s.normalize();
+        /* 向きが変わったら、全部いっせいに素早く回って、ぴたっと止まる */
+        if (home || u.to.angleTo(gT) > SV.dead) u.to.copy(gT);
+        const e = u.s.angleTo(u.to);
+        u.w = Math.min(SV.v, u.w + SV.a * dt, Math.sqrt(2 * SV.a * e));
+        if (e < 0.004 || u.w * dt >= e) {
+          u.s.copy(u.to);
+          u.w = 0;
+        } else {
+          gA.crossVectors(u.s, u.to);
+          if (gA.lengthSq() < 1e-8) gA.set(1, 0, 0);
+          u.s.applyAxisAngle(gA.normalize(), u.w * dt);
+        }
         q.quaternion.setFromUnitVectors(u.d, u.s).multiply(u.q);
       }
   }

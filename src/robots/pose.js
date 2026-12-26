@@ -13,6 +13,7 @@ function sliding(m) {
 /* 本体。壁走りの傾きを足す pose() は game/wallrun.js */
 function pose0(B, me, dt, mv, fx, fz) {
   if (isC(me.mech)) return poseC(B, me, dt, mv, fx, fz);
+  if (me.mech === 'dango') return DANGO.pose(B, me, dt);
   if (B.cu) {
     B.mech = me.mech;
     B.setMech(me.mech);

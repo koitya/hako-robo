@@ -65,7 +65,7 @@ function applyKit() {
   Object.assign(me, { hid: 0, hush: 0, ce: 1, drn: null, dcd: 0 });
   const M = MECHS[kit.mech];
   me.mech = kit.mech;
-  me.slots = [M.gun, kit.far, kit.near, kit.mel === 'own' ? M.mel : kit.mel, 'nade'];
+  me.slots = [M.gun, kit.far, kit.near, kit.mel === 'own' || M.dango ? M.mel : kit.mel, 'nade'];
   me.slot = me.gun = 0;
   me.back = null;
   me.spin = 0;
@@ -161,7 +161,10 @@ function drawArms() {
       return `<button data-s="${q}" data-v="${v}" aria-pressed="${kit[q] === v}"${own ? ' disabled' : ''} class="${o ? 'oth' : ''}">${ICON[k]}<span>${WEAPONS[k].name}</span></button>`;
     };
   $('ag').innerHTML =
-    `<div class="two">${['far', 'near'].map((q, i) => `<button data-q="${q}" aria-pressed="${armSel === q}"><b>${i + 2}</b>${ICON[kit[q]]}<span>${WEAPONS[kit[q]].name}</span></button>`).join('')}</div><div class="pool">${grouped(POOL, v => B(armSel, v))}</div><div class="sg"><h3><b>4</b>近接</h3><div>${SL.mel.map(v => B('mel', v)).join('')}</div></div>`;
+    `<div class="two">${['far', 'near'].map((q, i) => `<button data-q="${q}" aria-pressed="${armSel === q}"><b>${i + 2}</b>${ICON[kit[q]]}<span>${WEAPONS[kit[q]].name}</span></button>`).join('')}</div><div class="pool">${grouped(POOL, v => B(armSel, v))}</div><div class="sg"><h3><b>4</b>近接</h3><div>${SL.mel
+      .filter(v => v === 'own' || !MECHS[kit.mech].dango)
+      .map(v => B('mel', v))
+      .join('')}</div></div>`;
 }
 $('an').innerHTML = NK.map(k => `<button data-v="${k}">${NADES[k].name}</button>`).join('');
 /* 格納庫 */
@@ -613,8 +616,8 @@ function hangarTick(dt) {
       ? V(-8, 13, -27)
       : V(
           -3,
-          ['heavy', 'quad', 'cus'].includes(kit.mech) ? 8 : 6.5,
-          scr === 'cus' ? -46 : ['heavy', 'quad', 'cus'].includes(kit.mech) ? -43 : -39
+          ['heavy', 'quad', 'cus', 'dango'].includes(kit.mech) ? 8 : 6.5,
+          scr === 'cus' ? -46 : ['heavy', 'quad', 'cus', 'dango'].includes(kit.mech) ? -43 : -39
         ),
     K = arm ? V(narrow ? 2 : 7.5, 11, 0) : V(narrow ? 2 : 7.5, 10.2, 0);
   if (hFlash < 1.5 && scr === 'mech') {

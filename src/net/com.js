@@ -812,7 +812,7 @@ function comStep(dt) {
     b.rcd = Math.max(0, (b.rcd || 2) - dt);
   } else f.rd = null;
   /* 砕氷: 間合いに入ったら、盾を構えて突っ込む */
-  if (M.bow) {
+  if (M.bow || M.dango) {
     b.wcd = Math.max(0, (b.wcd || 3) - dt);
     if (f.bow && ((f.bow.t -= dt) <= 0 || !fight || f.stun > 0)) f.bow = null;
     if (fight && act && see && !b.ml && !f.bow && b.wcd <= 0 && dist > 30 && dist < 130 && R() < dt * (0.5 + L.ag)) {
@@ -1015,7 +1015,7 @@ function comStep(dt) {
     if (!f.bow.hit && !me.dead && me.pos.distanceTo(p) < BOW.hit) {
       f.bow.hit = true;
       f.bow.t = Math.min(f.bow.t, 0.12);
-      judge(1, 0, 'ram', L.dmg, ref.life[0], f.bow.d.clone());
+      judge(1, 0, M.dango ? 'roll' : 'ram', L.dmg, ref.life[0], f.bow.d.clone());
     }
   } else if (zt) {
     boost = boost && mv && !b.over && b.e > 12;
@@ -1191,7 +1191,23 @@ function comStep(dt) {
   b.yaw += clamp(df, -L.turn * dt, L.turn * dt);
   b.pitch = damp(b.pitch, see || drn ? Math.asin(clamp(ad.y, -1, 1)) : 0, 10, dt);
   /* 撃つ */
-  const ok = act && ((see && b.see > L.re) || drn) && b.hid <= 0 && !b.ml && b.sw <= 0 && Math.abs(df) < 0.2 && !f.drn;
+  /* 団子: 地面のダッシュは転がり。球の間は撃たない。壁は登らない */
+  if (M.dango) {
+    const g = f.dg || (f.dg = dgNew()),
+      o = g.b;
+    g.f = bowOn(f);
+    g.b = act && !b.ml && !zt && ((f.boost && b.g) || g.f);
+    g.o = o && !g.b ? DG.open : Math.max(0, g.o - dt);
+  } else f.dg = null;
+  const ok =
+    act &&
+    !dgShut(f) &&
+    ((see && b.see > L.re) || drn) &&
+    b.hid <= 0 &&
+    !b.ml &&
+    b.sw <= 0 &&
+    Math.abs(df) < 0.2 &&
+    !f.drn;
   f.lockT =
     k === 'swarm'
       ? clamp((f.lockT || 0) + (act && see && b.hid <= 0 ? dt * lerp(0.6, 1.1, L.ag) : -dt * 0.15), 0, 1)

@@ -9,12 +9,12 @@ function bowStart(m, d) {
 function bowSkill(dt, lk) {
   if (!MECHS[me.mech].bow) {
     me.bow = null;
-    me.wk = !!key.KeyC;
+    me.kb = !!key.KeyC;
     return;
   }
   const c = !!key.KeyC,
-    hit = c && !me.wk && !lk && !me.mel && !(me.stun > 0) && !me.wr;
-  me.wk = c;
+    hit = c && !me.kb && !lk && !me.mel && !(me.stun > 0) && !me.wr;
+  me.kb = c;
   me.wcd = Math.max(0, (me.wcd || 0) - dt);
   if (me.bow && ((me.bow.t -= dt) <= 0 || me.dead || me.stun > 0)) me.bow = null;
   if (!hit || me.bow) return;

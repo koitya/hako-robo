@@ -97,7 +97,7 @@ function aimToss() {
 }
 function toss() {
   const k = me.nk;
-  if (me.hush > 0 || me.nn < 1 || busy() || me.mel || me.guard || me.thr > 0 || !playing) return;
+  if (me.hush > 0 || dgShut(me) || me.nn < 1 || busy() || me.mel || me.guard || me.thr > 0 || !playing) return;
   me.nn--;
   me.refill = 0;
   me.thr = 0.35;

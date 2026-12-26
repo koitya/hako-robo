@@ -611,6 +611,7 @@ function comPlan(b, L, see, dist, want, dt) {
 /* パージした COM を、着ている姿に戻す */
 const comWear = () => {
   const M = MECHS[COM.mech];
+  COM.pgt = 0;
   if (M && M.pn) COM.mech = M.pn;
 };
 function comStep(dt) {
@@ -695,7 +696,7 @@ function comStep(dt) {
   const p = b.p,
     v = b.v,
     fight = ref.phase === 'fight',
-    act = fight && f.stun <= 0 && !me.dead,
+    act = fight && f.stun <= 0 && !me.dead && !(b.pgt > 0),
     eye = p.clone().setY(p.y + 12),
     tg = me.pos.clone().setY(me.pos.y + 9),
     to = tg.clone().sub(eye),
@@ -813,15 +814,20 @@ function comStep(dt) {
     }
   } else f.bell = null;
   /* パージ: 使えるようになったら脱ぐ。詰め寄られている時は、吹き飛ばすついでにすぐ使う */
-  if (M.pg && act && see && !b.ml && ref.pg[1] && R() < dt * (dist < 40 ? 2.5 : 0.8)) {
+  if (b.pgt > 0) {
+    b.pgt -= dt;
+    b.hop = 0;
+    if (b.pgt <= 0 && fight && dist < PURGE.r)
+      judge(1, 0, 'purge', 1 - (dist / PURGE.r) * 0.5, ref.life[0], to.clone());
+  }
+  if (M.pg && act && see && b.g && !b.ml && ref.pg[1] && R() < dt * (dist < 40 ? 2.5 : 0.8)) {
     b.mech += 'N';
     const g = MECHS[b.mech].gun;
     if (g !== M.gun) {
       if (!(b.mag[g] > 0)) b.mag[g] = WEAPONS[g].mag;
       if (b.wep === M.gun) b.wep = g;
     }
-    v.addScaledVector(tmp.copy(to).setY(0).normalize(), PURGE.go);
-    if (dist < PURGE.r) judge(1, 0, 'purge', 1 - (dist / PURGE.r) * 0.5, ref.life[0], to.clone());
+    b.pgt = PTIME;
   }
   /* 急襲型: 加速器は飛ばした分だけ減る。砲は撃つ所(下)で使う */
   if (M.raid) {

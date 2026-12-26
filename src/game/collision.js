@@ -153,10 +153,64 @@ function sideOf(b, p, q) {
   }
   return [n, m];
 }
+/* 高いビルの滑る屋根: k=屋根の傾き、from=これより高いビル、c=屋根の色、滑る速さは v0 から始まって a ずつ速くなり v1 まで */
+const SLICK = { k: 0.2, from: 100, c: [0.42, 0.52, 0.6], v0: 20, a: 74, v1: 135 };
+/* 滑る屋根の、一番近いふち [外向き x, z, ふちまでの長さ]。ax があれば、その向きのふちだけ見る */
+function slEdge(b, x, z) {
+  let r = null;
+  const f = (d, nx, nz) => {
+    if (!r || d < r[2]) r = [nx, nz, d];
+  };
+  if (b.e) for (const e of b.e) e[3] || f(e[2] - e[0] * x - e[1] * z, e[0], e[1]);
+  else {
+    const s = b.sl;
+    if (s.ax !== 'z') {
+      f(x - s.x0, -1, 0);
+      f(s.x1 - x, 1, 0);
+    }
+    if (s.ax !== 'x') {
+      f(z - s.z0, 0, -1);
+      f(s.z1 - z, 0, 1);
+    }
+  }
+  return r;
+}
+const slTop = (b, x, z) => b.h + Math.max(0, slEdge(b, x, z)[2]) * b.sl.k;
+/* 滑る屋根に立っている間、ふちへ向かってだんだん速く滑らせる。小刻みに跳んでも勢いは残る。q.slk=滑っている秒数 */
+function slideOff(q, p, vel, dt, on) {
+  if (on)
+    for (const b of solids)
+      if (b.sl && b.h < p.y + 1.5 && inB(b, p.x, p.z, 4) && Math.abs(p.y - slTop(b, p.x, p.z)) < 1.5) {
+        const [x, z] = slEdge(b, p.x, p.z),
+          v = Math.min(SLICK.v1, SLICK.v0 + SLICK.a * (q.slk = (q.slk || 0) + dt));
+        p.x += x * v * dt;
+        p.z += z * v * dt;
+        q.sln = [x, z, Math.max(v, 62)];
+        return true;
+      }
+  q.slk = Math.max(0, (q.slk || 0) - dt * 0.7);
+  /* ふちから出た瞬間は、滑っていた勢いで外へ放り出す(その場で歩いて戻れないように) */
+  if (q.sln && !on) {
+    const [x, z, s] = q.sln,
+      a = vel.x * x + vel.z * z;
+    if (vel.y < 12 && a < s) {
+      vel.x += x * (s - a);
+      vel.z += z * (s - a);
+      p.x += x * 2;
+      p.z += z * 2;
+    }
+  }
+  q.sln = null;
+  return false;
+}
 function floorAt(x, z, y, q = 4) {
   let h = groundH(x, z, y);
   /* nf=急な斜面の途中。足場にしない */
-  for (const b of solids) if (b.h <= y + 2.5 && b.h > h && !b.nf && inB(b, x, z, q)) h = b.h;
+  for (const b of solids)
+    if (b.h <= y + 2.5 && !b.nf && (b.h > h || b.sl) && inB(b, x, z, q)) {
+      const t = b.sl ? slTop(b, x, z) : b.h;
+      if (t > h && t <= y + 2.5) h = t;
+    }
   return h;
 }
 const blocks = (b, p, q, ht) => p.y < b.h - 2.5 && p.y + ht > (b.y0 || 0) + (b.y0 ? 0 : -1) && over(b, p, q);

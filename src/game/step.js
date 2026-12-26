@@ -302,6 +302,25 @@ function step(dt) {
   } else stepMove();
   dangoBounce();
   function stepMove() {
+    const was = me.slk > 0.05;
+    if (slideOff(me, p, v, dt, me.ground)) {
+      if (!was) hiss('bandpass', 900, 300, 0.5, 0.35);
+      if (R() < dt * 40)
+        emit(
+          bits,
+          tmp
+            .copy(p)
+            .add(rv(2))
+            .setY(p.y + 0.4),
+          rv(9).setY(6),
+          0.3,
+          0.35,
+          0,
+          '#ffe9b0',
+          '#ff9a4a',
+          40
+        );
+    }
     unstick(p, 4, 17);
     const ox = p.x,
       oz = p.z;

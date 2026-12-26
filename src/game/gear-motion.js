@@ -7,35 +7,26 @@ const qa = new T.Quaternion(),
 function extra(B, me, dt) {
   const k = me.mech;
   if (k === 'heavy') {
-    const on = true;
-    B.beltU = (B.beltU || 0) + dt * (B.sp || 0) * (B.mzT > -0.2 ? 7 : 0);
-    if (on) {
-      B.torso.updateWorldMatrix(true, false);
-      B.guns.mini.o[0].updateWorldMatrix(true, false);
-      va.set(1.1, 0.9, 0.9);
-      B.torso.worldToLocal(B.guns.mini.o[0].localToWorld(va));
-    }
-    const n = B.belt.length,
-      P = (u, o) => {
-        const q = 1 - u,
-          a = q * q * q,
-          b = 3 * q * q * u,
-          c = 3 * q * u * u,
-          d = u * u * u;
-        return o.set(
-          2.0 * a + 6.6 * b + (va.x + 3.6) * c + va.x * d,
-          5.2 * a + 6.2 * b + (va.y + 0.4) * c + va.y * d,
-          3.5 * a + 3.6 * b + (va.z + 2.4) * c + va.z * d
-        );
-      };
-    B.belt.forEach((o, i) => {
-      o.visible = on;
-      if (!on) return;
-      const u = (i + (B.beltU % 1)) / n;
-      P(u, o.position);
-      P(Math.min(1.02, u + 0.03), vb).sub(o.position);
-      o.quaternion.setFromUnitVectors(ZA, vb.normalize());
-    });
+    /* 給弾ベルト: 撃った弾の数だけ、背中の弾倉から銃へ流れる。5発に1発は先が光る弾で、流れが見える */
+    const fire = B.mzT > -0.2 && B.sp > 0.05;
+    B.beltV = damp(B.beltV || 0, fire ? 20 * B.sp : 0, fire ? 14 : 9, dt);
+    B.beltU = (B.beltU || 0) + dt * B.beltV;
+    B.torso.updateWorldMatrix(true, false);
+    B.guns.mini.o[0].updateWorldMatrix(true, false);
+    va.set(1.1, 0.9, 0.9);
+    B.torso.worldToLocal(B.guns.mini.o[0].localToWorld(va));
+    beltRun(
+      B.belt,
+      B.beltU,
+      B.beltV,
+      [
+        [2.0, 5.2, 3.5],
+        [6.6, 6.2, 3.6],
+        [va.x + 3.6, va.y + 0.4, va.z + 2.4],
+        [va.x, va.y, va.z]
+      ],
+      1
+    );
   } else if (k === 'guard') {
     const g = me.guard ? 1 : me.mel && me.mel.k === 'bash' ? 0.9 : me.wv > 0.28 ? 0.75 : 0;
     B.gd = damp(B.gd, g, 16, dt);
@@ -70,6 +61,72 @@ function extra(B, me, dt) {
   }
 }
 const ZA = V(0, 0, 1);
+/* 給弾ベルトの弾を n 個つくる。どれも、ふつうの弾と、先の光る弾の2つを持つ */
+let beltG = null;
+function beltMake(n) {
+  const link = c => [
+    ['b', 1.05, 0.18, 0.4, 0, 0, 0, '#2c313d', 0.04],
+    ['c', 0.14, 0.14, 1.2, 0, 0.12, 0, '#d9a441', 'x', 8],
+    ['c', 0.14, 0.03, 0.32, -0.74, 0.12, 0, c, 'x', 8]
+  ];
+  if (!beltG) {
+    beltG = [real(link('#b8632e')), real(link('#b8632e')), new T.CylinderGeometry(0.03, 0.17, 0.42, 8)];
+    beltG[2].rotateZ(PI / 2).translate(-0.74, 0.12, 0);
+    beltG[3] = new T.MeshBasicMaterial({ color: '#ff7a2e' });
+  }
+  return Array.from({ length: n }, () => {
+    const o = new T.Group(),
+      h = mesh(beltG[1], REAL);
+    h.add(mesh(beltG[2], beltG[3], false));
+    o.add(mesh(beltG[0], REAL), h);
+    return o;
+  });
+}
+/* 弾の連なりを、4点で決まる曲線の上に等間隔で並べる。o=弾の一覧(子が2つ: ふつうの弾、光る弾)、u=流れた数、sp=流れる速さ、k=大きさ */
+const beltP = V(),
+  beltQ = V(),
+  beltL = new Float32Array(33);
+function beltRun(o, u, sp, [a, b, c, d], k) {
+  const at = (t, p) => {
+    const q = 1 - t,
+      A = q * q * q,
+      B = 3 * q * q * t,
+      C = 3 * q * t * t,
+      D = t * t * t;
+    p.set(
+      a[0] * A + b[0] * B + c[0] * C + d[0] * D,
+      a[1] * A + b[1] * B + c[1] * C + d[1] * D,
+      a[2] * A + b[2] * B + c[2] * C + d[2] * D
+    );
+    /* 撃っている間は、波打って揺れる */
+    const w = Math.sin(PI * t) * k * Math.min(1, sp / 12);
+    p.y += Math.sin(time * 47 - t * 15) * 0.2 * w;
+    p.x += Math.sin(time * 39 - t * 11) * 0.16 * w;
+    return p;
+  };
+  at(0, beltP);
+  for (let i = 1; i < 33; i++) {
+    at(i / 32, beltQ);
+    beltL[i] = beltL[i - 1] + beltQ.distanceTo(beltP);
+    beltP.copy(beltQ);
+  }
+  const n = o.length,
+    f = u % 1,
+    e = Math.floor(u);
+  let j = 1;
+  o.forEach((m, i) => {
+    const s = ((i + f) / n) * beltL[32];
+    while (j < 32 && beltL[j] < s) j++;
+    const t = (j - 1 + (s - beltL[j - 1]) / (beltL[j] - beltL[j - 1] || 1)) / 32;
+    at(t, m.position);
+    at(Math.min(1.02, t + 0.03), beltQ).sub(m.position);
+    m.quaternion.setFromUnitVectors(ZA, beltQ.normalize());
+    m.visible = true;
+    const hot = (((i - e) % 5) + 5) % 5 === 0;
+    m.children[0].visible = !hot;
+    m.children[1].visible = hot;
+  });
+}
 /* 投げた盾。位置は世界座標 */
 function drawTos(B, q, dt) {
   const d = B.disk,

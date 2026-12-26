@@ -17,7 +17,8 @@ const wrHash = (a, b, c) => {
   const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
   return s - Math.floor(s);
 };
-/* たくさんの箱を1つの形に。1箱36頂点で、番号から後で消せる */
+/* たくさんの箱を1つの形に。1箱24頂点(BXN 個の数)で、番号から後で消せる。
+   一番長い向きの両端の面は、となりの箱とつながって見えないので省く */
 const BXV = [
   [0, 0, 1, [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
   [0, 0, -1, [1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]],
@@ -26,15 +27,19 @@ const BXV = [
   [0, 1, 0, [-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]],
   [0, -1, 0, [-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]]
 ];
+const BXN = 72;
 function boxSet(L) {
-  const P = new Float32Array(L.length * 108),
-    N = new Int8Array(L.length * 108),
-    C = new Float32Array(L.length * 108),
+  const P = new Float32Array(L.length * BXN),
+    N = new Int8Array(L.length * BXN),
+    C = new Float32Array(L.length * BXN),
     k = new T.Color();
   let o = 0;
   for (const [w, h, d, x, y, z, c] of L) {
     k.set(c);
-    for (const [nx, ny, nz, ...v] of BXV)
+    const lx = w > h && w >= d,
+      ly = !lx && h >= d;
+    for (const [nx, ny, nz, ...v] of BXV) {
+      if (lx ? nx : ly ? ny : nz) continue;
       for (const e of [0, 1, 2, 0, 2, 3]) {
         P[o] = x + (v[e][0] * w) / 2;
         P[o + 1] = y + (v[e][1] * h) / 2;
@@ -47,6 +52,7 @@ function boxSet(L) {
         C[o + 2] = k.b;
         o += 3;
       }
+    }
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(P, 3));
@@ -55,7 +61,9 @@ function boxSet(L) {
   return g;
 }
 /* ビルを1棟つくる。wall=窓の壁の材質、trim=飾りの箱 [w,h,d,x,y,z,色,[付いているセルの番号…],光るか] を返す関数 */
-function mkWreck(W, sol, { x, z, w, h, d, c, low, wall, trim, uv }) {
+/* cuts=最初から空いている穴 [向き, ずれ, 幅, 底の高さ, 高さ]。向き x なら x の方向へ通り抜けられる。
+   slick=屋上を四方へ下がる斜めの屋根にして、乗った機体を滑り落とす(collision.js の slideOff) */
+function mkWreck(W, sol, { x, z, w, h, d, c, low, wall, trim, uv, cuts = [], slick }) {
   const nx = Math.max(3, Math.round(w / 10.5)),
     nz = Math.max(3, Math.round(d / 10.5)),
     ny = Math.max(2, Math.round(h / 9)),
@@ -76,12 +84,23 @@ function mkWreck(W, sol, { x, z, w, h, d, c, low, wall, trim, uv }) {
       down: false,
       uv,
       col: new T.Color(c),
+      cut: cuts.length > 0,
+      sl: slick ? { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, k: SLICK.k } : null,
       id: (i, j, k) => (j * nz + k) * nx + i
     };
-  const box = { x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h };
-  b.box0 = [box];
-  b.box = b.box0;
-  sol.push(box);
+  for (const [ax, o, W0, y0, H] of cuts)
+    for (let j = 0; j < ny; j++)
+      for (let l = 0; l < nz; l++)
+        for (let i = 0; i < nx; i++) {
+          const y = (j + 0.5) * b.c[1],
+            t = ax === 'x' ? (l + 0.5) * b.c[2] - d / 2 : (i + 0.5) * b.c[0] - w / 2;
+          if (y > y0 && y < y0 + H && Math.abs(t - o) < W0 / 2) b.s[b.id(i, j, l)] = 0;
+        }
+  /* s0=新品の形、full=新品のセルの数 */
+  b.s0 = b.s.slice();
+  b.left = b.full = b.s.reduce((a, v) => a + v, 0);
+  b.box0 = b.box = wreckBoxes(b);
+  sol.push(...b.box0);
   b.o = mesh(new T.BufferGeometry(), wall);
   W.add(b.o);
   const L = trim(b),
@@ -159,7 +178,22 @@ function wreckSkin(b) {
       );
     },
     K = [k.r, k.g, k.b];
-  if (!b.hurt) {
+  /* 滑る屋根: 四方のふちから中へ向かって高くなる */
+  const RH = (i, l) => (b.sl ? Math.min(i * cx, (nx - i) * cx, l * cz, (nz - l) * cz) * b.sl.k : 0),
+    roof = (i, l) => {
+      const q = [
+          [X(i), b.h + RH(i, l + 1), Z(l + 1)],
+          [X(i + 1), b.h + RH(i + 1, l + 1), Z(l + 1)],
+          [X(i + 1), b.h + RH(i + 1, l), Z(l)],
+          [X(i), b.h + RH(i, l), Z(l)]
+        ],
+        n = V(...q[2])
+          .sub(V(...q[0]))
+          .cross(V(...q[3]).sub(V(...q[1])))
+          .normalize();
+      quad(q, n.toArray(), W4, ...(b.sl ? SLICK.c : [top.r, top.g, top.b]));
+    };
+  if (!b.hurt && !b.cut) {
     for (const [f, e] of [
       [[1, 0], b.x0 + b.w],
       [[-1, 0], b.x0],
@@ -167,19 +201,21 @@ function wreckSkin(b) {
       [[0, -1], b.z0]
     ])
       side(f, 0, 1, 0, b.h, e, true, K);
-    quad(
-      [
-        [X(0), b.h, Z(nz)],
-        [X(nx), b.h, Z(nz)],
-        [X(nx), b.h, Z(0)],
-        [X(0), b.h, Z(0)]
-      ],
-      [0, 1, 0],
-      W4,
-      top.r,
-      top.g,
-      top.b
-    );
+    if (b.sl) for (let l = 0; l < nz; l++) for (let i = 0; i < nx; i++) roof(i, l);
+    else
+      quad(
+        [
+          [X(0), b.h, Z(nz)],
+          [X(nx), b.h, Z(nz)],
+          [X(nx), b.h, Z(0)],
+          [X(0), b.h, Z(0)]
+        ],
+        [0, 1, 0],
+        W4,
+        top.r,
+        top.g,
+        top.b
+      );
   } else
     for (let j = 0; j < ny; j++)
       for (let l = 0; l < nz; l++)
@@ -209,8 +245,9 @@ function wreckSkin(b) {
               out ? K : I
             );
           }
-          if (!at(i, j + 1, l)) {
-            const t = j === ny - 1 ? [top.r, top.g, top.b] : [q * 1.35, q * 1.3, q * 1.2];
+          if (j === ny - 1) roof(i, l);
+          else if (!at(i, j + 1, l)) {
+            const t = [q * 1.35, q * 1.3, q * 1.2];
             quad(
               [
                 [X(i), Y(j + 1), Z(l + 1)],
@@ -254,8 +291,8 @@ function wreckSkin(b) {
       if (off === t.off[n]) return;
       t.off[n] = off;
       ch = true;
-      if (off) a.array.fill(0, n * 108, n * 108 + 108);
-      else a.array.set(t.p0.subarray(n * 108, n * 108 + 108), n * 108);
+      if (off) a.array.fill(0, n * BXN, n * BXN + BXN);
+      else a.array.set(t.p0.subarray(n * BXN, n * BXN + BXN), n * BXN);
     });
     if (ch) a.needsUpdate = true;
   }
@@ -287,13 +324,29 @@ function wreckBoxes(b) {
     }
     const k = j < ny ? L.join('/') : '-';
     if (k === key && j < ny) continue;
-    for (const q of run) q.h = j * cy;
+    for (const q of run) {
+      q.h = j * cy;
+      if (j === ny && b.sl) q.sl = b.sl;
+    }
     key = k;
     run = L.map(([a, c, l, e]) => {
       const q = { x0: b.x0 + a * cx, x1: b.x0 + c * cx, z0: b.z0 + l * cz, z1: b.z0 + e * cz, h: 0 };
       if (j) q.y0 = j * cy;
       out.push(q);
       return q;
+    });
+  }
+  /* 屋根のふくらみ。弾を止めるだけ */
+  if (b.sl) {
+    const m = Math.min(b.w, b.d) / 4;
+    out.push({
+      x0: b.x0 + m,
+      x1: b.x0 + b.w - m,
+      z0: b.z0 + m,
+      z1: b.z0 + b.d - m,
+      y0: b.h,
+      h: b.h + m * b.sl.k,
+      nf: 1
     });
   }
   return out;
@@ -448,7 +501,7 @@ function wreckCut(b, G, p) {
   for (let n = 0; n < nx * nz; n++) base += b.s[n];
   wreckDust(b, G, p, false);
   if (lose.length) wreckDust(b, lose, null, false);
-  if (b.low && (b.left < nx * ny * nz * WR.fall || base < nx * nz * 0.5)) return wreckDown(b);
+  if (b.low && (b.left < b.full * WR.fall || base < nx * nz * 0.5)) return wreckDown(b);
   wreckSkin(b);
   wreckSolid(b, wreckBoxes(b));
 }
@@ -601,8 +654,8 @@ function wreckReset() {
   for (const f of wrFall) f.t = 9;
   for (const b of WORLD[mapId].wreck || []) {
     if (!b.hurt) continue;
-    b.s.fill(1);
-    b.left = b.s.length;
+    b.s.set(b.s0);
+    b.left = b.full;
     b.hurt = b.down = false;
     wreckSkin(b);
     wreckSolid(b, b.box0);

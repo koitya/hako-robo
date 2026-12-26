@@ -5,38 +5,121 @@
      一番下の北側だけ墜落して、アーチのように地面へ突き刺さっている(crash) */
 function mkTowers(W, sol, roofs) {
   const P = 200,
-    /* x, z, 幅, 奥行, 高さ, 種類(T=巨大 M=高い L=低くて崩せる)、1=点対称の相手を建てない */
+    /* x, z, 幅, 奥行, 高さ, 種類(T=巨大 M=高い L=低くて崩せる)、1=点対称の相手を建てない、
+       くぐれる穴の一覧 [通り抜ける向き, まん中からのずれ, 幅, 底の高さ, 高さ] */
     PLAN = [
       /* 真ん中のまわり */
-      [-200, -200, 84, 84, 300, 'T'],
-      [170, -200, 50, 90, 205, 'M'],
-      [234, -200, 46, 70, 128, 'M'],
+      [
+        -200,
+        -200,
+        84,
+        84,
+        300,
+        'T',
+        0,
+        [
+          ['z', 0, 32, 0, 36],
+          ['x', 18, 32, 118, 28],
+          ['z', 0, 42, 200, 46]
+        ]
+      ],
+      [
+        170,
+        -200,
+        50,
+        90,
+        205,
+        'M',
+        0,
+        [
+          ['x', 16, 32, 54, 28],
+          ['x', -10, 32, 126, 36]
+        ]
+      ],
+      [234, -200, 46, 70, 128, 'M', 0, [['x', 16, 32, 54, 28]]],
       [200, 0, 88, 58, 29, 'L'],
-      [0, 244, 96, 40, 92, 'M', 1],
-      [0, -247, 92, 36, 58, 'M', 1],
+      [
+        0,
+        244,
+        96,
+        40,
+        92,
+        'M',
+        1,
+        [
+          ['z', 27, 32, 64, 29],
+          ['z', -20, 32, 0, 28]
+        ]
+      ],
+      [0, -247, 92, 36, 64, 'M', 1, [['z', 18, 32, 0, 32]]],
       /* 東西 */
       [372, -36, 56, 50, 74, 'M'],
-      [434, 26, 50, 64, 142, 'M'],
+      [434, 26, 50, 64, 142, 'M', 0, [['z', 0, 32, 88, 36]]],
       [374, 36, 48, 42, 29, 'L'],
-      [374, 172, 52, 68, 156, 'M'],
+      [
+        374,
+        172,
+        52,
+        68,
+        156,
+        'M',
+        0,
+        [
+          ['x', 10, 32, 118, 28],
+          ['x', 0, 32, 0, 36]
+        ]
+      ],
       [436, 158, 46, 66, 88, 'M'],
-      [374, -172, 52, 60, 112, 'M'],
-      [436, -158, 46, 72, 186, 'M'],
+      [374, -172, 52, 60, 112, 'M', 0, [['x', -12, 32, 54, 28]]],
+      [
+        436,
+        -158,
+        46,
+        72,
+        186,
+        'M',
+        0,
+        [
+          ['z', 0, 26, 88, 36],
+          ['x', 0, 32, 0, 36]
+        ]
+      ],
       /* 南北 */
-      [34, -426, 54, 58, 150, 'M'],
-      [-34, -374, 52, 50, 66, 'M'],
+      [34, -426, 54, 58, 150, 'M', 0, [['x', 0, 32, 72, 36]]],
+      [-34, -374, 52, 50, 64, 'M'],
       [36, -368, 46, 40, 29, 'L'],
-      [168, -374, 60, 52, 104, 'M'],
+      [168, -374, 60, 52, 104, 'M', 0, [['z', 0, 32, 0, 36]]],
       [160, -434, 54, 46, 34, 'L'],
-      [-166, -376, 60, 60, 132, 'M'],
+      [
+        -166,
+        -376,
+        60,
+        60,
+        132,
+        'M',
+        0,
+        [
+          ['x', 2, 32, 61, 27],
+          ['z', 0, 32, 0, 27]
+        ]
+      ],
       [-162, -440, 50, 44, 60, 'M'],
       /* 湾曲ビルの裏 */
-      [440, 440, 84, 84, 236, 'M'],
-      [440, -440, 84, 84, 190, 'M'],
+      [440, 440, 84, 84, 236, 'M', 0, [['x', 0, 42, 90, 46]]],
+      [440, -440, 84, 84, 190, 'M', 0, [['z', 0, 42, 63, 46]]],
       [358, 474, 48, 44, 96, 'M'],
       [474, 358, 44, 48, 134, 'M'],
       [358, -474, 48, 44, 124, 'M'],
       [474, -358, 44, 48, 86, 'M']
+    ],
+    /* 渡り廊下: 向き, 始まり, 終わり, まん中の線, 床の高さ。これも点対称に2本ずつ */
+    SKY = [
+      ['x', 242, 348, 182, 119],
+      ['x', 257, 348, -184, 55.5],
+      ['z', -349, -265, -27, 64],
+      ['x', -136, -60, -374, 63],
+      ['z', -122, -6, 435, 89],
+      ['z', 58, 125, 435, 88.6]
     ],
     TRIM = [],
     LIT = [],
@@ -158,10 +241,10 @@ function mkTowers(W, sol, roofs) {
     }),
     wreck = [];
   /* 入れるビル。壊れるように、飾りも升目ごとに切って持たせる(wreck.js) */
-  function solidB(x, z, w, h, d, c, tower) {
+  function solidB(x, z, w, h, d, c, tower, cuts) {
     const dark = '#' + new T.Color(c).multiplyScalar(0.5).getHexString(),
       lite = '#' + new T.Color(c).lerp(new T.Color('#fff'), 0.25).getHexString();
-    if (h < 150) roofs.push(V(x, h, z));
+    if (h < SLICK.from) roofs.push(V(x, h, z));
     wreck.push(
       mkWreck(W, sol, {
         x,
@@ -171,6 +254,8 @@ function mkTowers(W, sol, roofs) {
         d,
         c,
         low: !tower,
+        cuts,
+        slick: h >= SLICK.from,
         wall: wallM,
         uv: ((rnd() * 8) | 0) / 8,
         trim(b) {
@@ -206,6 +291,43 @@ function mkTowers(W, sol, roofs) {
             };
           rim(ny - 1, 1.5, h - 0.3, 0.8, dark);
           rim(0, 8, 4, 0.7, dark);
+          /* 穴のふち: 明るい枠と、入口の上の灯り。すぐ上のセルに付ける */
+          for (const [ax, o, W0, y0, H] of cuts) {
+            const X = ax === 'x',
+              n = X ? nz : nx,
+              cs = X ? cz : cx,
+              D = X ? d : w,
+              T0 = [...Array(n).keys()].filter(i => Math.abs((i + 0.5) * cs - D / 2 - o) < W0 / 2),
+              J = [...Array(ny).keys()].filter(j => (j + 0.5) * cy > y0 && (j + 0.5) * cy < y0 + H),
+              a = T0[0] * cs - D / 2,
+              e = (T0[T0.length - 1] + 1) * cs - D / 2,
+              lo = J[0] * cy,
+              hi = (J[J.length - 1] + 1) * cy,
+              up = Math.min(ny - 1, J[J.length - 1] + 1);
+            for (const s of [-1, 1]) {
+              const ed = X ? (s > 0 ? nx - 1 : 0) : s > 0 ? nz - 1 : 0,
+                id = (t, j) => (X ? b.id(ed, j, t) : b.id(t, j, ed)),
+                put = (W1, H1, t, y, col, cell, glow) =>
+                  L.push([
+                    X ? 2.4 : W1,
+                    H1,
+                    X ? W1 : 2.4,
+                    x + (X ? (s * w) / 2 : t),
+                    y,
+                    z + (X ? t : (s * d) / 2),
+                    col,
+                    [cell],
+                    ...(glow ? [1] : [])
+                  ]);
+              if (hi < h - 1) {
+                put(e - a + 3, 2, (a + e) / 2, hi + 0.9, lite, id(T0[1], up));
+                put(e - a - 4, 0.5, (a + e) / 2, hi - 0.3, '#ffd79a', id(T0[1], up), 1);
+              }
+              if (T0[0] > 0) put(1.8, hi - lo, a - 0.8, (lo + hi) / 2, lite, id(T0[0] - 1, J[0]));
+              if (T0[T0.length - 1] < n - 1)
+                put(1.8, hi - lo, e + 0.8, (lo + hi) / 2, lite, id(T0[T0.length - 1] + 1, J[0]));
+            }
+          }
           if (!tower) return L;
           /* 縦の柱: 2階ぶんずつ */
           for (const s of [-1, 1])
@@ -261,10 +383,21 @@ function mkTowers(W, sol, roofs) {
       TRIM.push([w + 0.7, 8, 0.7, x, 4, z + (s * d) / 2, dark], [0.7, 8, d + 0.7, x + (s * w) / 2, 4, z, dark]);
     }
   }
-  for (const [x, z, w, d, h, k, one] of PLAN) {
+  for (const [x, z, w, d, h, k, one, cuts = []] of PLAN) {
     const c = k === 'T' ? '#7d8ea3' : pick(tone);
-    for (const s of one ? [1] : [1, -1]) solidB(x * s, z * s, w, h, d, c, k !== 'L');
+    for (const s of one ? [1] : [1, -1])
+      solidB(
+        x * s,
+        z * s,
+        w,
+        h,
+        d,
+        c,
+        k !== 'L',
+        cuts.map(([a, o, ...q]) => [a, o * s, ...q])
+      );
   }
+  skyways(W, sol, SKY);
   /* 外周: 扇形に湾曲したビルを四隅に。飛べば越えられる高さで、外が見える */
   const CURVE = [];
   for (const [a, h, c] of [
@@ -310,14 +443,15 @@ function mkTowers(W, sol, roofs) {
       }
     }
     /* 当たり。となりとの継ぎ目へは押し出さない */
-    for (let i = 0; i < N; i++)
-      sol.push(
-        prism(
-          [at(r1, i), at(r1, i + 1), at(r2, i + 1), at(r2, i)],
-          h,
-          n => (n === 1 && i < N - 1) || (n === 3 && i > 0)
-        )
+    for (let i = 0; i < N; i++) {
+      const b = prism(
+        [at(r1, i), at(r1, i + 1), at(r2, i + 1), at(r2, i)],
+        h,
+        n => (n === 1 && i < N - 1) || (n === 3 && i > 0)
       );
+      b.sl = { k: SLICK.k };
+      sol.push(b);
+    }
     /* 両端の壁 */
     for (const i of [0, N]) {
       const [x, z] = at((r1 + r2) / 2, i);
@@ -330,13 +464,13 @@ function mkTowers(W, sol, roofs) {
       ]);
     }
     /* 屋上、階の帯、1階の腰壁。どれも体が引っかからない薄さ */
-    CURVE.push([
-      new T.RingGeometry(r1, r2, N, 1, 0, half * 2)
-        .rotateX(-PI / 2)
-        .rotateY(mid - half - PI / 2)
-        .translate(0, h + 0.05, 0),
-      lite
-    ]);
+    const rm = (r1 + r2) / 2,
+      rh = ((r2 - r1) / 2) * SLICK.k;
+    for (const r of [r1, r2])
+      CURVE.push([
+        new T.CylinderGeometry(rm, r, rh, N, 1, true, mid - half, half * 2).translate(0, h + rh / 2, 0),
+        '#' + new T.Color(...SLICK.c).getHexString()
+      ]);
     for (const [r, s] of [
       [r1, -0.35],
       [r2, 0.35]
@@ -577,10 +711,13 @@ function garden(W, sol, lifts) {
     ring(r1 + 14, r2 - 14, -15, '#3f464f', g, 0.1);
     cyl(r1 + 14, 6, -12, '#59616b', g, 0.1);
     cyl(r2 - 14, 6, -12, '#59616b', g, 0.1);
+    arcSolid(sol, r1 + 14, r2 - 14, a0 + 0.1, a1 - 0.1, N, c - 15, c - 9);
     for (let i = 0; i < 5; i++) {
       const [x, z] = at(m, a0 + HW * 2 * ((i + 0.5) / 5)),
         s = w / 76;
       g.push([new T.CylinderGeometry(9 * s, 6.5 * s, 5, 16).translate(x, -17.5, z), '#59616b']);
+      /* 噴射口にも当たりを付ける(三人称のカメラが埋まらないように) */
+      sol.push({ x0: x - 8 * s, x1: x + 8 * s, z0: z - 8 * s, z1: z + 8 * s, y0: c - 20.6, h: c - 15 });
       e.push([new T.CylinderGeometry(5.4 * s, 5.4 * s, 0.6, 16).translate(x, -20.2, z), '#8fe9ff']);
     }
     cyl(r2 + 1, 0.8, -7, '#ffdca0', e);
@@ -909,3 +1046,84 @@ function crash(sol, G, F) {
   }
 }
 const pick3 = a => a[(rnd() * a.length) | 0];
+/* 渡り廊下: 床と屋根で空からの射線を切る。中を歩けて、窓の開いた区画から外を撃てる。屋根は滑る。壊れない */
+function skyways(W, sol, LS) {
+  const L = [],
+    E = [],
+    RF = [],
+    HW = 13,
+    IN = 25;
+  for (const [ax, a, b, m, y] of LS)
+    for (const s of [1, -1]) {
+      const X = ax === 'x',
+        p0 = Math.min(a * s, b * s),
+        p1 = Math.max(a * s, b * s),
+        q = m * s,
+        len = p1 - p0,
+        c = (p0 + p1) / 2,
+        n = Math.max(3, Math.round(len / 17) | 1),
+        st = len / n,
+        /* u=廊下に沿った向き、v=横 */
+        put = (l, w, h, d, u, Y, v, col) => l.push([X ? w : d, h, X ? d : w, X ? u : q + v, Y, X ? q + v : u, col]),
+        hit = (u0, u1, v0, v1, y0, h, o = {}) =>
+          sol.push({
+            x0: X ? u0 : q + v0,
+            x1: X ? u1 : q + v1,
+            z0: X ? q + v0 : u0,
+            z1: X ? q + v1 : u1,
+            y0,
+            h,
+            ...o
+          });
+      put(L, len, 3, HW * 2, c, y - 1.5, 0, '#aab0b4');
+      put(L, len, 0.2, 9, c, y + 0.05, 0, '#c98a5c');
+      put(L, len, 2, HW * 1.2, c, y - 4, 0, '#59616b');
+      put(L, len, 3, HW * 2 + 1.6, c, y + IN + 1.5, 0, '#8b9097');
+      put(E, len, 0.4, 1.2, c, y + IN - 0.3, 0, '#ffd79a');
+      hit(p0, p1, -HW, HW, y - 5, y);
+      const top = y + IN + 3,
+        K = 0.28;
+      hit(p0, p1, -HW - 0.8, HW + 0.8, y + IN, top, {
+        sl: {
+          x0: X ? p0 : q - HW,
+          x1: X ? p1 : q + HW,
+          z0: X ? q - HW : p0,
+          z1: X ? q + HW : p1,
+          k: K,
+          ax: X ? 'z' : 'x'
+        }
+      });
+      /* 切妻の屋根 */
+      const G = new T.BufferGeometry(),
+        P = [];
+      for (const e of [-1, 1]) {
+        const pt = (u, v, Y) => (X ? [u, Y, q + v] : [q + v, Y, u]),
+          A = pt(p0, e * (HW + 0.8), top),
+          B = pt(p1, e * (HW + 0.8), top),
+          C = pt(p1, 0, top + HW * K),
+          D = pt(p0, 0, top + HW * K);
+        P.push(...A, ...B, ...C, ...A, ...C, ...D);
+      }
+      G.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+      RF.push([G, '#' + new T.Color(...SLICK.c).getHexString()]);
+      for (const e of [-1, 1]) {
+        const v = e * (HW - 0.9);
+        put(L, len, 5, 1.8, c, y + 2.5, v, '#cdc5b3');
+        put(L, len, 1.6, 2, c, y + IN - 0.8, v, '#cdc5b3');
+        hit(p0, p1, v - 0.9, v + 0.9, y, y + 5);
+        for (let i = 0; i <= n; i++)
+          put(L, 1.8, IN, 2.2, clamp(p0 + i * st, p0 + 0.9, p1 - 0.9), y + IN / 2, v, '#59616b');
+        /* 1つおきに壁でふさいだ区画。左右で互い違い */
+        for (let i = 0; i < n; i++)
+          if ((i + (e > 0 ? 1 : 0)) % 2) {
+            put(L, st, IN, 1.4, p0 + (i + 0.5) * st, y + IN / 2, v, '#b9a27c');
+            hit(p0 + i * st, p0 + (i + 1) * st, v - 0.9, v + 0.9, y, y + IN);
+          }
+      }
+    }
+  W.add(
+    mesh(boxes(L), new T.MeshLambertMaterial({ vertexColors: true })),
+    mesh(fuse(RF), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })),
+    mesh(boxes(E), new T.MeshBasicMaterial({ vertexColors: true }), false)
+  );
+}

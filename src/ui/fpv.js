@@ -95,6 +95,10 @@ const FPV = (() => {
     }
   }
   /* 0=左、1=右。fo=前腕、up=上腕、it=持っている物 */
+  /* 重装のミニガンの給弾ベルト。画面の右の外から、銃の上へ流れ込む */
+  let blt = null;
+  const bltG = new T.Group();
+  all.add(bltG);
   const arm = [0, 1].map(() => ({ fo: new Copy(), up: new Copy(), it: new Copy(), h: V(), a: V() }));
   /* 手から肩への向き d に合わせて、骨 b(部品から見た向き)を回す。ひねりは画面の上を基準に決める */
   const bas = (y, x) => {
@@ -303,7 +307,7 @@ const FPV = (() => {
         A.up.of(a.u, key + a.u.uuid, new Set([a.f]));
         return true;
       };
-      fl.visible = false;
+      fl.visible = bltG.visible = false;
       const flash = (A, w) => {
         const g = my.guns[w],
           m = g && g.m && g.m[A.it.src === g.o[1] ? 1 : 0];
@@ -417,6 +421,7 @@ const FPV = (() => {
         reach(A, P, i, p, a, s);
         if (o === P.arms[i].f) return;
         if (o === my.ball && !my.ball.visible) A.it.g.visible = false;
+        if (id === 'mini' && me.mech === 'heavy' && !glass) bltG.visible = true;
         /* 前腕から見た持ち物の位置。刃の向きは、本物の姿勢に合わせた回転を外して使う */
         M.identity();
         for (let q = o; q && q !== P.arms[0].f && q !== P.arms[1].f; q = q.parent)
@@ -425,6 +430,23 @@ const FPV = (() => {
           );
         A.it.g.matrix.multiplyMatrices(A.fo.g.matrix, M);
         A.it.sync();
+        if (bltG.visible) {
+          if (!blt) bltG.add(...(blt = beltMake(30)));
+          const e = V(0.2, -0.75, -1.05).applyMatrix4(A.it.g.matrix);
+          for (const q of blt) q.scale.setScalar(s * 0.7);
+          beltRun(
+            blt,
+            my.beltU || 0,
+            my.beltV || 0,
+            [
+              [e.x + 0.72, e.y - 0.34, e.z + 0.1],
+              [e.x + 0.5, e.y + 0.22, e.z + 0.02],
+              [e.x + 0.1, e.y + 0.22, e.z],
+              [e.x, e.y, e.z]
+            ],
+            s
+          );
+        }
         flash(A, id);
       }
       /* 壁についた手。画面の中の壁とぴったり合うように、本物の壁の位置から置き場所を出す */

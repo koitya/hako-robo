@@ -19,6 +19,18 @@ const svg = d => `<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,
     lmg: svg('M1 8h13V5h22v2h16v2h16v4H52v2H40v11H20V15h-4l-3 7H8l2-7H1z'),
     auto: svg('M2 8h14V6h20v2h30v7H40a8 8 0 1 1-13 0h-7l-3 7h-5l2-7H2z'),
     beam: svg('M2 10l10-5h26v2h28l3 3H40v3h29l-3 3H38v2H24l-3 6h-5l2-6H2z'),
+    gat: svg('M2 6h16V4h14v3h32v3H34v2h30v3H34v2h30v3H32v3H18v-3h-4l-3 4H6l2-5H2z'),
+    coil: svg('M2 9h12V6h8v3h4V6h4v3h4V6h4v3h4V6h4v3h20v3H26v2h40v3H22l-3 7h-6l2-7H2z'),
+    needle: svg(
+      'M4 10h14V7h20v3h12v5H34l-3 8h-6l2-8H12v5H4zM22 1l3 6h-3zM28 1l3 6h-3zM34 1l3 6h-3zM54 11l14 1.5L54 14z'
+    ),
+    arc: svg('M2 9h22V6h12v4h14l8-5h8l-9 7 9 7h-8l-8-5H36v4H26l-3 6h-6l2-6H2zM62 10l4 2.5-4 2.5z'),
+    katana: svg('M1 14h13v-4h3v4c20 0 38-2 52-9-10 11-30 14-52 13v4h-3v-4H1z'),
+    spear: svg('M1 12h42v-3l5-3 21 7.5L48 21l-5-3v-3H1z'),
+    saw: svg(
+      'M2 7h20v3h42a4 4 0 0 1 0 8H22v3H2zM26 7l2-3 2 3zM34 7l2-3 2 3zM42 7l2-3 2 3zM50 7l2-3 2 3zM26 21l2 3 2-3zM34 21l2 3 2-3zM42 21l2 3 2-3zM50 21l2 3 2-3z'
+    ),
+    knuckle: svg('M10 6h12v5h2V6h10v5h2V6h10v5h2V7h9v13H46v3H18v-3h-8z'),
     swarm: svg('M2 3h24v21H2zM30 4h22l8 3-8 3H30zM30 11h26l8 3-8 3H30zM30 18h22l8 3-8 3H30z'),
     drone: svg('M4 5h20v3H4zM46 5h20v3H46zM12 8h4v5h12l3-4h8l3 4h12V8h4v8H44l-4 6H30l-4-6H12z'),
     rifle: svg('M1 9h4l3 2h12V7h4V5h12v2h6v3h26v3H48v2H38l2 8h-7l-3-8h-6l-3 6h-5l2-6h-6l-4 4H1z'),
@@ -97,12 +109,12 @@ const wk = (q, v) => (v === 'own' ? MECHS[kit.mech].mel : v);
 let armSel = 'far';
 /* 武器の分類。選ぶ画面はこの順に並ぶ */
 const GRP = [
-  ['連射', ['mg', 'rifle', 'smg', 'lmg', 'uzi', 'mini']],
+  ['連射', ['mg', 'rifle', 'smg', 'lmg', 'uzi', 'gat', 'coil', 'needle', 'mini']],
   ['単発', ['pistol', 'revolver', 'burst', 'dmr', 'sniper']],
   ['散弾', ['shotgun', 'auto']],
   ['ビーム', ['beam', 'mega', 'charge']],
-  ['特殊', ['bazooka', 'launcher', 'bounce', 'flamer']],
-  ['近接', ['blade', 'saber', 'drill', 'hammer', 'pile']],
+  ['特殊', ['arc', 'bazooka', 'launcher', 'bounce', 'flamer']],
+  ['近接', ['blade', 'saber', 'katana', 'spear', 'saw', 'knuckle', 'drill', 'hammer', 'pile']],
   ['その他', ['shield', 'none']]
 ];
 /* 数値から出す簡単なスペック: [名前, 棒の長さ0〜1, 表示] */
@@ -126,7 +138,7 @@ function specOf(k) {
       ['射程', 0.25, '中']
     ];
   const d = w.rocket ? BLAST[w.blast || 'rocket'].dmg : k === 'launcher' ? LOB.gl.dmg : w.dmg * (w.burst || 1),
-    n = k === 'mini' ? 20 : w.type === 'charge' ? 1 / w.time : 1 / (w.rate + (w.burst ? (w.burst - 1) * 0.07 : 0)),
+    n = w.spin ? 20 : w.type === 'charge' ? 1 / w.time : 1 / (w.rate + (w.burst ? (w.burst - 1) * 0.07 : 0)),
     r = w.rocket || w.lob ? 220 : w.near;
   return [
     ['威力', d / 88, w.burst ? `${w.dmg}×${w.burst}` : d],

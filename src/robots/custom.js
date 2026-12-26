@@ -1143,6 +1143,9 @@ const CUS = (() => {
       { id: 'kishi', n: '騎士ヘッド', hp: 12, d: '面頬の付いた兜と羽根飾り' },
       { id: 'diver', n: '潜りヘッド', hp: 13, d: '丸窓から2つの目がのぞく丸い頭' },
       { id: 'belle', n: '鈴蘭ヘッド', hp: 8, en: 6, d: '花びらの帽子と、耳元の鈴' },
+      { id: 'fast', n: '高速ヘッド', hp: 6, en: 8, d: '小さくとがった頭' },
+      { id: 'raid', n: '急襲ヘッド', hp: 9, en: 4, d: '低く構えた、前に長い頭' },
+      { id: 'saihyo', n: '砕氷ヘッド', hp: 12, d: '船首のように前へ張り出す頭' },
       { id: 'std', n: '標準ヘッド', hp: 10, en: 4, d: 'クセのない基本形' },
       { id: 'crt', n: '球眼ヘッド', hp: 6, en: 10, d: '球のカメラが埋まった頭。もろい' },
       { id: 'radar', n: 'アンテナヘッド', hp: 4, en: 14, d: '長いアンテナと回るレーダー。とてももろい' },
@@ -1164,6 +1167,8 @@ const CUS = (() => {
       { id: 'kishi', n: '騎士コア', hp: 70, sp: -0.02, en: 2, d: '稜線の立った胸当て' },
       { id: 'diver', n: '潜りコア', hp: 78, sp: -0.06, en: 4, d: '正面に丸窓が付いた、球の胴' },
       { id: 'belle', n: '鈴蘭コア', hp: 45, sp: 0.03, en: 2, d: '編み上げの胴着。背中に大きな結び目' },
+      { id: 'raid', n: '急襲コア', hp: 52, sp: 0.02, d: '曲面でまとめた、前傾の胴' },
+      { id: 'saihyo', n: '砕氷コア', hp: 68, sp: -0.02, d: '船首の形をした、分厚い胸' },
       { id: 'std', n: '標準コア', hp: 58, d: '迷ったらこれ' },
       { id: 'boil', n: 'ボイラーコア', hp: 60, sp: -0.04, en: 24, d: '蒸気で動く。エネルギーは一番多い' },
       { id: 'guard', n: 'ガードコア', hp: 68, sp: -0.04, d: '正面が硬い' },
@@ -1183,6 +1188,8 @@ const CUS = (() => {
       { id: 'kishi', n: '騎士アーム', hp: 18, sp: -0.01, d: '左右で形の違う肩当て' },
       { id: 'diver', n: '潜りアーム', hp: 19, sp: -0.03, d: '銃もつかめる4本の大爪' },
       { id: 'belle', n: '鈴蘭アーム', hp: 10, sp: 0.02, d: 'ふくらんだ袖と花の袖口' },
+      { id: 'raid', n: '急襲アーム', hp: 13, sp: 0.01, d: '丸い肩と、砲を載せる太い前腕' },
+      { id: 'saihyo', n: '砕氷アーム', hp: 18, sp: -0.02, d: '船体の曲面を写した、大きな肩' },
       { id: 'std', n: '標準アーム', hp: 13, d: '基本形' },
       { id: 'hydra', n: '油圧アーム', hp: 10, fp: 10, d: 'むき出しの油圧。力が強くて攻撃向き' },
       { id: 'drone', n: '偵察アーム', hp: 15, sp: -0.01, d: '大きな肩パーツ' },
@@ -1202,6 +1209,8 @@ const CUS = (() => {
       { id: 'kishi', n: '騎士レッグ', hp: 28, v: 0.97, up: 1, d: '翼つきの膝当てと鉄靴' },
       { id: 'diver', n: '潜りレッグ', hp: 32, v: 0.9, up: 0.96, d: '球をつないだ脚と、重い鉛の靴' },
       { id: 'belle', n: '鈴蘭レッグ', hp: 19, v: 1.06, up: 1.08, d: '花を伏せた形の裾と、小さな猫足' },
+      { id: 'raid', n: '急襲レッグ', hp: 21, v: 1.04, up: 1.05, d: '曲面の装甲で包んだ脚' },
+      { id: 'saihyo', n: '砕氷レッグ', hp: 28, v: 0.96, up: 1, d: '氷を踏み割る重い脚' },
       { id: 'std', n: '標準レッグ', hp: 23, v: 1, up: 1, d: '基本形' },
       { id: 'drone', n: '偵察レッグ', hp: 26, v: 0.95, up: 1, d: 'どっしり歩く' },
       { id: 'guard', n: 'ガードレッグ', hp: 30, v: 0.9, up: 0.95, d: '幅広で安定' },
@@ -1250,9 +1259,17 @@ const CUS = (() => {
     { id: 'lmg', n: '軽機関銃', fp: 70, sp: -0.07, d: '100発。止まって撃つと強い' },
     { id: 'auto', n: 'オートショットガン', fp: 64, sp: -0.05, d: '撃ち続けると速くなる散弾' },
     { id: 'beam', n: 'ビームライフル', fp: 62, sp: -0.03, en: -6, d: 'ほぼ一瞬で届く。熱に注意' },
+    { id: 'gat', n: 'ハンドガトリング', fp: 74, sp: -0.08, d: '回りきると毎秒20発' },
+    { id: 'coil', n: '電磁機銃', fp: 64, sp: -0.04, en: -6, d: '撃ち続けるほど威力が上がる' },
+    { id: 'needle', n: 'ニードルガン', fp: 52, sp: -0.02, d: '8本刺さると破裂する針' },
+    { id: 'arc', n: 'アーク放電銃', fp: 56, sp: -0.03, en: -4, d: '近くの相手に勝手につながる電撃' },
     { id: 'mega', n: '大型ビームライフル', fp: 72, sp: -0.06, en: -8, d: '長押しで溜めて、離すと太い一発' },
     { id: 'flamer', n: '火炎放射器', fp: 56, sp: -0.03, d: '近くを燃やし続ける' },
     { id: 'launcher', n: 'グレネード銃', fp: 60, sp: -0.04, d: '弾が弾んで爆発する' },
+    { id: 'katana', n: '大太刀', fp: 52, sp: -0.03, d: '間合いの広い、重い2連撃' },
+    { id: 'spear', n: '槍', fp: 48, sp: -0.02, d: '遠くから一直線に突く' },
+    { id: 'saw', n: 'チェーンソー', fp: 60, sp: -0.05, d: '押し続けて削る。盾に強い' },
+    { id: 'knuckle', n: 'ナックル', fp: 38, d: '一番速い5連撃' },
     { id: 'drill', n: 'ドリル', fp: 64, sp: -0.05, d: '押し当てて削り続ける' },
     { id: 'hammer', n: 'チェーンハンマー', fp: 62, sp: -0.04, d: '鉄球を投げつける' },
     { id: 'sniper', n: 'スナイパー', fp: 65, sp: -0.05, d: '覗いて撃つ一撃' },
@@ -1260,7 +1277,8 @@ const CUS = (() => {
     { id: 'mini', n: 'ミニガン', fp: 90, sp: -0.12, d: '毎秒20発の弾幕。とにかく重い' }
   ];
   /* 手で振る・腕につける物は、腕のない円盤では使えない */
-  const ARM = ['blade', 'saber', 'hammer', 'pile', 'drill', 'shield'],
+  const CUTS = ['blade', 'saber', 'drill', 'katana', 'spear', 'saw', 'knuckle'],
+    ARM = [...CUTS, 'hammer', 'pile', 'shield'],
     noArm = (k, id, p = cur.p) => p.body === 'quad' && (k === 'right' || k === 'left') && ARM.includes(id);
   function fix(p) {
     const o = [];
@@ -1551,7 +1569,8 @@ const CUS = (() => {
   const free = o =>
     o &&
     o.traverse(q => {
-      if (q.geometry) q.geometry.dispose();
+      /* 手持ち武器の形は使い回すので捨てない(捨てると、次に組んだ機体の銃が消える) */
+      if (q.geometry && !q.geometry.userData.keep) q.geometry.dispose();
     });
   const box = o => {
     const b = new T.Box3().setFromObject(o, true);
@@ -1564,10 +1583,14 @@ const CUS = (() => {
   function guns(c) {
     const k = c[0] + c[1];
     RIGX.gc = [c[0], c[1]];
-    if (!MINI) MINI = RIG.mini();
+    if (!MINI) {
+      MINI = RIG.mini();
+      for (const o of [MINI.a, MINI.b]) o.traverse(q => q.geometry && (q.geometry.userData.keep = 1));
+    }
     if (k === GC) return;
     GC = k;
     GUNS = RIG.arms(0);
+    for (const q in GUNS) GUNS[q].traverse(o => o.geometry && (o.geometry.userData.keep = 1));
     SPK = GUNS.pile.userData.x;
     SPI = [SPK.sp, ...SPK.fl].map(o => GUNS.pile.children.indexOf(o));
     GUNS.pile.userData = {};
@@ -1796,6 +1819,8 @@ const CUS = (() => {
       bodyY = B.torso.position.y,
       headAt = B.head.position.clone(),
       bw = B.torso.position.z;
+    /* 砕氷の船首の盾は、C の突進に使う物なので付けない */
+    if (B.drop && B.drop.S) B.drop.S.removeFromParent();
     let T0 = [...B.torso.children].filter(o => o !== B.head && o !== B.aL.u && o !== B.aR.u && (o !== B.bk || !B.bk)),
       hk = [...H.head.children];
     if (own('body', p.body)) {
@@ -1995,6 +2020,8 @@ const CUS = (() => {
               proto: 1.35,
               diver: 1.6,
               kishi: 1.5,
+              raid: 1.4,
+              saihyo: 1.6,
               belle: 1.0
             }[kindOf(0)] + 0.5
           ),
@@ -2027,10 +2054,18 @@ const CUS = (() => {
               charge: 2.0,
               drill: 2.2,
               launcher: 1.2,
-              flamer: 1.6
+              flamer: 1.6,
+              gat: 1.4,
+              coil: 1.6,
+              arc: 1.4,
+              needle: 1.2,
+              katana: 5,
+              spear: 1.5,
+              saw: 3.4,
+              knuckle: 1
             }[id] || 0.6;
-        const lg = id === 'sniper' || id === 'blade';
-        w.scale.setScalar(id === 'sniper' ? 0.82 : id === 'pile' ? 0.85 : 1);
+        const lg = ['sniper', 'blade', 'katana', 'spear', 'saw'].includes(id);
+        w.scale.setScalar(id === 'sniper' ? 0.82 : id === 'pile' ? 0.85 : id === 'katana' || id === 'spear' ? 0.9 : 1);
         w.rotation.set(-0.08, PI, s * (lg ? 0.5 : -0.16));
         w.position.set(
           s * (lg ? x + 1.2 : x),
@@ -2050,7 +2085,7 @@ const CUS = (() => {
         h.position.copy(hd);
         h.userData.p0 = hd.clone();
         if (id === 'pile') h.scale.setScalar(0.82);
-        if (id === 'blade' || id === 'saber') h.rotation.x = 0.95;
+        if (['blade', 'saber', 'katana', 'spear', 'saw'].includes(id)) h.rotation.x = 0.95;
         if (id === 'pile') h.position.set(0, hd.y * 0.55, 0);
         if (id === 'pile' || id === 'mini') h.position.x += 0.2;
         if (id === 'drill') {
@@ -2184,6 +2219,8 @@ const CUS = (() => {
       proto: 2.4,
       diver: 3.4,
       kishi: 3.0,
+      raid: 2.8,
+      saihyo: 3.4,
       belle: 1.7
     };
     const G2 = {
@@ -2309,6 +2346,8 @@ const CUS = (() => {
     chief: { dash: 1.05, jump: 0.94 },
     proto: { dash: 1.1, accel: 0.85, jump: 1.06 },
     kishi: { dash: 1.1, accel: 0.9 },
+    raid: { dash: 1.12, accel: 0.8, jump: 1.04 },
+    saihyo: { dash: 1.14, accel: 0.85 },
     diver: { dash: 1.02, accel: 1.05, jump: 0.96 },
     belle: { dash: 1.1, accel: 0.8, jump: 1.1 },
     guard: { jump: 0.97 },
@@ -2324,7 +2363,7 @@ const CUS = (() => {
       c = none(p.left) ? null : p.left;
     const s = none(p.shoulder) ? null : p.shoulder,
       sh = p.left === 'shield',
-      mel = [a, c].find(k => k === 'blade' || k === 'saber' || k === 'drill') || (sh ? 'bash' : 'tackle'),
+      mel = [a, c].find(k => CUTS.includes(k)) || (sh ? 'bash' : 'tackle'),
       disc = p.body === 'quad';
     if (!a) {
       a = c;
@@ -2346,6 +2385,7 @@ const CUS = (() => {
           grunt: 6.8,
           chief: 6.8,
           kishi: 6.6,
+          saihyo: 6.8,
           diver: 7,
           edge: 5.4,
           belle: 5
@@ -2399,7 +2439,11 @@ const CUS = (() => {
       'launcher',
       'sniper',
       'mini',
-      'pistol'
+      'pistol',
+      'gat',
+      'coil',
+      'needle',
+      'arc'
     ]);
     p.left = pick(
       [
@@ -2413,6 +2457,12 @@ const CUS = (() => {
         'revolver',
         'shield',
         'blade',
+        'katana',
+        'spear',
+        'saw',
+        'knuckle',
+        'needle',
+        'arc',
         'flamer',
         'launcher'
       ].filter(k => k !== p.right)

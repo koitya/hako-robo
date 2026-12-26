@@ -253,8 +253,8 @@ function wallHand(B, m, dt) {
   /* 持ち物 */
   const all = [];
   for (const q in B.guns) for (const e of B.guns[q].o) all.push([e, q === m.wep]);
-  all.push([B.blade, m.wep === 'blade'], [B.ball, m.wep === 'nade']);
-  for (const e of B.dag) all.push([e, m.wep === 'dagger']);
+  all.push([B.blade, ['blade', 'spear', 'saw'].includes(melBase(m.wep))], [B.ball, m.wep === 'nade']);
+  for (const e of B.dag) all.push([e, melBase(m.wep) === 'dagger']);
   if (c) for (const q in c.gear) for (const e of c.gear[q].hand) all.push([e, c.gear[q].id === m.wep]);
   const has = q => all.filter(([e], j) => e && e.visible && e.parent === q.f && all.findIndex(z => z[0] === e) === j),
     mine = has(a),

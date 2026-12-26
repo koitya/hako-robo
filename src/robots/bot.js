@@ -168,7 +168,11 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
     ['dmr', -10.8],
     ['lmg', -9.6],
     ['auto', -6.4],
-    ['beam', -7.6]
+    ['beam', -7.6],
+    ['gat', -7.2],
+    ['coil', -8.6],
+    ['needle', -6.2],
+    ['arc', -7]
   ])
     G(k, [[0.1, 0.1, 0.1, 0, 0, 0, D]], y);
   G('drone', [[0.1, 0.1, 0.1, 0, 0, 0, D]], -3);
@@ -848,11 +852,20 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
         o.add(i ? GA[k].clone() : GA[k]);
       });
   blade.add(GA.hilt);
+  for (const k of ['katana', 'spear', 'saw']) {
+    GA[k].userData.mel = k;
+    blade.add(GA[k]);
+  }
+  api.sawC = GA.saw.userData.x;
+  GA.saw.userData.x = 0;
   for (const g of dag) {
     for (const c of g.children) if (c.isMesh && c.material === MAT) c.visible = false;
     const h = GA.hilt.clone();
     h.scale.setScalar(0.8);
     g.add(h);
+    const q = GA.knuckle.clone();
+    q.userData.mel = 'knuckle';
+    g.add(q);
   }
   iro.geometry = new T.BufferGeometry();
   iro.add(GA.iron);

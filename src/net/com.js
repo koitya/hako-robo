@@ -72,7 +72,11 @@ const CRANGE = {
   dmr: 165,
   lmg: 80,
   auto: 28,
-  beam: 120
+  beam: 120,
+  gat: 75,
+  coil: 110,
+  needle: 60,
+  arc: 42
 };
 const COM = {
     on: false,
@@ -116,6 +120,8 @@ function comHear(m) {
   if ((p === 'mech' || p === 'arm') && !r.ready[1] && COM.key !== key) {
     COM.key = key;
     comWear();
+    /* 近接は、半分は機体の物、半分は選べる物 */
+    COM.mel = pickOne(['own', 'own', 'own', 'own', 'katana', 'spear', 'saw', 'knuckle']);
     if (p === 'mech') {
       const o = COM.mech;
       do COM.mech = pickOne([...Object.keys(MECHS).filter(k => k !== 'cus' && !MECHS[k].pn), 'cuo']);
@@ -133,7 +139,7 @@ function comHear(m) {
     } else {
       COM.far = pickOne(POOL.filter(k => k !== MECHS[COM.mech].gun));
       COM.near = pickOne(POOL.filter(k => k !== MECHS[COM.mech].gun && k !== COM.far));
-      COM.nk = pickOne(['frag', 'frag', 'emp', 'smoke']);
+      COM.nk = pickOne(['frag', 'frag', 'emp', 'smoke', 'flash']);
     }
     theirs.mech = COM.mech;
     later(
@@ -686,7 +692,7 @@ function comStep(dt) {
   }
   const M = MECHS[b.mech];
   f.mech = b.mech;
-  f.load = [b.far, b.near, 'own'];
+  f.load = [b.far, b.near, b.mel];
   f.nk = b.nk;
   f.wep = b.wep;
   if (!f.alive) {
@@ -720,7 +726,8 @@ function comStep(dt) {
       ) >
         dq.pos.distanceTo(p) - 12;
   b.fool = Math.max(0, (b.fool || 0) - dt);
-  const hidden = (me.cloak > 0.35 && dist > 32) || smoky(eye, me.pos) || fooled,
+  b.blind = Math.max(0, (b.blind || 0) - dt);
+  const hidden = (me.cloak > 0.35 && dist > 32) || smoky(eye, me.pos) || fooled || b.blind > 0.25,
     see = !hidden && cast(eye, to, dist) > dist - 6;
   b.see = see ? b.see + dt : Math.max(0, b.see - dt * 3);
   b.lost = see ? 0 : b.lost + dt;
@@ -969,7 +976,7 @@ function comStep(dt) {
   if (f.guard) boost = false;
   /* 近接 */
   let use = 0;
-  const mk = M.mel,
+  const mk = b.mel && b.mel !== 'own' && b.mech !== 'cuo' && !M.dango ? b.mel : M.mel,
     D = MEL[mk];
   if (
     act &&

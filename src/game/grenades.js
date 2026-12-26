@@ -151,6 +151,7 @@ const areaHit = (k, c) => {
       const d = b.clone().sub(c).normalize();
       if (l > 8 && cast(c.clone().setY(c.y + 1.5), d, l) < l - 9) continue;
       const a = clamp(1.15 - (l / (n.r + 5)) * 0.8, 0.3, 1);
+      if (k === 'flash' && f.rival) continue;
       if (f.rival) {
         hitT = 0.25;
         claim(k, a, d);
@@ -192,6 +193,11 @@ function popN(k, c, ang, own) {
     fires.push({ p: c.clone(), dx: Math.cos(ang), dz: -Math.sin(ang), t: 0, tick: 0, own });
     hiss('lowpass', 900, 120, 1.2, 0.7 * near);
     bump(0.4 * near);
+    return;
+  }
+  if (k === 'flash') {
+    flashPop(c, near);
+    if (own) areaHit(k, c);
     return;
   }
   const emp = k === 'emp';
@@ -414,4 +420,39 @@ function nadeWorld(dt) {
     dots.instanceMatrix.needsUpdate = true;
   }
   dots.count = n;
+}
+/* フラッシュ: 画面を白くする。見ている向き・距離・壁で強さが変わる。
+   画面を抑える設定(calm)では、白ではなく灰色で弱める。COM は狙えなくなる */
+const FB = { v: 0, el: null };
+function flashPop(c, near) {
+  wave(c, 46, '#ffffff');
+  flash.color.set('#ffffff');
+  flash.position.copy(c);
+  flash.intensity = calm ? 120 : 900;
+  tone('sine', 3200, 3000, 0.9, 0.12 * near);
+  hiss('highpass', 5200, 900, 0.3, 0.8 * near);
+  for (let i = 0; i < 14; i++) emit(bits, c, rv(70), 0.4, 0.8, 0, '#ffffff', '#cfe6ff', 20);
+  const see = (e, d) => {
+    const v = c.clone().sub(e),
+      l = v.length();
+    if (l > NADES.flash.r || cast(e, v.normalize(), l) < l - 5) return 0;
+    const a = v.dot(d);
+    return (a > 0.55 ? 1 : a > 0 ? 0.55 : 0.15) * clamp(1.25 - l / NADES.flash.r, 0.35, 1);
+  };
+  if (!me.dead && playing) FB.v = Math.max(FB.v, see(cam.position.clone(), camDir) * 2.3);
+  if (COM.on && ri.alive) {
+    const q = see(V(ri.pos.x, ri.pos.y + 12, ri.pos.z), V(-Math.sin(ri.yaw), 0, -Math.cos(ri.yaw)));
+    COM.blind = Math.max(COM.blind || 0, q * 2.3);
+  }
+}
+function flashTick(dt) {
+  if (!FB.v) return;
+  FB.v = playing && !me.dead ? Math.max(0, FB.v - dt) : 0;
+  if (!FB.el) {
+    FB.el = document.createElement('div');
+    FB.el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4';
+    document.body.append(FB.el);
+  }
+  FB.el.style.background = calm ? '#7d8288' : '#fff';
+  FB.el.style.opacity = Math.min(calm ? 0.75 : 1, FB.v / 0.9);
 }

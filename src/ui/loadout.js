@@ -79,6 +79,7 @@ function applyKit() {
   me.chip = null;
   me.wire = me.bell = null;
   me.rd = null;
+  me.bow = null;
   me.bcd = me.xcd = 0;
   me.bq = 0;
   me.fo = 0;

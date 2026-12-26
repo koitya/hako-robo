@@ -811,6 +811,16 @@ function comStep(dt) {
     if (fight && f.boost) f.rd.b = Math.max(0, f.rd.b - dt / RAID.fuel);
     b.rcd = Math.max(0, (b.rcd || 2) - dt);
   } else f.rd = null;
+  /* 砕氷: 間合いに入ったら、盾を構えて突っ込む */
+  if (M.bow) {
+    b.wcd = Math.max(0, (b.wcd || 3) - dt);
+    if (f.bow && ((f.bow.t -= dt) <= 0 || !fight || f.stun > 0)) f.bow = null;
+    if (fight && act && see && !b.ml && !f.bow && b.wcd <= 0 && dist > 30 && dist < 130 && R() < dt * (0.5 + L.ag)) {
+      bowStart(f, to.clone());
+      b.wcd = BOW.cool + R() * 4;
+      from(p, 300, n => hiss('bandpass', 260, 2600, 0.6, 0.8 * n));
+    }
+  } else f.bow = null;
   /* 行き先 */
   const want = b.pl === 'push' ? Math.min(CRANGE[k], 30) : k === 'drone' ? 130 : CRANGE[k];
   if (fight && !f.drn && !b.ml) comPlan(b, L, see, dist, want, dt);
@@ -996,6 +1006,16 @@ function comStep(dt) {
           b.mc = D.cool + 2.2 - L.ag * 1.4;
         }
       }
+    }
+  } else if (bowOn(f)) {
+    v.copy(f.bow.d)
+      .setY(zt ? f.bow.d.y : 0)
+      .multiplyScalar(BOW.v * 0.92);
+    boost = true;
+    if (!f.bow.hit && !me.dead && me.pos.distanceTo(p) < BOW.hit) {
+      f.bow.hit = true;
+      f.bow.t = Math.min(f.bow.t, 0.12);
+      judge(1, 0, 'ram', L.dmg, ref.life[0], f.bow.d.clone());
     }
   } else if (zt) {
     boost = boost && mv && !b.over && b.e > 12;

@@ -1271,6 +1271,7 @@
         'div',
         { className: 'row' },
         btn('急襲型から始める', () => start(fromRaid())),
+        btn('砕氷から始める', () => start(cleanMech(cp(SAIHYO)))),
         btn('骨だけから始める', () => start(blank()))
       )
     );

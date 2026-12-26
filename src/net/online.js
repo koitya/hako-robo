@@ -237,6 +237,7 @@ function hear(m) {
     ri.charging = !!(b & 128);
     ri.wv = b & 1024 ? 1 : 0;
     ri.tb = b & 2048 ? 1 : 0;
+    if (!COM.on) ri.bow = b & 4096 && MECHS[ri.mech] && MECHS[ri.mech].bow ? { t: 0.2 } : null;
     /* 壁走り: 壁の外向き */
     ri.wr = null;
     if (Array.isArray(m.n)) {
@@ -458,6 +459,11 @@ function judge(by, to, k, a, life, d, i = 0) {
     }
     e.kb = H.kb;
   }
+  /* 砕氷前進: 正面からの攻撃を大きく減らす */
+  if (!env && bowOn(vic) && face < -0.3) {
+    dmg *= BOW.cut;
+    e.bo = 1;
+  }
   if (!env) hitAt[to] = n;
   /* 盾: 正面からの攻撃だけ防ぐ */
   if (!env && vic.guard && MECHS[ref.mech[to]].guard && !ref.brk[to] && ref.sh[to] > 0 && face < -0.3) {
@@ -484,6 +490,8 @@ function judge(by, to, k, a, life, d, i = 0) {
     stunOk[to] = n + (st + TUNE.stunGuard) * 1000;
   }
   if (w.push && a > 0.4 && !e.blk) e.kb = w.push * a;
+  /* 錨の槍: 3発目で引っかけて手前へ引き寄せる */
+  if (M && k === 'blade' && MECHS[ref.mech[by]].bow && hi === M.hits.length - 1 && !e.blk) e.kb = -75;
   /* 引き寄せ: 遠いほど強く引く */
   if (k === 'pull' && !e.blk) e.kb = -(35 + 105 * a);
   e.st = st;
@@ -713,6 +721,8 @@ function spawnMe(a) {
   me.wire = me.bell = null;
   raidNew(me);
   raidNew(ri);
+  me.bow = ri.bow = null;
+  me.wcd = 0;
   me.bcd = me.xcd = 0;
   decoyOff(true);
   decoyOff(false);
@@ -1077,7 +1087,8 @@ setInterval(() => {
       (me.cloak > 0.6 ? 256 : 0) |
       (me.rage > 0 ? 512 : 0) |
       (me.wv > 0.28 ? 1024 : 0) |
-      (me.tb > 0 && !me.mel ? 2048 : 0),
+      (me.tb > 0 && !me.mel ? 2048 : 0) |
+      (bowOn(me) ? 4096 : 0),
     o: me.tos ? [0, ...me.tos.p.toArray().map(f)] : 0,
     h: me.ham ? [me.ham.ph === 'spin' ? 0 : me.ham.ph === 'out' ? 1 : 2, ...me.ham.p.toArray().map(f)] : 0,
     j: MP.zero && me.pw > 0 && me.th ? [...me.th.toArray().map(f), f(me.pw)] : 0,

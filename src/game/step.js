@@ -38,6 +38,7 @@ function step(dt) {
   cloakSkill(dt, lk);
   bellSkill(dt, lk);
   raidSkill(dt, lk);
+  bowSkill(dt, lk);
   chipSkill(dt, lk);
   const L0 = btn.l;
   if (me.hush > 0) {
@@ -105,7 +106,9 @@ function step(dt) {
   const Mair = 0.3;
   me.boost = false;
   me.jet = false;
-  if (MP.zero && !me.mel) {
+  if (bowMove(dt, v)) {
+    /* 突進中は、ほかの移動をしない */
+  } else if (MP.zero && !me.mel) {
     use = zeroFly(dt, fx, fz, mv, shift, !lk && !root0 && !spinning);
     if (atkQ && !lk && (!me.guard || me.wep === 'bash') && W0().type === 'melee' && me.melCool <= 0 && me.sw <= 0) {
       me.guard = false;
@@ -431,6 +434,7 @@ function step(dt) {
     me.sw <= 0 &&
     me.cool <= 0 &&
     !me.rel &&
+    !bowOn(me) &&
     !ml
   ) {
     me.trig = 0;

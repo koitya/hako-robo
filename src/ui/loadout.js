@@ -396,7 +396,7 @@ $('ag').onclick = e => {
 function setMechPick(k) {
   if (deciding || scr !== 'mech' || k === kit.mech) return;
   /* 今まで本物だった機体は、置物にして円に残す */
-  if (!SNAP[kit.mech].o || kit.mech === 'cus') ringKeep();
+  if (!SNAP[kit.mech].o || (kit.mech === 'cus' && SNAP.cus.key !== JSON.stringify(CUS.mine()))) ringKeep();
   kit.mech = k;
   saveKit();
   hm.mech = k;

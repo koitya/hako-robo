@@ -155,7 +155,8 @@ function sideOf(b, p, q) {
 }
 function floorAt(x, z, y, q = 4) {
   let h = groundH(x, z, y);
-  for (const b of solids) if (b.h <= y + 2.5 && b.h > h && inB(b, x, z, q)) h = b.h;
+  /* nf=急な斜面の途中。足場にしない */
+  for (const b of solids) if (b.h <= y + 2.5 && b.h > h && !b.nf && inB(b, x, z, q)) h = b.h;
   return h;
 }
 const blocks = (b, p, q, ht) => p.y < b.h - 2.5 && p.y + ht > (b.y0 || 0) + (b.y0 ? 0 : -1) && over(b, p, q);
@@ -184,7 +185,7 @@ function unstick(p, q, ht) {
         p.y -= dn + 0.01;
         continue;
       }
-      if (up < 4.5 && up < m) {
+      if (up < 4.5 && up < m && !b.nf) {
         p.y = b.h;
         continue;
       }

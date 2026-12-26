@@ -282,6 +282,7 @@ function ringPut(k, o) {
     for (const m of s.o.children) m.geometry.dispose();
   }
   s.o = o;
+  if (k === 'cus') s.key = JSON.stringify(CUS.mine());
   o.visible = k !== kit.mech || !hangar();
   s.g.add(o);
 }

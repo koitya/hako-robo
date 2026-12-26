@@ -7874,6 +7874,7 @@ const RIG = (() => {
     });
   }
   function legs(B, me, dt, mv, back, sp, ml, onStep) {
+    if (me.wr) sp = Math.min(sp, 62);
     if (B.rig.quad) return wheels(B, me, dt, back, sp);
     const g = B.rig,
       k = g.kind,

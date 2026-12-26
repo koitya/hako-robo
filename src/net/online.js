@@ -237,6 +237,12 @@ function hear(m) {
     ri.charging = !!(b & 128);
     ri.wv = b & 1024 ? 1 : 0;
     ri.tb = b & 2048 ? 1 : 0;
+    /* 壁走り: 壁の外向き */
+    ri.wr = null;
+    if (Array.isArray(m.n)) {
+      const n = V(num(m.n[0], 1), 0, num(m.n[1], 1));
+      if (n.lengthSq() > 0.3) ri.wr = { n: n.normalize() };
+    }
     /* 宇宙空間の噴射: 向きと強さ */
     ri.pw = 0;
     if (Array.isArray(m.j)) {
@@ -1035,6 +1041,7 @@ setInterval(() => {
     o: me.tos ? [0, ...me.tos.p.toArray().map(f)] : 0,
     h: me.ham ? [me.ham.ph === 'spin' ? 0 : me.ham.ph === 'out' ? 1 : 2, ...me.ham.p.toArray().map(f)] : 0,
     j: MP.zero && me.pw > 0 && me.th ? [...me.th.toArray().map(f), f(me.pw)] : 0,
+    n: me.wr ? [f(me.wr.n.x), f(me.wr.n.z)] : 0,
     d: me.drn ? [...me.drn.p.toArray().map(f), f(me.drn.yaw), f(me.drn.pitch)] : 0,
     e: [WK.indexOf(kit.far), WK.indexOf(kit.near), WK.indexOf(kit.mel), NK.indexOf(me.nk)],
     k2: m ? m.k : 0,

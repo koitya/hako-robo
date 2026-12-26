@@ -9,6 +9,7 @@ function step(dt) {
   const p = me.pos,
     v = me.vel;
   if (me.dead) {
+    me.wr = null;
     special(dt, true);
     BURN(my, me, dt);
     world(dt);
@@ -105,6 +106,8 @@ function step(dt) {
       me.guard = false;
       melee();
     }
+  } else if (!me.mel && wallRun(dt, fz, mv && !root0 && !spinning)) {
+    if (atkQ && !me.guard && W0().type === 'melee' && me.melCool <= 0 && me.sw <= 0) melee();
   } else if (!me.mel) {
     if (root0 && me.ground) {
       v.x *= Math.exp(-12 * dt);
@@ -229,7 +232,7 @@ function step(dt) {
           me.ground = false;
           me.held = true;
           hiss('lowpass', 900, 200, 0.3, 0.5);
-        } else if (!me.ground && !me.over && (v.y < 20 || me.air > 0.18)) {
+        } else if (!me.ground && !(me.wk > 0) && !me.over && (v.y < 20 || me.air > 0.18)) {
           me.jet = true;
           use += TUNE.useJet;
           const c = TUNE.rise * Math.max(0.5, F);
@@ -252,8 +255,10 @@ function step(dt) {
   dashQ = false;
   atkQ = false;
   me.melCool -= dt;
-  if (me.mel) meleeStep(dt, p, v);
-  else if (me.back !== null && !atkQ && me.thr <= 0) {
+  if (me.mel) {
+    me.wr = null;
+    meleeStep(dt, p, v);
+  } else if (me.back !== null && !atkQ && me.thr <= 0) {
     me.slot = me.back;
     me.wep = me.slots[me.slot];
     me.back = null;

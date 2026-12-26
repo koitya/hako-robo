@@ -7,9 +7,11 @@ function lobAim() {
 /* 走りより速く地面を滑っている間は、走る動きではなくダッシュと同じ姿勢にする */
 function sliding(m) {
   const h = m === hm ? 0 : Math.hypot(m.vel.x, m.vel.z);
-  m.skid = !!m.ground && !m.boost && !m.mel && h > TUNE.walk * MECHS[m.mech].speed * (m.rage > 0 ? 1.35 : 1) * 1.15;
+  m.skid =
+    !m.wr && !!m.ground && !m.boost && !m.mel && h > TUNE.walk * MECHS[m.mech].speed * (m.rage > 0 ? 1.35 : 1) * 1.15;
 }
-function pose(B, me, dt, mv, fx, fz) {
+/* 本体。壁走りの傾きを足す pose() は game/wallrun.js */
+function pose0(B, me, dt, mv, fx, fz) {
   if (isC(me.mech)) return poseC(B, me, dt, mv, fx, fz);
   if (B.cu) {
     B.mech = me.mech;

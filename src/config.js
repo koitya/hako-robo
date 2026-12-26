@@ -88,7 +88,7 @@ const MECHS={
  heavy:{name:'重装',hp:200,df:.85,speed:.78,dash:.82,accel:1.25,jump:.82,fly:.5,air:.65,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。硬くて鈍い。傷ついたらCで装甲を全部捨てて、2本腕の速い機体になれる。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。装甲は一番厚い'},
  guard:{name:'ガード',hp:138,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
  lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
- quad:{name:'四脚',hp:150,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
+ quad:{name:'四脚',kg:1.3,hp:150,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
  drone:{name:'ドローン',hp:118,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'},
  ace:{name:'エース',hp:118,speed:1.06,dash:1.08,air:1.12,jump:1.05,gun:'beam',mel:'blade',info:'弾が速いビームライフルと、空中での身軽さ。クセがなく、どの距離でも戦える'},
  edge:{name:'疾刃',hp:98,speed:1.12,dash:1.34,accel:.8,air:1.2,jump:1.1,tank:.9,gun:'smg',mel:'blade',info:'走り撃ちと斬り込みが得意。空中のダッシュは一番伸びるが、装甲は薄い'},
@@ -107,9 +107,9 @@ MECHS.kishi={name:'騎士',hp:136,plate:[.7,1.25],speed:.97,dash:1.14,accel:.9,j
 /* パージ(src/game/purge.js)で脱いだ後の姿。選ぶ画面には出ない。脱ぐ前は硬くて鈍く、脱ぐと全部逆になる。
    df=受けるダメージの倍率。本体の残りの上限とシールドも減る(PURGE の low と cut) */
 const PGK={
- diver:{df:1.2,speed:1.16,dash:1.46,accel:.7,jump:1.16,air:1.22},
- heavy:{df:1.2,speed:1.12,dash:1.4,accel:.75,jump:1.14,fly:1,air:1.08,side:undefined,up:undefined,gun:'revolver'},
- chief:{df:1.2,speed:1.2,dash:1.48,accel:.68,jump:1.15,air:1.15}
+ diver:{df:1.2,kg:.8,speed:1.16,dash:1.46,accel:.7,jump:1.16,air:1.22},
+ heavy:{df:1.2,kg:.8,speed:1.12,dash:1.4,accel:.75,jump:1.14,fly:1,air:1.08,side:undefined,up:undefined,gun:'revolver'},
+ chief:{df:1.2,kg:.76,speed:1.2,dash:1.48,accel:.68,jump:1.15,air:1.15}
 };
 for(const k in PGK){MECHS[k].pg=1;MECHS[k+'N']={...MECHS[k],...PGK[k],pg:0,pn:k};}
 const SHIELD=80;

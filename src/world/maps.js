@@ -33,7 +33,7 @@ const MAPS = {
     lim: 560,
     ring: 860,
     g: 1,
-    cap: 260,
+    cap: 380,
     nav: 1,
     start: [100, 0, 300],
     heals: [

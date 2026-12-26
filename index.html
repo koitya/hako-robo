@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <script>
 /* 版の番号。src の中を直して公開するたびに 1 上げる(2人の版が違うと、対戦前に更新を案内する) */
-const VER = 60;
+const VER = 61;
 document.write('<link rel="stylesheet" href="src/style.css?v='+VER+'">');
 </script>
 </head><body>
@@ -32,7 +32,7 @@ document.write('<link rel="stylesheet" href="src/style.css?v='+VER+'">');
   <div class="row"><button id="vs">友達と対戦</button><button id="com">COMと対戦</button><button id="solo" class="sub">的で練習</button><button id="cus0" class="sub">機体を組む</button><button id="how" class="sub" aria-expanded="false">操作方法</button></div>
   <div class="mpk"><b>マップ</b></div>
   <div id="lvs" class="row" hidden><b>強さ</b><button data-l="0" class="sub">弱い</button><button data-l="1" class="sub">普通</button><button data-l="2" class="sub">強い</button><button data-l="3" class="sub">鬼</button></div>
-  <dl id="keys" hidden><dt>WASD</dt><dd>歩く</dd><dt>スペース</dt><dd>ジャンプ。押し続けるか、空中で押し直すと、そのまま上へ噴かす。離すと落下。Shiftと同時に押すと斜めに飛ぶ</dd><dt>Shift</dt><dd>押した瞬間に大きく踏み出し、押している間はWASDの向きへ滑り続ける。空中では見ている方向へ、上にも下にも飛ぶ。空中で下を向いて押すと急降下。連撃を食らっている時は抜け出し</dd><dt>壁走り</dt><dd>空中でWを押したまま壁沿いに触れると、壁に張り付いて約2秒走る。走っている間にスペースで、反対側の斜め上へ跳ぶ。向かいの壁へ渡れば、また走れる。エネルギーは使わない</dd><dt>カスタム機</dt><dd>メインとサブは試合前の画面で選ぶ。ホイールで持ち替え。Cで肩武器(もう一度で戻す)。シールドを付けると右クリックで構えたまま撃てる。四脚ディスクは左クリックでメイン、右クリックでサブ</dd><dt>ホイール</dt><dd>武器を切り替え。1 固有銃、2 遠・中距離、3 近距離の銃、4 近接、5 グレネード</dd><dt>左クリック</dt><dd>攻撃。鉄球、チャージ砲、パイルバンカーは長押しして離す</dd><dt>F / マウス横</dt><dd>すぐ近接。当てながら連打で連撃、終わると銃に戻る</dd><dt>右クリック</dt><dd>狙う(バズーカは捉え続けるとロックオン)。ガード機は盾。ピストルかウージーなら構えたまま撃てる</dd><dt>C(ガード機)</dt><dd>ちょい押しで盾投げ、長押しして離すと衝撃波</dd><dt>C(白磁)</dt><dd>光学迷彩を使う・解く。画面中央の下のゲージが残り。黄色い線より多ければ使える</dd><dt>自爆ドローン</dt><dd>左クリックで背中から発進、もう一度クリックで起爆、右クリックで中止。Shift 加速、スペース 上昇</dd><dt>E / R</dt><dd>リロード</dd><dt>T</dt><dd>一人称視点と、後ろからの視点を切り替える</dd><dt>P</dt><dd>観賞カメラ(練習のみ)</dd><dt>Q</dt><dd>グレネードを持つ。左クリック長押しで狙い、離すと投げる。もう一度Qでしまう</dd></dl>
+  <dl id="keys" hidden><dt>WASD</dt><dd>歩く</dd><dt>スペース</dt><dd>ジャンプ。押し続けるか、空中で押し直すと、そのまま上へ噴かす。離すと落下。Shiftと同時に押すと斜めに飛ぶ</dd><dt>Shift</dt><dd>押した瞬間に大きく踏み出し、押している間はWASDの向きへ滑り続ける。空中では見ている方向へ、上にも下にも飛ぶ。空中で下を向いて押すと急降下。連撃を食らっている時は抜け出し</dd><dt>壁走り</dt><dd>空中でWを押したまま壁沿いに触れると、壁に張り付いて約3秒走る。走っている間にスペースで、反対側の斜め上へ跳ぶ。向かいの壁へ渡れば、また走れる。エネルギーは使わない</dd><dt>カスタム機</dt><dd>メインとサブは試合前の画面で選ぶ。ホイールで持ち替え。Cで肩武器(もう一度で戻す)。シールドを付けると右クリックで構えたまま撃てる。四脚ディスクは左クリックでメイン、右クリックでサブ</dd><dt>ホイール</dt><dd>武器を切り替え。1 固有銃、2 遠・中距離、3 近距離の銃、4 近接、5 グレネード</dd><dt>左クリック</dt><dd>攻撃。鉄球、チャージ砲、パイルバンカーは長押しして離す</dd><dt>F / マウス横</dt><dd>すぐ近接。当てながら連打で連撃、終わると銃に戻る</dd><dt>右クリック</dt><dd>狙う(バズーカは捉え続けるとロックオン)。ガード機は盾。ピストルかウージーなら構えたまま撃てる</dd><dt>C(ガード機)</dt><dd>ちょい押しで盾投げ、長押しして離すと衝撃波</dd><dt>C(白磁)</dt><dd>光学迷彩を使う・解く。画面中央の下のゲージが残り。黄色い線より多ければ使える</dd><dt>自爆ドローン</dt><dd>左クリックで背中から発進、もう一度クリックで起爆、右クリックで中止。Shift 加速、スペース 上昇</dd><dt>E / R</dt><dd>リロード</dd><dt>T</dt><dd>一人称視点と、後ろからの視点を切り替える</dd><dt>P</dt><dd>観賞カメラ(練習のみ)</dd><dt>Q</dt><dd>グレネードを持つ。左クリック長押しで狙い、離すと投げる。もう一度Qでしまう</dd></dl>
  </section>
  <section id="match" hidden>
   <h2>友達と対戦</h2>

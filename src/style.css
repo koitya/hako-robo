@@ -403,6 +403,32 @@ body.launch #hud {
   right: 0;
   text-align: center;
 }
+#bab {
+  margin: 3px 0 6px;
+  height: 9px !important;
+  border-color: #7cc4ff !important;
+}
+#bab u {
+  background: #6fc0ff !important;
+  transition: width 0.2s linear;
+}
+#hp.bare #bab {
+  border-color: #ff5a3c !important;
+  animation: bare 0.5s steps(2) infinite;
+}
+#hp.bare #bat {
+  color: #ff8a6a;
+}
+@keyframes bare {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hp.bare #bab {
+    animation: none;
+  }
+}
 #shb {
   margin-top: 5px;
   height: 9px !important;

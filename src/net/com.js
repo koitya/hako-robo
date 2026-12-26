@@ -558,7 +558,7 @@ function comSpot(kind, want) {
 }
 /* 作戦を切り替える。fight=撃ち合う cover=隠れて立て直す flank=回り込む push=隙に詰める */
 function comPlan(b, L, see, dist, want, dt) {
-  const hp = ref.hp[1],
+  const hp = ref.hp[1] + ref.bar[1],
     set = (k, t, g = null) => {
       b.pl = k;
       b.pt = t;
@@ -592,8 +592,8 @@ function comPlan(b, L, see, dist, want, dt) {
     if (b.pl === 'fight' && see && b.took > 31 && R() < dt * 5 * L.tac) b.pt = 0;
     if (b.pt > 0) return;
   }
-  const weak = me.rel > 0 || me.over || me.stun > 0 || ref.hp[0] < ref.max[0] * 0.3,
-    bad = b.rel > 0 || b.over || b.took > 27 || hp < ref.max[1] * 0.35;
+  const weak = me.rel > 0 || me.over || me.stun > 0 || ref.hp[0] < ref.max[0] * 0.4 || !ref.bar[0],
+    bad = b.rel > 0 || b.over || b.took > 27 || hp < ref.max[1] * 0.55;
   if (R() < (see ? L.tac : Math.max(0.7, L.tac))) {
     if (bad && !weak) {
       const g = comSpot('cover', want);
@@ -662,7 +662,7 @@ function comStep(dt) {
       tg: null,
       hold: 0,
       took: 0,
-      php: ref.hp[1],
+      php: ref.hp[1] + ref.bar[1],
       lk: V(-b.p.x * 0.5, b.p.y, -b.p.z * 0.5),
       sr: 0,
       tv: V(),
@@ -753,7 +753,7 @@ function comStep(dt) {
     }
     if (f.drn) comDroneEnd(true);
   }
-  /* 赤熱化 */ if (M.rage && !b.raged && ref.hp[1] <= ref.max[1] * 0.3 && fight) {
+  /* 赤熱化 */ if (M.rage && !b.raged && ref.hp[1] <= ref.max[1] * 0.5 && fight) {
     b.raged = true;
     b.rage = M.rage;
   }

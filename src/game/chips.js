@@ -254,6 +254,7 @@ function gadgets(dt) {
   bellDraw(dt);
   raidDraw(dt);
   bowDraw(dt);
+  barDraw(dt);
   ropeDraw(dt);
   decoyDraw(dt);
 }

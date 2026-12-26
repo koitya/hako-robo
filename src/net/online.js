@@ -18,6 +18,9 @@ const freshRef = () => ({
   win: -1,
   mech: ['std', 'std'],
   max: [125, 125],
+  /* バリアの残りと最大 */
+  bar: [0, 0],
+  bmax: [0, 0],
   log: [{}, {}],
   sh: [SHIELD, SHIELD],
   brk: [0, 0],
@@ -31,6 +34,7 @@ const shieldUp = () => !me.tos && (!net.on || (ref.sh[ME()] > 0 && !ref.brk[ME()
 let ref = freshRef(),
   stunOk = [0, 0],
   hitAt = [0, 0],
+  barAt = [0, 0],
   melOk = [0, 0],
   clashT = 0,
   healT = [0, 0, 0],
@@ -504,9 +508,19 @@ function judge(by, to, k, a, life, d, i = 0) {
   e.a = dmg;
   if (k !== 'ring' && dmg > 0) {
     const g = ref.log[by];
-    g[k] = Math.round(((g[k] || 0) + Math.min(dmg, ref.hp[to])) * 10) / 10;
+    g[k] = Math.round(((g[k] || 0) + Math.min(dmg, ref.hp[to] + ref.bar[to])) * 10) / 10;
   }
-  ref.hp[to] = Math.max(0, ref.hp[to] - dmg);
+  /* 先にバリアが減り、足りない分が本体へ通る */
+  if (dmg > 0) {
+    barAt[to] = n;
+    const q = Math.min(ref.bar[to], dmg);
+    if (q > 0) {
+      ref.bar[to] -= q;
+      e.ba = ref.bar[to] > 0.01 ? 1 : 2;
+      if (e.ba > 1) ref.bar[to] = 0;
+    }
+    ref.hp[to] = Math.max(0, ref.hp[to] - (dmg - q));
+  }
   if (ref.hp[to] <= 0) {
     ref.alive[to] = false;
     const s = ref.score;
@@ -603,8 +617,11 @@ function round() {
   ref.at = pickSpawns() || (n % 2 ? [a, b] : [b, a]);
   ref.ring = [(R() - 0.5) * 150, (R() - 0.5) * 150];
   ref.mech = [kit.mech, theirs.mech];
-  ref.max = ref.mech.map(k => MECHS[k].hp);
+  ref.bmax = ref.mech.map(barOf);
+  ref.bar = [...ref.bmax];
+  ref.max = ref.mech.map((k, i) => MECHS[k].hp - ref.bmax[i]);
   ref.hp = [...ref.max];
+  barAt = [0, 0];
   ref.sh = [SHIELD, SHIELD];
   ref.brk = [0, 0];
   ref.heal = [1, 1, 1];
@@ -651,7 +668,7 @@ setInterval(() => {
       ) {
         ref.heal[i] = 0;
         healT[i] = 25;
-        ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + 62);
+        ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + BAR.heal);
         share({ heal: 1, to: j });
         ch = false;
       }
@@ -668,11 +685,17 @@ setInterval(() => {
       if (ref.sh[j] >= 40) ref.brk[j] = 0;
       ch = true;
     }
+  /* バリア: しばらく撃たれなければ戻る */
+  for (const j of [0, 1])
+    if (ref.alive[j] && ref.bar[j] < ref.bmax[j] && n - barAt[j] > BAR.wait * 1000) {
+      ref.bar[j] = Math.min(ref.bmax[j], ref.bar[j] + (ref.bmax[j] / BAR.fill) * dt);
+      ch = true;
+    }
   if (ch || worn) {
     worn = false;
     share();
   }
-  const lo = ref.hp[0] - ref.hp[1] || R() - 0.5;
+  const lo = ref.hp[0] + ref.bar[0] - ref.hp[1] - ref.bar[1] || R() - 0.5;
   for (const i of lo < 0 ? [0, 1] : [1, 0])
     if (ref.phase === 'fight' && ref.alive[i] && outside(P[i].pos))
       judge(1 - i, i, 'ring', Math.min(1, dt), ref.life[i], V());
@@ -868,6 +891,7 @@ function apply(r, e) {
           flashT = performance.now();
         } else tone('triangle', 2100, 1300, 0.08, 0.16);
       }
+      if (e.ba) barFx(v, e.to === a, e.ba > 1);
       if (e.bk && e.to !== a) {
         hitT = 0.4;
         flashMsg = '背後!';
@@ -970,6 +994,7 @@ function apply(r, e) {
     ri.npitch = 0;
     ri.nt = performance.now();
   }
+  barHud(r, a);
   ri.hp = (num(r.hp[b], 500) / num(r.max[b], 500)) * 100;
   $('hpu').style.width = clamp((num(r.hp[a], 500) / num(r.max[a], 500)) * 100, 0, 100) + '%';
   $('hpt').textContent = Math.ceil(num(r.hp[a], 500)) + ' / ' + num(r.max[a], 500);

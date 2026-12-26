@@ -234,7 +234,6 @@ const EDGE = [-1, 1].flatMap(q =>
       }),
       false
     );
-    o.position.set(v ? q * 381 : 0, 120, v ? 0 : q * 381);
     if (v) o.rotation.y = PI / 2;
     o.userData = { q, v };
     scene.add(o);
@@ -257,13 +256,16 @@ const HEALS = MP.heals.map(([x, z]) => {
   scene.add(o);
   return { x, z, y: 0, c, g, o };
 });
-onMap.push(() => {
+/* 起動した時のマップにも合わせるので、作った直後に1回呼ぶ */
+const setEdge = () => {
   for (const o of EDGE) {
     const { q, v } = o.userData;
     o.position.set(v ? q * (LIM + 7) : 0, 120, v ? 0 : q * (LIM + 7));
     o.scale.x = LIM / 374;
   }
-});
+};
+setEdge();
+onMap.push(setEdge);
 const setHeals = () =>
   HEALS.forEach((h, i) => {
     const q = MP.heals[i];

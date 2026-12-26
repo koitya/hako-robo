@@ -39,7 +39,9 @@ function draw() {
   }
   if (LAUNCH.draw()) return;
   sceneDraw();
-  FPV.draw();
+  LAUNCH.over();
+  if (LAUNCH.on) FPV.draw(LAUNCH.rise());
+  else FPV.draw();
 }
 function sceneDraw() {
   ren.render(scene, cam);

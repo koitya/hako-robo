@@ -1,6 +1,7 @@
 /* ===== 一人称視点 =====
    T で、いつもの後ろからの視点と切り替え。機体のメインカメラがそのまま画面になる。
-   手前の腕と武器は、本物の機体の部品を毎コマ写しているので、回る銃身や指の動きもそのまま出る */
+   手前の腕と武器は本物の機体の部品を写すが、置き方は画面用に別に決める(本物の姿勢は使わない)。
+   手はいつも武器を握り、ひじと肩は必ず画面の外。何も持っていない手は出さない */
 const FPV = (() => {
   const S = new T.Scene(),
     C = new T.PerspectiveCamera(58, 16 / 9, 0.05, 30),
@@ -10,6 +11,7 @@ const FPV = (() => {
     fl = glow0('#9ff3ff');
   kl.position.set(-0.6, 1.4, 0.7);
   S.add(amb, kl, all);
+  all.add(fl);
   fl.scale.setScalar(0.34);
   let on = false,
     n = 0,
@@ -18,110 +20,150 @@ const FPV = (() => {
     yaw0 = 0,
     pit0 = 0,
     bob = 0,
-    kick = 0;
-  /* 片腕ぶん。hold=動かす台、fit=向きと大きさ、list=[写し, 本物] */
-  const side = () => {
-      const hold = new T.Group(),
-        fit = new T.Group();
-      hold.add(fit);
-      all.add(hold);
-      /* ひじから先が宙に浮かないよう、画面の外の肩までつなぐ上腕 */
-      const up = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 1), new T.MeshLambertMaterial({ color: '#2b323b' }));
-      up.frustumCulled = false;
-      all.add(up);
-      return { hold, fit, up, list: [], key: '', src: null, limb: null, tip: V(0, 0, -0.7) };
-    },
-    RT = side(),
-    LF = side(),
+    kick = 0,
+    dash = 0,
+    drawn = 0;
+  const TB = Math.tan((29 * PI) / 180),
+    I1 = V(1, 1, 1),
     inv = new T.Matrix4(),
-    bx = new T.Box3(),
-    b1 = new T.Box3();
-  const seen = (o, top) => {
-    for (let p = o; p; p = p.parent) {
-      if (!p.visible) return false;
-      if (p === top) return true;
+    M = new T.Matrix4(),
+    M2 = new T.Matrix4(),
+    Qx = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), PI / 2),
+    Q0 = new T.Quaternion(),
+    BACK = V(0, 0.6, 0.8);
+  /* 部品の写し。src から見た置き場所を毎コマ写すので、回る銃身や指もそのまま動く */
+  class Copy {
+    constructor() {
+      this.g = new T.Group();
+      this.g.matrixAutoUpdate = false;
+      all.add(this.g);
+      this.key = '';
+      this.list = [];
+      this.src = null;
     }
-    return true;
+    of(src, key, skip) {
+      this.g.visible = !!src;
+      if (this.key === key) return;
+      this.key = key;
+      this.src = src;
+      this.g.clear();
+      this.list = [];
+      const walk = o => {
+        if (o !== src && skip && skip.has(o)) return;
+        if (o.isMesh && o.geometry) {
+          const c = new T.Mesh(o.geometry, o.material);
+          c.matrixAutoUpdate = false;
+          c.frustumCulled = false;
+          this.g.add(c);
+          this.list.push([c, o]);
+        }
+        for (const c of o.children) walk(c);
+      };
+      if (src) walk(src);
+      this.top = 0;
+    }
+    /* 銃の一番高い所(銃から見て)。狙う時に、照準のすぐ下へ合わせる */
+    high() {
+      if (this.top) return this.top;
+      let t = 0.5;
+      const v = V();
+      for (const [c, o] of this.list) {
+        if (!c.visible || o.material.transparent) continue;
+        const p = o.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) t = Math.max(t, -v.fromBufferAttribute(p, i).applyMatrix4(c.matrix).z);
+      }
+      return (this.top = t);
+    }
+    sync() {
+      if (!this.g.visible) return;
+      inv.copy(this.src.matrixWorld).invert();
+      for (const [c, o] of this.list) {
+        c.visible = true;
+        for (let q = o; q && q !== this.src; q = q.parent) if (!q.visible) c.visible = false;
+        c.material = (o.userData && o.userData.m0) || o.material;
+        c.matrix.multiplyMatrices(inv, o.matrixWorld);
+      }
+    }
+  }
+  /* 0=左、1=右。fo=前腕、up=上腕、it=持っている物 */
+  const arm = [0, 1].map(() => ({ fo: new Copy(), up: new Copy(), it: new Copy(), h: V(), a: V() }));
+  /* 手から肩への向き d に合わせて、骨 b(部品から見た向き)を回す。ひねりは画面の上を基準に決める */
+  const bas = (y, x) => {
+    const u = y.clone().normalize(),
+      r = x.clone().addScaledVector(u, -x.dot(u)).normalize();
+    return new T.Matrix4().makeBasis(r, u, r.clone().cross(u));
   };
-  /* limb=腕、grip=持っている物(なければ腕そのもの)。持っている物の先が画面の奥を向くように置く */
-  function copy(A, limb, grip, id) {
-    if (A.key === id) return;
-    A.key = id;
-    A.fit.clear();
-    A.list = [];
-    A.src = grip || limb;
-    A.limb = limb;
-    if (!limb) return;
-    limb.traverse(o => {
-      if (!o.isMesh || !o.geometry || o.isSprite) return;
-      const c = new T.Mesh(o.geometry, o.material);
-      c.matrixAutoUpdate = false;
-      c.frustumCulled = false;
-      A.fit.add(c);
-      A.list.push([c, o]);
-    });
-    inv.copy(A.src.matrixWorld).invert();
-    bx.makeEmpty();
-    A.src.traverse(o => {
-      if (!o.isMesh || !o.geometry || o.material.transparent || !seen(o, A.src)) return;
-      o.geometry.computeBoundingBox();
-      bx.union(b1.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(inv));
-    });
-    const f = V(0, -1, 0),
-      u = V(0, 0, -1);
-    let l = 6,
-      mz = null;
-    A.tip.set(0, 0, -0.5);
-    if (grip && !bx.isEmpty()) {
-      const z = bx.getSize(V()),
-        c = bx.getCenter(V()),
-        g = my.guns[me.wep],
-        m = g && g.m && g.o && g.m[g.o.indexOf(grip)],
-        e = m ? m.getWorldPosition(V()).applyMatrix4(inv) : c.clone().multiplyScalar(2),
-        ax = ['x', 'y', 'z'].reduce((a, b) => (z[a] > z[b] ? a : b));
-      l = z[ax];
-      if (m) mz = e;
-      f.set(0, 0, 0);
-      f[ax] = Math.sign(e[ax] - (m ? c[ax] : 0)) || -1;
-      if (ax === 'z') u.set(0, 1, 0);
+  const turn = (b, d) =>
+    new T.Quaternion().setFromRotationMatrix(bas(d, d.clone().cross(BACK)).multiply(bas(b, V(1, 0, 0)).transpose()));
+  /* 腕をまっすぐ伸ばして置く。h=手、a=肩の目安。肩が画面に入る時は、入らなくなるまで目安を下げる */
+  function reach(A, P, i, h, a, s) {
+    const hv = P.hv[i],
+      e = P.arms[i].f.position,
+      l = (hv.length() + e.length()) * s,
+      d = V();
+    a = a.clone();
+    for (let k = 0; k < 14; k++) {
+      d.copy(h).sub(a).normalize();
+      const y = h.y - d.y * l,
+        z = Math.max(0, -(h.z - d.z * l));
+      if (y < -TB * z - 0.1) break;
+      a.y -= 0.15;
     }
-    /* f を奥(-z)、u を上(+y)へ */
-    const r = V().crossVectors(f, u).normalize(),
-      M = new T.Matrix4().makeBasis(r, u, f.clone().negate());
-    A.fit.quaternion.setFromRotationMatrix(M).invert();
-    const s = Math.min(clamp(l * 0.1, 0.62, 1.05) / Math.max(l, 1), W0().type === 'melee' ? 0.1 : 1);
-    A.fit.scale.setScalar(grip ? s : 0.1);
-    if (mz) A.tip.copy(mz).multiplyScalar(s).applyQuaternion(A.fit.quaternion);
+    const q = turn(hv, d),
+      el = h.clone().addScaledVector(d, -hv.length() * s),
+      sc = I1.clone().multiplyScalar(s);
+    A.fo.g.matrix.compose(el, q, sc);
+    const q2 = turn(e, d);
+    A.up.g.matrix.compose(el.clone().addScaledVector(d, -e.length() * s), q2, sc);
   }
-  function sync(A) {
-    if (!A.src) return;
-    inv.copy(A.src.matrixWorld).invert();
-    for (const [c, o] of A.list) {
-      c.visible = seen(o, my.root.parent) || seen(o, A.src.parent);
-      c.material = (o.userData && o.userData.m0) || o.material;
-      c.matrix.multiplyMatrices(inv, o.matrixWorld);
-    }
+  /* 腕と手の長さ。カスタム機は組んだ腕を使う */
+  function body() {
+    const c = my.cu && me.mech === 'cus' ? my.cu : null,
+      g = c ? c.hold.rig : my.rig;
+    if (!g || !g.hv || me.mech === 'quad') return { arms: [], hv: [], c };
+    return { arms: c ? c.arms : [my.aL, my.aR], hv: [g.hv.L, g.hv.R], c };
   }
-  /* 今の武器を、どちらの腕が持っているか */
-  function gear() {
+  /* いま手にある物: [左, 右] と、銃の構え H */
+  function gear(P) {
     const w = me.wep,
-      g = my.guns[w],
-      t = W0().type,
-      own = { blade: my.blade, dagger: my.dag[0] },
-      G = t === 'drone' ? null : (g && g.o && g.o[0]) || (my.cu ? null : own[w]) || null,
-      G2 = (g && g.o && g.o[1]) || (w === 'dagger' && !my.cu ? my.dag[1] : null),
-      of = o => {
-        for (let p = o; p; p = p.parent) if (p === my.aR.f || p === my.aL.f) return p;
-        return o;
-      },
-      a = G ? of(G) : ['bash', 'tackle'].includes(w) ? my.aL.f : my.aR.f,
-      k = me.mech + w + me.guard;
-    copy(RT, a, G, k + (G ? G.uuid : ''));
-    const other = a === my.aL.f ? my.aR.f : my.aL.f;
-    copy(LF, G2 ? of(G2) : other, G2, k + 'L' + (G2 ? G2.uuid : ''));
-    return { t, G2, two: !G2 && t === 'gun' && !['pistol', 'revolver', 'uzi', 'mini', 'swarm'].includes(w) };
+      ml = me.mel,
+      out = [null, null],
+      G = my.guns[w];
+    let id = w,
+      o = (G && G.o) || [];
+    if (P.c) {
+      /* 肩の武器を使う間も、手の物はそのまま */
+      const g = P.c.gear[P.c.last];
+      if (g && g.hand.length) {
+        id = g.id;
+        o = g.hand;
+      } else if (P.arms.length) o = [];
+    }
+    if (w === 'nade' || me.thr > 0) out[0] = my.ball;
+    if (w === 'nade' && !P.c) return { id: w, out };
+    if (P.c && w === 'nade') o = P.arms.length ? o : [];
+    const al = { launcher: 'shotgun', flamer: 'rifle', mega: 'beam' }[id] || id,
+      H = RIG.HOLD[al];
+    if (me.mech === 'guard' && (w === 'bash' || me.guard)) out[0] = my.shield;
+    if (P.c && ((ml && ml.k === 'bash') || me.guard)) out[0] = P.arms[0] ? P.arms[0].f : null;
+    if (!P.c && w === 'blade') out[0] = my.blade;
+    else if (!P.c && w === 'dagger') [out[0], out[1]] = my.dag;
+    else if (o.length && id !== 'swarm' && id !== 'drone') {
+      out[1] = o[0];
+      if (o[1] && !out[0]) out[0] = o[1];
+    }
+    return { id, H, out };
   }
-  const live = () => on && !photo && !me.drn && !me.dead && playing && !LAUNCH.on;
+  /* 腕の写しから外す物(武器は別に写す) */
+  function held(P) {
+    const s = new Set([my.blade, ...my.dag, my.ball, my.shield]);
+    for (const k in my.guns) for (const o of my.guns[k].o) s.add(o);
+    if (P.c) for (const k in P.c.gear) for (const o of [...P.c.gear[k].hand, ...P.c.gear[k].back]) s.add(o);
+    s.delete(undefined);
+    return s;
+  }
+  const flying = () => LAUNCH.on && LAUNCH.out,
+    live = () => on && !photo && !me.drn && !me.dead && (LAUNCH.on ? flying() : playing);
   return {
     get on() {
       return on;
@@ -134,6 +176,8 @@ const FPV = (() => {
       on = v;
     },
     live,
+    S,
+    arm,
     /* 目の位置へカメラを移す */
     view(dt) {
       if (!live()) return false;
@@ -148,10 +192,13 @@ const FPV = (() => {
       my.root.visible = false;
       return true;
     },
-    draw(dt = 1 / 60) {
-      if (!live()) return;
-      const dy = Math.atan2(Math.sin(me.yaw - yaw0), Math.cos(me.yaw - yaw0)),
+    /* rise: 出撃の時に、下から構え上げる量(0=画面の外、1=いつもの位置) */
+    draw(rise = live() ? 1 : 0) {
+      if (rise <= 0) return;
+      const dt = clamp(time - drawn, 0, 0.05),
+        dy = Math.atan2(Math.sin(me.yaw - yaw0), Math.cos(me.yaw - yaw0)),
         dp = me.pitch - pit0;
+      drawn = time;
       yaw0 = me.yaw;
       pit0 = me.pitch;
       lx = damp(lx + clamp(dy, -0.2, 0.2) * 0.3, 0, 9, dt);
@@ -160,94 +207,167 @@ const FPV = (() => {
       if (W0().scope && me.ads > 0.45) return;
       C.aspect = innerWidth / innerHeight;
       C.updateProjectionMatrix();
-      const q = gear(),
+      const P = body(),
+        { id, H, out } = gear(P),
         h = me.ads,
         ml = me.mel,
         sp = Math.hypot(me.vel.x, me.vel.z),
         go = me.ground && !me.boost ? clamp(sp / 50, 0, 1) : 0,
-        dn = me.sw > 0 ? 1 : 0,
         rl = me.rel > 0 ? 1 : 0,
-        s = calm ? 0 : shake;
-      sync(RT);
-      sync(LF);
+        s0 = calm ? 0 : shake,
+        /* 持ち替え: 下から構え上げる */
+        up = 1 - clamp(me.sw * 4, 0, 1);
       bob += dt * (4 + go * 5);
       kick = damp(kick, me.recoil, 30, dt);
-      /* 全体: 歩きの揺れ、振り向きの遅れ、ダッシュの傾き */
+      dash = damp(dash, me.boost && !h && me.recoil < 0.1 ? 1 : 0, 9, dt);
       all.position.set(
-        clamp(lx, -0.09, 0.09) + Math.sin(bob) * 0.014 * go * (1 - h) + Math.sin(time * 71) * s * 0.008,
-        clamp(-ly, -0.07, 0.07) -
-          Math.abs(Math.cos(bob)) * 0.018 * go * (1 - h) +
-          Math.sin(time * 1.7) * 0.003 +
-          clamp(-me.vel.y * 0.0005, -0.03, 0.04),
+        clamp(lx, -0.07, 0.07) + Math.sin(bob) * 0.012 * go * (1 - h) + Math.sin(time * 71) * s0 * 0.006,
+        clamp(-ly, -0.05, 0.05) -
+          Math.abs(Math.cos(bob)) * 0.014 * go * (1 - h) +
+          Math.sin(time * 1.7) * 0.003 -
+          (1 - rise) * 0.7 -
+          (ml ? 0 : (1 - up) * 0.35),
         0
       );
-      all.rotation.z = damp(all.rotation.z, clamp(lx * 0.8, -0.08, 0.08) + (me.boost ? 0.03 : 0), 10, dt);
-      const set = (A, x, y, z, a, b, c, k = 16) => {
-        const p = A.hold.position,
-          r = A.hold.rotation;
-        p.set(damp(p.x, x, k, dt), damp(p.y, y, k, dt), damp(p.z, z, k, dt));
-        r.set(damp(r.x, a, k, dt), damp(r.y, b, k, dt), damp(r.z, c, k, dt));
+      all.rotation.z = damp(all.rotation.z, clamp(lx * 0.6, -0.06, 0.06), 10, dt);
+      my.root.updateMatrixWorld(true);
+      const skip = held(P),
+        key = me.mech + id + (ref.round || 0);
+      const show = i => {
+        const A = arm[i],
+          a = P.arms[i],
+          it = out[i];
+        A.it.of(it && a && it === a.f ? null : it, it ? key + it.uuid : '-');
+        if (it && a && it === a.f) A.it.g.visible = false;
+        return [A, a];
       };
-      LF.hold.visible = true;
-      if (ml) {
-        /* 近接: 刃物は左右へ振り抜き、それ以外は前へ突き出す */
-        const u = clamp((ml.swing || 0) / 0.2, 0, 1),
-          e = ml.swing < 0 ? 0 : u * u * (3 - 2 * u),
-          d = (ml.i | 0) % 2 ? -1 : 1;
-        if (['blade', 'dagger', 'saber'].includes(ml.k))
-          set(
-            RT,
-            d * lerp(0.55, -0.5, e),
-            lerp(-0.02, -0.38, e),
-            -1.1,
-            lerp(0.95, 0.1, e),
-            d * lerp(-0.5, 1.1, e),
-            d * lerp(-0.5, 0.7, e),
-            40
+      const limb = (i, yes) => {
+        const A = arm[i],
+          a = yes ? P.arms[i] : null;
+        A.fo.of(a && a.f, a ? key + a.f.uuid : '-', skip);
+        A.up.of(a && a.u, a ? key + a.u.uuid : '-', a ? new Set([a.f]) : null);
+        return !!a;
+      };
+      fl.visible = false;
+      const flash = (A, w) => {
+        const g = my.guns[w],
+          m = g && g.m && g.m[A === arm[0] ? 1 : 0];
+        if (!m || me.recoil < 0.75 || me.wep !== w) return;
+        fl.visible = true;
+        m.getWorldPosition(fl.position).applyMatrix4(M.copy(A.it.src.matrixWorld).invert()).applyMatrix4(A.it.g.matrix);
+        fl.material.rotation = R() * 6;
+      };
+      for (const i of [0, 1]) show(i);
+      if (H && out[1] && !(ml && out[0])) {
+        /* 銃: まっすぐ前へ向け、右手で握り、左手を前に添える */
+        arm[1].it.sync();
+        const o = out[1],
+          sc = o.scale.x || 1,
+          s = 0.115,
+          two = H.l && !out[0] && !(me.mech === 'guard' && ['pistol', 'uzi'].includes(id)),
+          big = H.b || 0,
+          /* 2丁持ちの左の銃 */
+          o2 = !!out[0] && out[0] === (my.guns[id] && my.guns[id].o[1]),
+          px = lerp(id === 'bazooka' ? 0.38 : 0.31, o2 ? 0.2 : 0, h),
+          py = lerp(id === 'bazooka' ? -0.33 : -0.29, -0.025 - arm[1].it.high() * s * sc, h) - dash * 0.05,
+          pz = lerp(big ? -0.72 : -0.8, -0.66, h) + kick * 0.05,
+          q = new T.Quaternion().setFromEuler(
+            new T.Euler(kick * 0.05 - rl * 0.3 - dash * 0.1, lerp(0.05, 0, h) + dash * 0.16, rl * 0.3 + dash * 0.1)
+          ),
+          at = v =>
+            V(...v)
+              .multiplyScalar(s * sc)
+              .applyQuaternion(q)
+              .add(V(px, py, pz));
+        for (const i of [0, 1]) {
+          const A = arm[i],
+            pair = i === 0 && out[0] === (my.guns[id] && my.guns[id].o[1]) && !!out[0];
+          if (i === 1 || pair) {
+            const p = V(pair ? -px : px, py, pz);
+            A.it.g.matrix.compose(p, q.clone().multiply(Qx), I1.clone().multiplyScalar(s * sc));
+            A.it.sync();
+            const r = at(H.r);
+            if (pair) r.x -= px * 2;
+            if (limb(i, true)) reach(A, P, i, r, V(pair ? -0.62 : 0.62, -0.95, 0.1), s);
+            flash(A, id);
+          } else if (two) {
+            /* リロード中は、左手だけ下へ弾倉を取りに行く */
+            const t = at(H.l);
+            if (rl) t.add(V(-0.05, -0.32 * Math.abs(Math.sin(me.rel * 3.2)), 0.12));
+            if (limb(0, true)) reach(A, P, 0, t, V(-0.62, -0.95, 0), s);
+          } else if (!out[0]) limb(0, false);
+        }
+        if (out[0] && out[0] !== (my.guns[id] && my.guns[id].o[1])) hand(0);
+      } else for (const i of [0, 1]) hand(i);
+      /* 手や前腕に付いている物: 刃、ダガー、盾、グレネード、ミニガンなど。腕ごと動かす */
+      function hand(i) {
+        const A = arm[i],
+          o = out[i],
+          m = i ? 1 : -1;
+        if (!o) {
+          limb(i, false);
+          return;
+        }
+        const s = 0.1,
+          p = V(0.4 * m, -0.36, -0.8),
+          a = V(0.5 * m, -1, -0.25),
+          k = ml ? ml.k : '',
+          cut = ['blade', 'saber', 'dagger'].includes(k),
+          mine = ml && (cut ? k !== 'dagger' || ((ml.i | 0) % 2 ? i === 1 : i === 0) : true);
+        if (mine) {
+          const u = clamp((ml.swing || 0) / 0.2, 0, 1),
+            e = ml.swing < 0 ? 0 : u * u * (3 - 2 * u);
+          if (cut) {
+            if ((ml.i | 0) === 2) {
+              /* とどめ: 上から振り下ろす */
+              p.set(0.12 * m, lerp(0.05, -0.3, e), -0.85);
+              a.set(0.3 * m, lerp(-1.1, -0.5, e), lerp(-0.75, 0.2, e));
+            } else {
+              const f = k !== 'dagger' && (ml.i | 0) % 2 ? 1 - e : e;
+              p.set(lerp(0.5, -0.32, f) * m, lerp(-0.12, -0.3, f), -0.85);
+              a.set(lerp(0.3, 0.45, f) * m, -0.95, lerp(-0.6, -0.55, f));
+            }
+          } else {
+            /* 突く・殴る */
+            p.set(0.16 * m, -0.24, lerp(-0.62, -1.15, Math.sin(e * PI * 0.75)));
+            a.set(0.5 * m, -0.75, 0.2);
+          }
+        } else if (o === my.shield || (P.arms[i] && o === P.arms[i].f)) {
+          p.set(0.27 * m, -0.2, -0.85);
+          a.set(0.4 * m, -1.1, -0.4);
+        } else if (o === my.ball) {
+          const t = me.thr > 0 ? clamp(1 - me.thr / 0.35, 0, 1) : 0;
+          p.set(lerp(0.36, 0.12, t) * m, -0.3 + Math.sin(t * PI) * 0.22, lerp(-0.8, -1.05, t));
+          a.set(0.5 * m, -1, -0.1);
+        } else if (['mini', 'pile', 'hammer', 'drill', 'charge'].includes(id)) {
+          p.set(0.36 * m, -0.36 - rl * 0.1, -0.78 + kick * 0.05);
+          a.set(0.42 * m, -0.52, 0.2);
+        }
+        const has = limb(i, true);
+        if (!has) {
+          /* 腕のない機体(四脚など)は、台座の銃だけを低く出す */
+          A.it.g.matrix.compose(V(0.34 * m, -0.34, -0.85 + kick * 0.05), Qx, I1.clone().multiplyScalar(0.1));
+          A.it.sync();
+          flash(A, id);
+          return;
+        }
+        reach(A, P, i, p, a, s);
+        if (o === P.arms[i].f) return;
+        if (o === my.ball && !my.ball.visible) A.it.g.visible = false;
+        /* 前腕から見た持ち物の位置。刃の向きは、本物の姿勢に合わせた回転を外して使う */
+        M.identity();
+        for (let q = o; q && q !== P.arms[i].f; q = q.parent)
+          M.premultiply(
+            M2.compose(q.userData.p0 || q.position, q === my.blade || q.userData.p0 ? Q0 : q.quaternion, q.scale)
           );
-        else set(RT, 0.22, -0.32, lerp(-0.8, -1.5, Math.sin(e * PI)), 0.05, 0.1, 0, 40);
-        LF.hold.visible = !!q.G2;
-        if (q.G2) set(LF, -d * lerp(0.55, -0.4, e), -0.3, -1, lerp(0.9, 0.1, e), -d * lerp(-0.5, 1, e), 0, 40);
-      } else {
-        const gun = q.t === 'gun';
-        set(
-          RT,
-          lerp(gun ? 0.34 : 0.42, gun && !q.G2 ? 0.02 : 0.3, h),
-          lerp(q.t === 'drone' ? -0.5 : -0.34, -0.285, h) - dn * 0.4 - rl * 0.1,
-          lerp(-0.92, -0.8, h),
-          (gun ? 0 : q.t === 'drone' ? -0.15 : 0.35) - dn * 0.6 - rl * 0.35,
-          lerp(0.05, 0, h),
-          rl * -0.35 + (gun ? 0 : -0.15)
-        );
-        if (q.G2) set(LF, -0.36, -0.34 - dn * 0.4 - rl * 0.2, -0.92, -dn * 0.6 - rl * 0.4, -0.05, rl * 0.3);
-        else if (me.guard) set(LF, -0.24, -0.16, -0.95, 0.9, 0.5, 0);
-        else if (q.two) {
-          /* 銃身の下へ左手を添える。リロード中は弾倉のあたりへ動く */
-          const v = RT.hold.position;
-          set(LF, v.x - 0.3, v.y - 0.26 + rl * Math.sin(time * 9) * 0.06, v.z + 0.14 + rl * 0.1, 0.35, -0.55, 0.25);
-        } else set(LF, -0.5, -0.5, -0.85, 0.3, -0.2, 0.1);
+        A.it.g.matrix.multiplyMatrices(A.fo.g.matrix, M);
+        A.it.sync();
+        flash(A, id);
       }
-      RT.fit.position.z = kick * 0.09;
-      RT.hold.rotation.x += kick * 0.035;
-      for (const [A, x] of [
-        [RT, 0.5],
-        [LF, -0.5]
-      ]) {
-        A.up.visible = (!!ml || (me.guard && A === LF)) && !!A.limb && A.hold.visible && A.list.length > 0;
-        if (!A.up.visible) continue;
-        A.hold.updateMatrix();
-        A.fit.updateMatrix();
-        inv.copy(A.src.matrixWorld).invert();
-        const e = A.limb.getWorldPosition(tmp).applyMatrix4(inv).applyMatrix4(A.fit.matrix).applyMatrix4(A.hold.matrix),
-          b = tmp2.set(x, -0.95, -0.15);
-        A.up.scale.z = e.distanceTo(b);
-        A.up.position.copy(e).add(b).multiplyScalar(0.5);
-        A.up.quaternion.setFromUnitVectors(V(0, 0, 1), b.sub(e).normalize());
+      for (const A of arm) {
+        A.fo.sync();
+        A.up.sync();
       }
-      fl.visible = me.recoil > 0.75 && q.t === 'gun';
-      if (fl.parent !== RT.hold) RT.hold.add(fl);
-      fl.position.copy(RT.tip);
-      fl.material.rotation = R() * 6;
       amb.color.copy(hemi.color);
       amb.intensity = 0.7 + hemi.intensity * 0.5;
       kl.color.copy(sun.color);

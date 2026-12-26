@@ -22,7 +22,7 @@ const camDir = V(),
   tmp = V(),
   tmp2 = V();
 const W0 = () => WEAPONS[me.wep],
-  busy = () => photo || !!me.drn || me.dead || me.stun > 0 || frozen();
+  busy = () => photo || !!me.drn || me.dead || me.stun > 0 || me.pgt > 0 || frozen();
 function reload() {
   {
     const S = me.s2;

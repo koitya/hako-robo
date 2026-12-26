@@ -450,7 +450,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     st = 0;
   const env = k === 'ring' || k === 'therm';
   if (vic.mel && !M && !env) dmg *= 0.7;
-  if (k !== 'ring') dmg *= (MECHS[ref.mech[by]].pw || 1) * ((MECHS[vic.mech] || {}).df || 1);
+  if (k !== 'ring') dmg *= (MECHS[ref.mech[by]].pw || 1) * purgeDf(to, vic);
   const face = -Math.sin(vic.yaw) * d.x - Math.cos(vic.yaw) * d.z;
   if (M) {
     if (n < clashT) return;

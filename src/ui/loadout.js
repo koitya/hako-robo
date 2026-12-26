@@ -62,7 +62,7 @@ function fixKit() {
 function applyKit() {
   fixKit();
   skin(my, null);
-  Object.assign(me, { hid: 0, hush: 0, ce: 1, drn: null, dcd: 0 });
+  Object.assign(me, { hid: 0, hush: 0, ce: 1, drn: null, dcd: 0, pgt: 0, pgq: 0 });
   const M = MECHS[kit.mech];
   me.mech = kit.mech;
   me.slots = [M.gun, kit.far, kit.near, kit.mel === 'own' || M.dango ? M.mel : kit.mel, 'nade'];

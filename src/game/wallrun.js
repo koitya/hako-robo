@@ -169,6 +169,7 @@ function pose(B, m, dt, mv, fx, fz) {
     m.boost = b;
     B.wn = (B.wn || V()).copy(w.n);
   } else pose0(B, m, dt, mv, fx, fz);
+  if (m.mech === 'haya') hayaDraw(B, m, dt);
   /* 格納庫の点検(hm)では launch.js が動かす */
   if (m !== hm && B.rig && m.mech !== 'dango') {
     const rs = B.cu ? B.cu.rigs : [B.rig];

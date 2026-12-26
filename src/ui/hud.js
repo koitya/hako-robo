@@ -207,7 +207,7 @@ function hud() {
     const o = $('ckg'),
       M = MECHS[me.mech],
       ch = me.cs && me.chip,
-      on = !me.dead && !!(M.cloak || M.bell || M.raid || M.bow || M.dango || M.pg || M.pn || ch);
+      on = !me.dead && !!(M.cloak || M.bell || M.raid || M.bow || M.dango || M.pg || M.pn || M.haya || ch);
     o.hidden = !on;
     if (on) {
       let e, c, t;
@@ -246,6 +246,10 @@ function hud() {
             : d.b > 0
               ? 'C 加速器を切り離す'
               : '全部捨てた! 身軽';
+      } else if (M.haya) {
+        e = me.gauge / 100;
+        c = me.fm ? 'on f' : me.gauge < HAYA.min || me.over ? 'no f' : 'f';
+        t = me.fm ? 'C 人型へ / Shift 加速 / S 減速' : 'C 飛行形態へ変形';
       } else if (M.bell) {
         const q = me.bcd || 0;
         e = me.bell ? me.bell.t / BELL.time : 1 - q / BELL.cool;

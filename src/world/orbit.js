@@ -179,8 +179,17 @@ function mkOrbit(W, sol) {
           if (rnd() > 0.12)
             L.push([7.2, 7.2, 2.2, a - w / 2 + 4 + i * 8, y - 16 + j * 8, b, rnd() < 0.5 ? '#1f3a68' : '#28487c']);
     });
+  const O = { S, L, glow, plate, CY };
+  both(-420, -60, (a, b) => orbitDock(O, a, b));
+  both(190, -400, (a, b, s) => orbitGun(O, a, b, s));
   /* 小惑星 */
   for (const [x, y, z, r] of [
+    [-470, 210, 190, 44],
+    [-330, 90, 430, 40],
+    [470, 80, 60, 30],
+    [60, 230, 440, 34],
+    [330, 60, 250, 26],
+    [-120, 40, 470, 28],
     [-150, 150, 130, 46],
     [-250, 90, 40, 34],
     [-290, 200, 190, 40],
@@ -249,7 +258,7 @@ function mkOrbit(W, sol) {
     Q = new T.Quaternion();
   for (let i = 0; i < 420; i++) {
     const a = rnd() * PI * 2,
-      d = 520 + rnd() * 900,
+      d = 700 + rnd() * 900,
       r = 3 + rnd() ** 3 * 42;
     M4.compose(
       V(Math.cos(a) * d, CY + (rnd() - 0.5) * 190 + Math.sin(a * 2) * 90, Math.sin(a) * d),

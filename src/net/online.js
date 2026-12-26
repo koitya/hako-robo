@@ -40,7 +40,7 @@ let ref = freshRef(),
 function ringNow() {
   if (!net.on || !['count', 'fight', 'end'].includes(ref.phase)) return 0;
   const t = ref.phase === 'count' ? 0 : (performance.now() - fightAt) / 1000 - TUNE.ringWait;
-  return t < 0 ? TUNE.ringR : t < 45 ? lerp(TUNE.ringR, 75, t / 45) : Math.max(1, lerp(75, 0, (t - 45) / 30));
+  return t < 0 ? TUNE.ringR : t < 90 ? lerp(TUNE.ringR, 75, t / 90) : Math.max(1, lerp(75, 0, (t - 90) / 60));
 }
 const outside = p => Math.hypot(p.x - ref.ring[0], p.z - ref.ring[1]) > ringNow();
 const send = m => {
@@ -243,6 +243,11 @@ function hear(m) {
       const n = V(num(m.n[0], 1), 0, num(m.n[1], 1));
       if (n.lengthSq() > 0.3) ri.wr = { n: n.normalize() };
     }
+    ri.wire = Array.isArray(m.u) ? { p: vec(V(), m.u) } : null;
+    if (Array.isArray(m.l)) {
+      if (!ri.bell) ri.bell = { p: V() };
+      vec(ri.bell.p, m.l);
+    } else ri.bell = null;
     /* 宇宙空間の噴射: 向きと強さ */
     ri.pw = 0;
     if (Array.isArray(m.j)) {
@@ -301,6 +306,15 @@ function hear(m) {
     if (ri.alive) shockFx(vec(V(), m.p), vec(V(), m.d, 1).normalize(), clamp(num(m.a, 1), 0, 1), false);
     return;
   }
+  if (m.t === 'y') {
+    if (!ri.alive) return;
+    if (m.k === 'd' && ri.mech === 'cuo') decoyOn(false, vec(V(), m.p), num(m.y));
+    else if (m.k === 'p') {
+      ropeFx(1, vec(V(), m.p));
+      from(ri.pos, 260, n => tone('square', 1300, 260, 0.14, 0.2 * n));
+    }
+    return;
+  }
   if (m.t === 'dk') {
     if (me.drn) {
       popN('missile', me.drn.p.clone(), 0, false);
@@ -317,6 +331,7 @@ function hear(m) {
         if (JSON.stringify(b) !== JSON.stringify(theirs.b)) {
           theirs.b = b;
           MECHS.cuo = CUS.mech(b);
+          if (b.chip === 'decoy') decoyReady(false);
         }
         theirs.mech = 'cuo';
       }
@@ -428,7 +443,7 @@ function judge(by, to, k, a, life, d, i = 0) {
       return;
     }
     if (!hi && face > 0.45 && k !== 'pile') {
-      if (!MECHS[ref.mech[to]].bkg) dmg += 33;
+      if (!MECHS[ref.mech[to]].bkg) dmg += 20;
       e.bk = 1;
     }
     e.kb = H.kb;
@@ -459,6 +474,8 @@ function judge(by, to, k, a, life, d, i = 0) {
     stunOk[to] = n + (st + TUNE.stunGuard) * 1000;
   }
   if (w.push && a > 0.4 && !e.blk) e.kb = w.push * a;
+  /* 引き寄せ: 遠いほど強く引く */
+  if (k === 'pull' && !e.blk) e.kb = -(35 + 105 * a);
   e.st = st;
   e.a = dmg;
   if (k !== 'ring' && dmg > 0) {
@@ -615,6 +632,12 @@ setInterval(() => {
         ch = false;
       }
   });
+  /* 鈴蘭の鈴: 輪の中にいる間だけ、置いた本人を回復 */
+  for (const j of [0, 1])
+    if (ref.alive[j] && MECHS[ref.mech[j]].bell && ref.hp[j] < ref.max[j] && inBell(P[j])) {
+      ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + BELL.heal * dt);
+      ch = true;
+    }
   for (const j of [0, 1])
     if (ref.sh[j] < SHIELD && n - hitAt[j] > 2000 && !P[j].guard) {
       ref.sh[j] = Math.min(SHIELD, ref.sh[j] + 22 * dt);
@@ -677,6 +700,10 @@ const sendK = () => send({ t: 'k', c: kit.mech, b: kit.mech === 'cus' ? CUS.mine
   };
 function spawnMe(a) {
   resetLifts();
+  me.wire = me.bell = null;
+  me.bcd = me.xcd = 0;
+  decoyOff(true);
+  decoyOff(false);
   me.fl = false;
   me.adt = 0;
   me.pos.set(num(a[0]), num(a[1]), num(a[2]));
@@ -859,7 +886,8 @@ function apply(r, e) {
               }[e.k] || 0) * (e.blk ? 0.3 : 1);
         me.vel.addScaledVector(d, kb);
         if (heavy && e.k !== 'sniper') me.vel.y += 14;
-        if (st) {
+        /* 抜け出した直後は、続きを食らってもひるまない */
+        if (st && !(me.esT > 0)) {
           me.stun = st;
           me.esc = !!e.esc;
           me.ham = null;
@@ -1042,6 +1070,8 @@ setInterval(() => {
     h: me.ham ? [me.ham.ph === 'spin' ? 0 : me.ham.ph === 'out' ? 1 : 2, ...me.ham.p.toArray().map(f)] : 0,
     j: MP.zero && me.pw > 0 && me.th ? [...me.th.toArray().map(f), f(me.pw)] : 0,
     n: me.wr ? [f(me.wr.n.x), f(me.wr.n.z)] : 0,
+    u: me.wire ? me.wire.p.toArray().map(f) : 0,
+    l: me.bell ? me.bell.p.toArray().map(f) : 0,
     d: me.drn ? [...me.drn.p.toArray().map(f), f(me.drn.yaw), f(me.drn.pitch)] : 0,
     e: [WK.indexOf(kit.far), WK.indexOf(kit.near), WK.indexOf(kit.mel), NK.indexOf(me.nk)],
     k2: m ? m.k : 0,

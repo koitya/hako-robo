@@ -160,6 +160,15 @@ function pose(B, m, dt, mv, fx, fz) {
     m.boost = b;
     B.wn = (B.wn || V()).copy(w.n);
   } else pose0(B, m, dt, mv, fx, fz);
+  /* 格納庫の点検(hm)では launch.js が動かす */
+  if (m !== hm && B.rig) {
+    const rs = B.cu ? B.cu.rigs : [B.rig];
+    if (B.gk !== rs[0]) {
+      B.gk = rs[0];
+      B.gs2 = {};
+    }
+    RIG.gimbal(rs, B.gs2, m, dt, B.root.visible && !(B === my && FPV.live()));
+  }
   B.ww = damp(B.ww || 0, w ? 1 : 0, 11, dt);
   if (B.ww < 0.01 || !B.wn) return;
   wqA.set(B.wn.z, 0, -B.wn.x);

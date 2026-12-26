@@ -366,6 +366,22 @@ const RIG = (() => {
         for (const [a, n] of TG) if (i >= a) o.userData.tag = n;
       });
   let CUR;
+  /* 背中の部品のしるし。間に足した物は胴と別の組(rig.bk)になり、カスタムで付け替えられる */
+  const bkIn = p => (p.userData.b0 = p.children.length),
+    bkOut = (r, p) => {
+      const l = p.children.slice(p.userData.b0);
+      if (p === r) {
+        for (const o of l) o.userData.bk = 1;
+        return;
+      }
+      const g = new T.Group();
+      g.position.copy(p.position);
+      g.rotation.copy(p.rotation);
+      g.scale.copy(p.scale);
+      for (const o of l) g.add(o);
+      g.userData.bk = 1;
+      r.add(g);
+    };
   const B = {};
   /* ===== 標準 ===== */
   B.fast = P => {
@@ -901,6 +917,7 @@ const RIG = (() => {
       0.09,
       Y
     );
+    bkIn(t);
     /* 背中: 弾倉のドラムと排気 */
     add(t, blob(3.8, 4.2, 1.6), dk, [0, 0.1, -3.1]);
     add(t, cyl(1.15, 1.15, 5.0, 'x', 20), K, [0, 2.75, -3.0]);
@@ -910,6 +927,7 @@ const RIG = (() => {
       nozzle(t, [s * 1.1, -1.9, -3.5], 0.85, 1.5, [0.45, 0, 0]);
       nozzle(t, [s * 1.25, 0.6, -3.9], 0.55, 1.1, [1.0, 0, 0]);
     }
+    bkOut(r, t);
     for (const s of S2) {
       const tl = [0, 0, s * 0.07];
       /* 縦長の六角の肩。上に背の高い排気板 */
@@ -1123,12 +1141,14 @@ const RIG = (() => {
     add(r, blob(1.1, 1.2, 0.35, { bot: 0.5 }), K, [0, 13.75, 0.88], [-0.06, 0, 0]);
     for (const s of S2) add(r, blob(1.0, 0.95, 0.5, { bot: 0.7 }), W, [s * 0.65, 14.2, 0.85], [-0.1, s * 0.25, 0]);
     add(r, blob(1.5, 1.7, 0.9), K, [0, 13.9, -1.1]);
+    bkIn(r);
     /* 背中: 折りたたんだ主翼スラスター */
     for (const s of S2) {
       add(r, blob(0.5, 4.4, 1.5, { top: 1, bot: 0.45, sh: 0.4 }), W, [s * 1.35, 13.0, -2.0], [0.35, 0, s * 0.34]);
       add(r, blob(0.54, 1.0, 1.3), R, [s * 1.95, 11.3, -2.65], [0.35, 0, s * 0.34]);
       nozzle(r, [s * 0.55, 12.9, -1.75], 0.38, 0.8, [0.45, 0, 0]);
     }
+    bkOut(r, r);
     tag('head'); /* 頭: 兜型。面は黒いガラスで、目は光の線 */
     add(r, cyl(0.28, 0.34, 0.8, 'y', 10), rb, [0, 15.2, 0]);
     add(r, blob(2.0, 1.9, 2.2, { top: 0.78, bot: 0.62, belly: 0.1 }), W, [0, 16.4, -0.05]);
@@ -1778,6 +1798,7 @@ const RIG = (() => {
     add(r, blob(0.75, 0.18, 0.95, { b: 0.05 }), K, [0, 18.93, -0.05]);
     add(r, blob(0.1, 1.1, 0.45, { top: 0.6, b: 0.03 }), O, [0.8, 18.8, -0.2], [-0.2, 0, -0.1]);
     for (const o of r.children.slice(n0)) o.position.y -= 0.42;
+    bkIn(r);
     /* 背中: 発進台と予備のドローン、噴射口 */
     tag('torso');
     add(r, blob(3.4, 3.6, 1.3), dk, [0, 14.9, -2.35]);
@@ -1801,6 +1822,7 @@ const RIG = (() => {
         }
     }
     add(r, cyl(0.09, 0.09, 2.4, 'y', 6), st, [-1.7, 18.2, -2.3]);
+    bkOut(r, r);
     /* 肩: 水平に張った小ぶりの装甲。外側をわずかに上げる */
     for (const s of S2) {
       const g = new T.Group();
@@ -2081,12 +2103,14 @@ const RIG = (() => {
         0.13
       );
     }
+    bkIn(t);
     add(t, blob(3.4, 2.8, 1.3), dk, [0, 0.1, -2.5]);
     for (const s of S2) {
       nozzle(t, [s * 1.0, -1.5, -2.8], 0.75, 1.4, [0.45, 0, 0]);
       add(t, cyl(0.55, 0.55, 2.6, 'y', 14), W, [s * 1.0, 0.7, -3.1]);
       add(t, cyl(0.58, 0.58, 0.3, 'y', 14), O, [s * 1.0, 1.3, -3.1]);
     }
+    bkOut(r, t);
     /* 襟と頭: 低い兜に、横長の目と防護格子 */
     add(
       t,
@@ -2388,6 +2412,7 @@ const RIG = (() => {
     }
     label(r, '07', '#f1ead9', 1.5, [0, 13.7, 2.0], [-0.1, 0, 0]);
     tiger(r, 2.3, [0, 12.6, 1.2]);
+    bkIn(r);
     /* 背中: 冷却板と燃料缶、噴射口、2本の筒 */
     add(r, blob(3.2, 3.1, 1.3), dk, [0, 14.2, -2.05]);
     for (let i = 0; i < 5; i++) add(r, blob(1.7, 0.16, 0.16, { b: 0.03 }), st, [0, 13.7 + i * 0.34, -2.74]);
@@ -2400,6 +2425,7 @@ const RIG = (() => {
       add(r, cyl(0.2, 0.2, 1.9, 'y', 10), st, [x, 16.5, -2.1], [-0.12, 0, 0]);
       add(r, cyl(0.26, 0.26, 0.6, 'y', 10), rb, [x, 17.4, -2.22], [-0.12, 0, 0]);
     }
+    bkOut(r, r);
     /* 作業用の小腕: 胴の下から前へ畳んだ2本。3本爪 */
     for (const s of S2) {
       const a = [s * 1.35, 12.55, 1.0],
@@ -2842,9 +2868,11 @@ const RIG = (() => {
     }
     /* 襟: 低い。首は見せない */
     add(r, blob(1.9, 0.55, 1.7, { top: 0.85 }), dk, [0, 15.5, 0]);
+    bkIn(r);
     /* 背中 */
     add(r, blob(2.6, 2.4, 1.1), dk, [0, 14.1, -1.75]);
     for (const s of S2) nozzle(r, [s * 0.75, 12.95, -2.0], 0.5, 1.0, [0.4, 0, 0]);
+    bkOut(r, r);
     /* 頭: 角ばった兜、暗い面に細い双眼、片側へ寄せた刃 */
     tag('head');
     add(r, cyl(0.5, 0.6, 0.35, 'y', 12), rb, [0, 15.8, 0]);
@@ -3290,12 +3318,14 @@ const RIG = (() => {
         add(r, cyl(0.42, 0.42, 0.3, 'y', 10), st, p, [0.4, 0, s * 0.6]);
     }
     add(r, blob(3.6, 0.6, 2.6, { b: 0.18 }), K, [0, 15.35, 0]);
+    bkIn(r);
     /* 背中: 大きな箱と太い噴射口 */
     add(r, blob(3.4, 3.0, 1.6, { b: 0.25 }), K, [0, 13.9, -2.3]);
     for (const s of S2) {
       nozzle(r, [s * 0.95, 12.3, -2.6], 0.78, 1.3, [0.4, 0, 0]);
       add(r, cyl(0.4, 0.4, 1.2, 'y', 10), dk, [s * 1.1, 15.6, -2.3]);
     }
+    bkOut(r, r);
     /* 頭: 首なしで胴に沈む。角ばった兜に、横へ動く1つ目の溝 */
     tag('head');
     add(r, cyl(1.0, 1.15, 0.35, 'y', 14), rb, [0, 15.65, 0.05]);
@@ -3923,6 +3953,7 @@ const RIG = (() => {
         0,
         s * -0.4
       );
+      bkIn(r);
       /* 背中の長い安定翼 */
       q(
         r,
@@ -3968,8 +3999,11 @@ const RIG = (() => {
         s * 0.3
       );
       nozzle(r, [s * 0.62, 13.0, -1.75], 0.42, 0.95, [0.45, 0, 0]);
+      bkOut(r, r);
     }
+    bkIn(r);
     q(r, blob(1.7, 2.1, 0.9), dk, 0, 14.2, -1.45);
+    bkOut(r, r);
     q(r, blob(1.3, 0.5, 1.2, { top: 0.8 }), dk, 0, 15.5, 0);
     tag('head');
     q(r, cyl(0.38, 0.46, 0.4, 'y', 12), rb, 0, 15.85, 0);
@@ -4350,15 +4384,19 @@ const RIG = (() => {
         Y
       );
       q(r, blob(0.9, 2.2, 1.2, { b: 0.12 }), dk, s * 1.5, 14.0, -1.9);
+      bkIn(r);
       nozzle(r, [s * 1.5, 12.75, -2.0], 0.5, 1.0, [0.35, 0, 0]);
+      bkOut(r, r);
     }
     q(r, blob(3.4, 0.5, 0.36, { b: 0.08 }), Y, 0, 12.85, 1.78, 0.3);
     for (let i = -3; i < 4; i++) q(r, blob(0.2, 0.52, 0.1, { b: 0.02 }), rb, i * 0.46, 12.85, 1.96, 0.3, 0, 0.5);
+    bkIn(r);
     /* 背中の巻き上げ機 */
     q(r, cyl(0.7, 0.7, 1.7, 'x', 16), Y, 0, 14.4, -2.1);
     for (const x of [-0.5, -0.25, 0, 0.25, 0.5])
       q(r, new T.TorusGeometry(0.72, 0.06, 6, 18), rb, x, 14.4, -2.1, 0, PI / 2);
     label(r, '作業中', '#20262e', 1.9, [0, 15.05, -1.95], [0, PI, 0]);
+    bkOut(r, r);
     q(r, blob(2.0, 0.4, 1.6, { top: 0.9, b: 0.1 }), dk, 0, 15.4, -0.2);
     tag('head');
     q(r, cyl(0.5, 0.55, 0.35, 'y', 14), rb, 0, 15.75, -0.1);
@@ -4756,7 +4794,9 @@ const RIG = (() => {
         s * -0.1,
         s * -0.24
       );
+      bkIn(r);
       nozzle(r, [s * 0.9, 12.8, -2.15], 0.6, 1.15, [0.4, 0, 0]);
+      bkOut(r, r);
     }
     q(
       r,
@@ -4777,6 +4817,7 @@ const RIG = (() => {
       0
     );
     q(r, blob(2.4, 0.5, 2.0, { b: 0.1 }), dk, 0, 15.4, -0.1);
+    bkIn(r);
     /* 背の3枚板。陣羽織のように広がる */
     q(r, blob(3.0, 2.4, 1.1), dk, 0, 14.0, -1.9);
     for (const x of [-1, 0, 1]) {
@@ -4805,6 +4846,7 @@ const RIG = (() => {
       );
       q(r, blob(2.0, 0.24, 0.4, { b: 0.05 }), O, x * 2.42, 9.05, -3.45 + Math.abs(x) * 0.35, 0.15, x * 0.22, x * 0.14);
     }
+    bkOut(r, r);
     tag('head');
     q(r, cyl(0.55, 0.6, 0.4, 'y', 12), rb, 0, 15.8, 0);
     q(
@@ -5356,7 +5398,9 @@ const RIG = (() => {
         0.13,
         s > 0 ? rb : lite('#b3392c')
       );
+      bkIn(r);
       nozzle(r, [s * 0.85, 12.75, -1.9], 0.6, 1.2, [0.35, 0, 0]);
+      bkOut(r, r);
     }
     /* 炉 */
     q(r, cyl(0.86, 0.86, 0.6, 'z', 22), F2, 0, 13.85, 1.05);
@@ -5407,6 +5451,7 @@ const RIG = (() => {
       0.06
     );
     q(r, blob(2.5, 1.9, 1.1, { b: 0.18 }), F2, 0, 14.1, -1.5);
+    bkIn(r);
     /* 背中に折りたたんだ整備アームが2本 */
     for (const s of S2) {
       q(r, cyl(0.42, 0.42, 0.7, 'x', 14), Y, s * 1.45, 15.0, -1.9);
@@ -5438,6 +5483,7 @@ const RIG = (() => {
           z > 0 ? 0 : PI
         );
     }
+    bkOut(r, r);
     tag('head');
     q(r, cyl(0.45, 0.55, 0.45, 'y', 12), rb, 0, 15.4, -0.1);
     q(r, blob(1.25, 0.85, 1.45, { b: 0.16 }), dk, 0, 16.0, -0.1);
@@ -5996,11 +6042,14 @@ const RIG = (() => {
         0,
         s * 0.5
       );
+      bkIn(r);
       /* 水流推進器 */
       q(r, cyl(0.95, 0.85, 2.2, 'y', 14), W, s * 1.35, 13.3, -2.75, 0.24);
       q(r, cyl(1.02, 1.02, 0.3, 'y', 14), K, s * 1.35, 14.1, -2.55, 0.24);
       nozzle(r, [s * 1.35, 11.95, -3.05], 0.8, 1.2, [0.3, 0, 0], '#8fe8ff');
+      bkOut(r, r);
     }
+    bkIn(r);
     /* 背びれ */
     q(
       r,
@@ -6037,6 +6086,7 @@ const RIG = (() => {
       14.6,
       0
     );
+    bkOut(r, r);
     label(r, '潜3', '#f1ead6', 1.3, [2.05, 14.15, 2.3], [-0.35, 0.45, 0]);
     tag('head');
     /* 頭: 胴に沈む低い司令塔 */
@@ -6391,6 +6441,7 @@ const RIG = (() => {
       r.add(g);
       q(g, blob(0.62, 0.75, 0.13, { b: 0.04, bot: 0.7 }), i % 2 ? W : K, 0, 0.18, 0.95, 0.75);
     }
+    bkIn(r);
     /* 背中: 大きな結び目の形の推進器 */
     q(r, blob(1.0, 1.0, 0.8, { b: 0.2 }), O, 0, 13.3, -1.35);
     for (const s of S2) {
@@ -6439,6 +6490,7 @@ const RIG = (() => {
       );
       nozzle(r, [s * 0.6, 12.5, -1.65], 0.36, 0.8, [0.45, 0, 0]);
     }
+    bkOut(r, r);
     tag('head');
     q(r, cyl(0.24, 0.3, 0.75, 'y', 12), rb, 0, 15.6, 0);
     q(r, orb(0.92, 0.98, 0.95, 18, 12), W, 0, 16.6, 0);
@@ -6898,6 +6950,75 @@ const RIG = (() => {
     }
     for (const o of rig.nzS) o.visible = !on;
   }
+  /* 噴射口の首振り。加速する向きの逆へ、1本ずつバネで振れる(行き過ぎて戻る)。止まったら元の1つの塊に戻す */
+  const gF = V(),
+    gA = V(),
+    gT = V(),
+    gQ = new T.Quaternion(),
+    gM = new T.Matrix4(),
+    DN = V(0, -1, 0);
+  function gimbal(rs, st, m, dt, seen) {
+    const act = seen && !m.dead && (m.boost || m.jet || m.zj || m.tb > 0);
+    st.v = st.v || m.vel.clone();
+    st.a = st.a || V();
+    if (dt > 0) {
+      gA.copy(m.vel).sub(st.v).divideScalar(Math.max(dt, 0.004)).clampLength(0, 420);
+      st.a.lerp(gA, 1 - Math.exp(-14 * dt));
+      st.v.copy(m.vel);
+    }
+    st.t = act ? 0.7 : Math.max(0, (st.t || 0) - dt);
+    const on = st.t > 0 && seen;
+    if (on !== !!st.on) {
+      st.on = on;
+      for (const r of rs) {
+        for (const q of r.piv) {
+          q.children[0].visible = on;
+          if (!on) q.quaternion.copy(q.userData.q);
+          q.userData.s = null;
+        }
+        for (const o of r.nzS) o.visible = !on;
+      }
+    }
+    if (!on) return;
+    /* 炎を向けたい向き */
+    gF.copy(st.a)
+      .multiplyScalar(-1 / 130)
+      .clampLength(0, 1.3);
+    if (act) {
+      const l = m.vel.length();
+      if (m.boost && l > 5) gF.addScaledVector(m.vel, -0.75 / l);
+      gF.y -= m.jet ? 1.1 : 0.3;
+    } else gF.y -= 0.8;
+    const h = Math.min(dt, 0.034) / 2;
+    let i = 0;
+    for (const r of rs)
+      for (const q of r.piv) {
+        const u = q.userData,
+          k = i++;
+        /* カスタムで使わなかった部位の物 */
+        if (!q.parent) continue;
+        if (!u.d) u.d = DN.clone().applyQuaternion(u.q);
+        if (!u.s) {
+          u.s = u.d.clone();
+          u.w = V();
+        }
+        gQ.setFromRotationMatrix(gM.extractRotation(q.parent.matrixWorld)).invert();
+        gT.copy(gF).applyQuaternion(gQ);
+        /* 1本ずつ少し違う向きと速さにして、ばらばらに動いて見せる */
+        gT.x += Math.sin(time * 9 + k * 2.1) * 0.16;
+        gT.z += Math.cos(time * 7.3 + k * 1.7) * 0.16;
+        gT.normalize();
+        const a = Math.acos(clamp(gT.dot(u.d), -1, 1));
+        if (a > 1.05) gT.lerp(u.d, 1 - 1.05 / a).normalize();
+        const K = 210 + (k % 3) * 60;
+        for (let j = 0; j < 2; j++) {
+          u.w.addScaledVector(gA.copy(gT).sub(u.s), K * h).multiplyScalar(Math.exp(-9 * h));
+          u.s.addScaledVector(u.w, h);
+        }
+        u.s.normalize();
+        q.quaternion.setFromUnitVectors(u.d, u.s).multiply(u.q);
+      }
+  }
   function build(kind, team, eyeC) {
     const D = B[kind](PAL[kind][team]),
       Y = new T.Matrix4().makeRotationY(PI),
@@ -6928,6 +7049,7 @@ const RIG = (() => {
     };
     mk('torso', 'hips', TR(V(0, D.W, 0)));
     mk('head', 'torso', TR(V(0, D.K, 0)));
+    mk('back', 'torso', TR(V(0, D.W, 0)));
     const leg = {},
       arm = {};
     for (const k of D.quad ? ['L', 'R', 'P', 'Q'] : ['L', 'R']) {
@@ -7025,7 +7147,7 @@ const RIG = (() => {
         return;
       }
       const bx = new T.Box3().setFromObject(c, true).getCenter(V());
-      const n = u.noz ? pick(V().setFromMatrixPosition(c.matrixWorld), tag) : pick(bx, tag),
+      const n = u.bk ? 'back' : u.noz ? pick(V().setFromMatrixPosition(c.matrixWorld), tag) : pick(bx, tag),
         inv = rest[n].clone().invert();
       if (u.slide) {
         slide = { n, c, inv };
@@ -7118,7 +7240,10 @@ const RIG = (() => {
     }
     const fade = [];
     for (const q of piv) {
-      bake(q.children[0], q.userData.l, all);
+      const out = [];
+      bake(q.children[0], q.userData.l, out);
+      all.push(...out);
+      if (q.parent === nodes.torso || q.parent === nodes.back) fade.push(...out);
       q.userData.l = null;
     }
     for (const n in nz) {
@@ -7126,13 +7251,13 @@ const RIG = (() => {
       bake(nodes[n], nz[n], out);
       nzS.push(...out);
       all.push(...out);
-      if (n === 'torso') fade.push(...out);
+      if (n === 'torso' || n === 'back') fade.push(...out);
     }
     for (const n in seg) {
       const out = [];
       bake(nodes[n], seg[n], out);
       all.push(...out);
-      if (n === 'torso' || n === 'uL' || n === 'uR' || n === 'head') fade.push(...out);
+      if (n === 'torso' || n === 'back' || n === 'uL' || n === 'uR' || n === 'head') fade.push(...out);
     }
     /* 関節をまたぐシリンダー: 筒は上側、棒は下側に付き、互いの方を向く */
     for (const q of pist) {
@@ -7248,6 +7373,7 @@ const RIG = (() => {
       Rr: leg.R,
       torso: nodes.torso,
       head: nodes.head,
+      bk: nodes.back,
       aL: arm.L,
       aR: arm.R,
       flames,
@@ -8626,6 +8752,7 @@ const RIG = (() => {
 
   return {
     tilt,
+    gimbal,
     reach,
     HOLD,
     X: {

@@ -554,6 +554,11 @@ const spark = (f, p) => {
   stop = Math.max(stop, 0.02);
 };
 function hurt(f, d, p, mel) {
+  if (f.decoy) {
+    spark(f, p);
+    f.hp = 0;
+    return;
+  }
   if (f.rival) {
     spark(f, p);
     stop = Math.max(stop, 0.09);
@@ -758,23 +763,24 @@ function meleeStep(dt, p, v) {
       }
   }
   /* 連撃: 空振りでも、振るたびに向いている方へ踏み込む。最後の1発で必ず一段落 */
+  /* 続きが追うのは近くの相手だけ。抜け出した相手には届かない */
   if (ml.next && ml.i < M.hits.length - 1 && ml.swing > M.gap) {
     ml.i++;
     ml.swing = 0;
     ml.done = ml.hit = ml.next = false;
     ml.was = true;
-    const near = ml.f && ml.f.alive && ml.f.pos.distanceTo(p) < 50;
+    const near = ml.f && ml.f.alive && ml.f.pos.distanceTo(p) < 30;
     if (!near) {
       ml.f = null;
       for (const f of foes)
-        if (f.alive && f.pos.distanceTo(p) < 65 && tmp.copy(f.pos).sub(p).normalize().angleTo(camDir) < 0.7) ml.f = f;
+        if (f.alive && f.pos.distanceTo(p) < 30 && tmp.copy(f.pos).sub(p).normalize().angleTo(camDir) < 0.7) ml.f = f;
     }
     if (!ml.f) {
       ml.d
         .copy(camDir)
         .setY(me.ground ? 0 : camDir.y)
         .normalize();
-      v.copy(ml.d).multiplyScalar(135);
+      v.copy(ml.d).multiplyScalar(95);
       fovK = 0.9;
     } else {
       ml.d.copy(ml.f.pos).sub(p);

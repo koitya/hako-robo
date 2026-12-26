@@ -9,9 +9,9 @@ const TUNE={
  shake:1, sens:.0021, targets:14,
  slide:1.1, brake:2.4,                // 走りより速い時の勢いの減り方。進む向きへ押している時 / 手を離した時(小さいほど長く滑る)
  adsWalk:.6, switchT:.3,             // 狙い中の歩き倍率 / 武器の持ち替え秒
- escCost:25, meleeGuard:1.4,         // 連撃から抜ける時のブースト消費 / 連撃を食らい切った後にひるまない秒
+ escCost:10, meleeGuard:2.2,         // 連撃から抜ける時のブースト消費 / 連撃を食らい切った後にひるまない秒
  /* 対戦 */ hp:125, winAt:3, lead:2, last:5, count:3, pick:45, repick:30, // 耐久 / 先取 / 必要な差 / 最終決着の本数 / カウントダウン / 最初の武器選択 / 合間の武器選択
- stunGuard:2, ringWait:70, ringR:480, ringDmg:7.5       // スタン後の耐性秒 / リング開始秒 / 最初の半径 / 外にいる時の毎秒ダメージ
+ stunGuard:2, ringWait:100, ringR:480, ringDmg:7.5       // スタン後の耐性秒 / リング開始秒 / 最初の半径 / 外にいる時の毎秒ダメージ
 };
 /* 武器。dmg は1発の最大値。hip は覗かずに撃った時の倍率、near〜far で威力が far 倍率 low まで落ちる(覗くと落ちない) */
 const WEAPONS={
@@ -53,9 +53,9 @@ const WEAPONS={
 };
 /* 近接。hits が連撃の1発ごと: d=威力 st=スタン kb=吹き飛ばし。gap=次が出るまで rec=当てた後の隙 miss=空振りの隙 wind=溜め */
 const MEL={
- saber:{range:150,speed:255,reach:29,hits:[{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:25,st:.36,kb:110}],gap:.27,rec:.45,miss:.75,cool:1.5},
- blade:{range:135,speed:230,reach:25,hits:[{d:15,st:.46,kb:20},{d:15,st:.46,kb:20},{d:25,st:.36,kb:110}],gap:.34,rec:.45,miss:.75,cool:1.5},
- dagger:{range:125,speed:290,reach:22,hits:[{d:10,st:.34,kb:12},{d:10,st:.34,kb:12},{d:18,st:.3,kb:85}],gap:.22,rec:.38,miss:.5,cool:1.0},
+ saber:{range:115,speed:255,reach:29,hits:[{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:20,st:.36,kb:110}],gap:.27,rec:.5,miss:.85,cool:2.6},
+ blade:{range:95,speed:215,reach:23,hits:[{d:12,st:.42,kb:20},{d:12,st:.42,kb:20},{d:20,st:.36,kb:120}],gap:.34,rec:.55,miss:.9,cool:2.8},
+ dagger:{range:100,speed:290,reach:22,hits:[{d:10,st:.34,kb:12},{d:10,st:.34,kb:12},{d:18,st:.3,kb:85}],gap:.22,rec:.42,miss:.6,cool:1.9},
  tackle:{range:0,dur:.5,speed:200,reach:18,hits:[{d:45,st:.5,kb:150}],wind:.32,rec:.6,miss:.9,cool:2.4},
  bash:{range:80,speed:190,reach:23,hits:[{d:12,st:.62,kb:14},{d:20,st:.55,kb:95}],gap:.42,rec:.6,miss:.8,cool:1.7},
  drill:{range:95,speed:210,reach:22,hits:[{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:14,st:.36,kb:80}],gap:.15,rec:.5,miss:.6,cool:1.6},
@@ -80,7 +80,7 @@ const NADES={
 const ONE={pistol:5,uzi:1.1,rifle:2.2,revolver:9,bounce:3,flamer:1.4,mg:1.9,smg:1.3,burst:3.2,dmr:7,auto:6,beam:4.4};
 /* 撃ち出す爆発物。弾は手投げのグレネードと同じ計算で飛ぶ */
 const LOB={gl:{fuse:1.2,r:34,dmg:60,v:190,gv:1},ms:{fuse:9,r:42,dmg:78,gv:2.5,hit:1}};
-const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45}};
+const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45},pull:{name:'引き寄せ',dmg:6}};
 const BLAST={...NADES,rocket:{r:34,dmg:78},missile:{r:15,dmg:10},drone:{r:32,dmg:82},...LOB},NK=Object.keys(NADES);
 const MECHS={
  std:{name:'標準',hp:125,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
@@ -89,6 +89,20 @@ const MECHS={
  guard:{name:'ガード',hp:138,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
  lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
  quad:{name:'四脚',hp:150,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
- drone:{name:'ドローン',hp:118,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'}
+ drone:{name:'ドローン',hp:118,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'},
+ ace:{name:'エース',hp:118,speed:1.06,dash:1.08,air:1.12,jump:1.05,gun:'beam',mel:'blade',info:'弾が速いビームライフルと、空中での身軽さ。クセがなく、どの距離でも戦える'},
+ edge:{name:'疾刃',hp:98,speed:1.12,dash:1.34,accel:.8,air:1.2,jump:1.1,tank:.9,gun:'smg',mel:'blade',info:'走り撃ちと斬り込みが得意。空中のダッシュは一番伸びるが、装甲は薄い'},
+ proto:{name:'素骨',hp:92,speed:1.14,dash:1.2,jump:1.08,tank:1.45,gun:'burst',mel:'dagger',info:'装甲を捨てて炉を載せた骨組み。エネルギーは一番多く、長く飛び続けられる'},
+ patrol:{name:'現場番',hp:132,speed:1,jump:1,tank:1.15,gun:'revolver',mel:'tackle',info:'丈夫で燃費がいい現場の機体。近づいてリボルバーで仕留める'},
+ grunt:{name:'重歩兵',hp:160,speed:.89,dash:1.02,accel:1.05,jump:.95,gun:'auto',mel:'tackle',info:'撃ち続けるほど速くなる散弾で押し込む。硬いが足は遅い'},
+ chief:{name:'将',hp:166,speed:.9,dash:1.04,accel:1.05,jump:.94,air:.9,pw:1.1,gun:'lmg',mel:'blade',info:'全部の攻撃が1割強い。どっしり構えて、軽機関銃で制圧する'},
+ diver:{name:'潜り',hp:172,speed:.86,dash:1.1,jump:.92,tank:1.25,gun:'bazooka',mel:'tackle',info:'深海用の分厚い殻。最初からバズーカを持つ。遅いが、燃料は多い'},
+ belle:{name:'鈴蘭',hp:104,speed:1.06,dash:1.14,accel:.85,jump:1.1,gun:'dmr',mel:'dagger',bell:1,info:'回復型。Cで足元に鈴の花を置き、輪の中にいる間だけ毎秒9回復する(7秒、再使用20秒)'}
 };
 const SHIELD=80;
+/* カスタム機に1枚だけ挿せる特殊能力チップ。X で使う。動きは src/game/chips.js */
+const CHIPS={
+ wire:{name:'ワイヤー',info:'Xを押している間、照準の先の壁へつながって振り子で飛ぶ。離した勢いのまま壁走りへ'},
+ decoy:{name:'おとり',info:'Xで自分そっくりの残像を走らせる。撃たれるか5.5秒で消える(再使用15秒)'},
+ pull:{name:'引き寄せ',info:'Xで75m以内の相手を捕まえて、手前へ引っぱる(再使用9秒)'}
+};

@@ -207,21 +207,44 @@ function hud() {
   );
   {
     const o = $('ckg'),
-      on = !!MECHS[me.mech].cloak && !me.dead;
+      M = MECHS[me.mech],
+      ch = me.cs && me.chip,
+      on = !me.dead && !!(M.cloak || M.bell || ch);
     o.hidden = !on;
     if (on) {
-      const e = me.ce === undefined ? 1 : me.ce,
-        c = me.hid ? 'on' : e > 0.25 ? '' : 'no',
+      let e, c, t;
+      if (M.cloak) {
+        e = me.ce === undefined ? 1 : me.ce;
+        c = me.hid ? 'on' : e > 0.25 ? '' : 'no';
         t = me.hid
-          ? '迷彩中 撃つかCで解除 あと' + (e * MECHS[me.mech].cloak).toFixed(1) + '秒'
+          ? '迷彩中 撃つかCで解除 あと' + (e * M.cloak).toFixed(1) + '秒'
           : e >= 1
             ? 'C 光学迷彩 使える'
             : e > 0.25
               ? 'C 光学迷彩 使える ' + Math.round(e * 100) + '%'
               : '光学迷彩 充電中 ' + Math.round(e * 100) + '%';
+      } else if (M.bell) {
+        const q = me.bcd || 0;
+        e = me.bell ? me.bell.t / BELL.time : 1 - q / BELL.cool;
+        c = me.bell ? 'on f' : q > 0 ? 'no f' : 'f';
+        t = me.bell
+          ? inBell(me)
+            ? '回復中'
+            : '輪の中へ戻ると回復'
+          : q > 0
+            ? '鈴の花 あと' + Math.ceil(q) + '秒'
+            : 'C 鈴の花 使える';
+      } else {
+        const q = me.xcd || 0,
+          m = CH[ch].cool;
+        e = me.wire ? 1 - me.wire.t / CH.wire.max : 1 - Math.min(1, q / m);
+        c = me.wire ? 'on f' : q > 0 ? 'no f' : 'f';
+        t = CHIPS[ch].name;
+        t = me.wire ? t + ' 離すと飛び出す' : q > 0 ? t + ' あと' + q.toFixed(1) + '秒' : 'X ' + t + ' 使える';
+      }
       if (o.className !== c) o.className = c;
       if (o.firstChild.textContent !== t) o.firstChild.textContent = t;
-      o.querySelector('u').style.width = e * 100 + '%';
+      o.querySelector('u').style.width = clamp(e, 0, 1) * 100 + '%';
     }
   }
   {
@@ -310,7 +333,7 @@ function hud() {
       }
     }
   const m = $('mark');
-  if (b && b.rival) b = null;
+  if (b && (b.rival || b.decoy)) b = null;
   if (0) {
     /* 名札は出さない */ const see = [3, 10, 16].some(h => {
       const q = V(b.pos.x, b.pos.y + h, b.pos.z).sub(cam.position),

@@ -24,7 +24,11 @@ function drawArmsC() {
     }
   )}</div>`;
   $('awc').innerHTML =
-    `<span>速さ <b>×${t.sp.toFixed(2)}</b></span><span>エネルギー <b>${t.en}%</b></span><span>火力 <b>${t.fp}</b></span><span>${w.disc && w.c ? '左クリックでメイン、右クリックでサブ' : 'ホイールで持ち替え'}${w.s ? '、Cで肩の' + WEAPONS[w.s].name : ''}</span>`;
+    `<span>速さ <b>×${t.sp.toFixed(2)}</b></span><span>エネルギー <b>${t.en}%</b></span><span>火力 <b>${t.fp}</b></span><span>${w.disc && w.c ? '左クリックでメイン、右クリックでサブ' : 'ホイールで持ち替え'}${w.s ? '、Cで肩の' + WEAPONS[w.s].name : ''}</span><span class="chp">チップ(X) ${Object.keys(
+      CHIPS
+    )
+      .map(k => `<button data-chip="${k}" aria-pressed="${(b.chip || 'wire') === k}">${CHIPS[k].name}</button>`)
+      .join('')}<em>${CHIPS[b.chip || 'wire'].info}</em></span>`;
 }
 function infoC(id = CUS.mine().p[armS()]) {
   const q = CUS.part(armS(), id),
@@ -56,6 +60,22 @@ function pickC(id) {
   const e = document.querySelector(`#ag [data-c="${id}"]`);
   if (e) e.focus();
 }
+$('awc').onclick = e => {
+  const q = e.target.closest('button[data-chip]');
+  if (!q || deciding) return;
+  const b = CUS.clean({ ...CUS.clone(CUS.mine()), chip: q.dataset.chip });
+  if (!b) return;
+  CUS.set(b);
+  const s = CUS.store.save.find(z => z && z.name && z.name === b.name);
+  if (s) {
+    s.chip = b.chip;
+    CUS.keep();
+  }
+  CUI.sendB();
+  tone('square', 260, 520, 0.08, 0.12);
+  drawArmsC();
+  $('awc').querySelector(`[data-chip="${b.chip}"]`).focus();
+};
 /* ===== 組み立て画面 ===== */
 Object.assign(ICON, {
   saber: svg('M2 11h16v5H2zM19 9h3v9h-3zM23 11h40l5 2.5-5 2.5H23z'),

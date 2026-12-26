@@ -1110,6 +1110,23 @@ const CUS = (() => {
       })
   };
   Object.assign(EXTRA.head, HEAD2);
+  /* 各機体の背中。胴とは別の部品なので、どの胴にも付けられる */
+  const BKS = [
+      ['std', '冷却パック', '標準の背中。冷却板と燃料缶'],
+      ['ace', '小型スラスター', 'エースの背中。小さくまとまった2基'],
+      ['edge', '長尾翼', '疾刃の背中。後ろへ流れる長い翼'],
+      ['lady', '主翼スラスター', '白磁の背中。折りたたんだ翼'],
+      ['belle', '結び目スラスター', '鈴蘭の背中。大きな結び目の形'],
+      ['proto', '整備アーム', '素骨の背中。折りたたんだ腕が2本'],
+      ['patrol', '巻き上げ機', '現場番の背中。ワイヤーの巻き取り'],
+      ['guard', '警備ブースター', 'ガードの背中。太い筒が2本'],
+      ['drone', '発進台', 'ドローン機の背中。予備の1機つき'],
+      ['grunt', '箱形ブースター', '重歩兵の背中。大きな箱と太い噴射口'],
+      ['chief', '陣羽織', '将の背中。広がる3枚の板'],
+      ['diver', '水流推進器', '潜りの背中。推進器と背びれ'],
+      ['heavy', '弾倉ドラム', '重装の背中。大きなドラムと4基の噴射口']
+    ],
+    bkOf = body => (BKS.some(q => q[0] === body) ? 'bk_' + body : 'none');
   const PARTS = {
     head: [
       { id: 'lady', n: '白磁ヘッド', hp: 5, en: 12, d: 'もろいが省エネ' },
@@ -1188,6 +1205,7 @@ const CUS = (() => {
     ],
     back: [
       { id: 'none', n: 'なし', d: '何も背負わない。一番身軽' },
+      ...BKS.map(([k, n, d]) => ({ id: 'bk_' + k, n, d })),
       { id: 'tank', n: '予備タンク', en: 35, sp: -0.04, d: '長くダッシュできるが、少し重い' },
       { id: 'boost', n: '大型ブースター', sp: 0.08, up: 0.25, en: -25, d: '速くて高く飛べるが、すぐ息切れする' },
       { id: 'plate', n: '背面装甲', hp: 22, sp: -0.06, d: '背後からの奇襲に強い' },
@@ -1622,14 +1640,43 @@ const CUS = (() => {
     g.add(GUNS[id].clone());
     return g;
   }
-  function backUnit(id) {
-    if (EXTRA.back[id]) return EXTRA.back[id](cur.c);
+  /* 胴の背面の位置(背中の部品を除いて測る) */
+  function rearZ(list, ref, sh) {
+    const v = V(),
+      M4 = new T.Matrix4();
+    ref.updateWorldMatrix(true, true);
+    const inv = ref.matrixWorld.clone().invert();
+    let z = 0.6;
+    for (const o of list)
+      o.traverse(q => {
+        if (!q.isMesh || q.material.transparent || !q.geometry.attributes.position) return;
+        const g = q.geometry.attributes.position;
+        M4.multiplyMatrices(inv, q.matrixWorld);
+        for (let i = 0; i < g.count; i++) {
+          v.fromBufferAttribute(g, i).applyMatrix4(M4);
+          if (Math.abs(v.x) < 1.5 && v.y > sh - 3.2 && v.y < sh + 0.1) z = Math.max(z, v.z);
+        }
+      });
+    return z;
+  }
+  const bare = q => q.torso.children.filter(o => ![q.head, q.bk, q.aL.u, q.aR.u].includes(o));
+  function backUnit(id, col = cur.c) {
+    if (id.startsWith('bk_')) {
+      const q = made(id.slice(3), [col[0], col[1]], col[2]),
+        sh = q.aR.u.position.y,
+        g = new T.Group();
+      q.bk.position.set(0, 1.6 - sh, 0.7 - rearZ(bare(q), q.torso, sh));
+      g.add(q.bk);
+      g.userData.raw = q;
+      return g;
+    }
+    if (EXTRA.back[id]) return EXTRA.back[id](col);
     const g = new T.Group(),
       l = [],
       p = (ge, m, x, y, z, rx = 0) =>
         l.push([{ geometry: ge, material: m }, new T.Matrix4().makeRotationX(rx).setPosition(x, y, z)]),
-      A = M(cur.c[0]),
-      B = M(cur.c[1]);
+      A = M(col[0]),
+      B = M(col[1]);
     if (id === 'tank') {
       for (const s of [-1, 1]) {
         p(cyl(1.05, 1.05, 4.6, 'y', 18), A, s * 1.2, 0, 1.0);
@@ -1739,7 +1786,7 @@ const CUS = (() => {
       bodyY = B.torso.position.y,
       headAt = B.head.position.clone(),
       bw = B.torso.position.z;
-    let T0 = [...B.torso.children].filter(o => o !== B.head && o !== B.aL.u && o !== B.aR.u),
+    let T0 = [...B.torso.children].filter(o => o !== B.head && o !== B.aL.u && o !== B.aR.u && (o !== B.bk || !B.bk)),
       hk = [...H.head.children];
     if (own('body', p.body)) {
       T0 = [own('body', p.body)(cs(1), shB[1].y, Math.abs(shB[1].x))];
@@ -2069,8 +2116,12 @@ const CUS = (() => {
       torso.add(g);
     }
     if (p.back !== 'none') {
-      const u = backUnit(p.back);
-      u.position.set(0, shB[0].y - 1.6, Math.min(tb.max.z, 3.4) - 0.7);
+      const u = backUnit(p.back, c);
+      if (u.userData.raw) {
+        raws.push(u.userData.raw);
+        if (!Q) u.scale.setScalar(x.s[1]);
+      }
+      u.position.set(0, shB[0].y - 1.6 * (u.scale.x || 1), Math.min(Q ? 3.4 : rearZ(T0, torso, shB[0].y), 3.8) - 0.7);
       if (p.body === 'fast') u.position.y += 0.4;
       if (Q) u.position.set(0, 2.6, 4.3);
       torso.add(u);
@@ -2171,7 +2222,7 @@ const CUS = (() => {
       SH,
       disc: Q,
       hold: { rig: G2, guns: {} },
-      rigs: raws,
+      rigs: raws.filter(r => r.piv),
       fing: A.fing,
       ty: torso.position.y,
       pi
@@ -2202,12 +2253,16 @@ const CUS = (() => {
       if (!PARTS[k].some(q => q.id === id)) return null;
       p[k] = id;
     }
+    if (!b.bv && p.back === 'none') p.back = bkOf(p.body);
     fix(p);
     return {
       name: String(b.name || '').slice(0, 12),
       p,
       c: [...b.c],
       pt: b.pt,
+      /* bv: 胴と背中を分けた後の保存。それより前の「なし」は、胴に付いていた背中に読み替える */
+      bv: 1,
+      chip: Object.hasOwn(CHIPS, b.chip) ? b.chip : 'wire',
       x: LOOKS.clean(
         b.x,
         PARTS.arms.map(q => q.id)
@@ -2216,7 +2271,7 @@ const CUS = (() => {
   }
   let MAX = 40,
     store = { save: [] },
-    cur = clone(PRESET[0]);
+    cur = clean(clone(PRESET[0]));
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (s) {

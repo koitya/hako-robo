@@ -163,6 +163,7 @@ function world(dt) {
       rival(dt);
       continue;
     }
+    if (f.decoy) continue;
     if (!f.alive) {
       f.wait -= dt;
       if (f.wait < 0) place(f);

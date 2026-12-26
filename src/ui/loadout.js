@@ -76,6 +76,9 @@ function applyKit() {
   aimN = false;
   my.ball.material.color.set(NADES[kit.nade].color);
   me.cs = 0;
+  me.chip = null;
+  me.wire = me.bell = null;
+  me.bcd = me.xcd = 0;
   me.bq = 0;
   me.fo = 0;
   me.disc = false;

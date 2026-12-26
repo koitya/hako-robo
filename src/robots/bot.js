@@ -940,6 +940,11 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
     for (const q in rigs) rigs[q].hips.visible = rigs[q] === g;
     old.hips.visible = !g;
     root.scale.setScalar(k === 'heavy' ? 1.15 : 1);
+    if (k === 'saihyo' && !api.anc) {
+      api.anc = RIG.anchor(TEAM);
+      blade.add(api.anc);
+    }
+    if (api.anc) for (const c of blade.children) c.visible = (c === api.anc) === (k === 'saihyo');
     const c = g || old;
     for (const n of ['hips', 'L', 'Rr', 'torso', 'head', 'aL', 'aR']) api[n] = c[n];
     api.jets = g ? g.flames : old.jets;

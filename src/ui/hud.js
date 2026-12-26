@@ -209,7 +209,7 @@ function hud() {
     const o = $('ckg'),
       M = MECHS[me.mech],
       ch = me.cs && me.chip,
-      on = !me.dead && !!(M.cloak || M.bell || M.raid || ch);
+      on = !me.dead && !!(M.cloak || M.bell || M.raid || M.bow || ch);
     o.hidden = !on;
     if (on) {
       let e, c, t;
@@ -223,6 +223,11 @@ function hud() {
             : e > 0.25
               ? 'C 光学迷彩 使える ' + Math.round(e * 100) + '%'
               : '光学迷彩 充電中 ' + Math.round(e * 100) + '%';
+      } else if (M.bow) {
+        const q = me.wcd || 0;
+        e = bowOn(me) ? me.bow.t / BOW.time : 1 - q / BOW.cool;
+        c = bowOn(me) ? 'on f' : q > 0 ? 'no f' : 'f';
+        t = bowOn(me) ? '砕氷前進!' : q > 0 ? '砕氷前進 あと' + Math.ceil(q) + '秒' : 'C 砕氷前進 使える';
       } else if (M.raid) {
         const d = me.rd || { c: 2, b: 1 };
         e = d.b;

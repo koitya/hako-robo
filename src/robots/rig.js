@@ -7258,7 +7258,273 @@ const RIG = (() => {
       w: [4.1, 7.9, 0.75]
     };
   };
+  /* ===== 機体工房のデータから機体を組む =====
+     D=工房のデータ、o={ pal: 塗り替えられる色の並び, bk: 背中の部品か, drop: 専用の節へ入れる部品の印 } */
+  const KB_SEG = {
+      uarm: ['shoulder', 'elbow'],
+      farm: ['elbow', 'wrist'],
+      thigh: ['hip', 'knee'],
+      shin: ['knee', 'ankle']
+    },
+    /* 工房の骨の元の長さと場所(kobo/data.js の J0) */
+    KB_J0 = {
+      neck: [0, 15.9, 0.35],
+      waist: [0, 11.2, 0],
+      shoulder: [3.1, 14.3, 0],
+      elbow: [4, 11, -0.3],
+      wrist: [4.1, 7.9, 0.75],
+      hip: [1.75, 10, 0],
+      knee: [2.3, 6.2, 0.95],
+      ankle: [2.75, 1.7, -0.55]
+    };
+  function kbBone(b, j, stretch = true) {
+    const T1 = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z),
+      v = a => V(...a);
+    if (KB_SEG[b]) {
+      const [p, q] = KB_SEG[b],
+        A = v(j[p]),
+        E = v(j[q]),
+        y = A.clone().sub(E).normalize(),
+        x = V(1, 0, 0).addScaledVector(y, -y.x).normalize(),
+        k = stretch ? A.distanceTo(E) / v(KB_J0[p]).distanceTo(v(KB_J0[q])) : 1;
+      return new T.Matrix4()
+        .makeBasis(x, y, x.clone().cross(y))
+        .setPosition(A.add(E).multiplyScalar(0.5))
+        .multiply(new T.Matrix4().makeScale(1, k, 1));
+    }
+    if (b === 'foot') return T1(j.ankle[0], j.ankle[1] - KB_J0.ankle[1], j.ankle[2] - KB_J0.ankle[2]);
+    const n = { head: 'neck', torso: 'waist', hips: 'hip' }[b];
+    return T1(0, j[n][1] - KB_J0[n][1], j[n][2] - KB_J0[n][2]);
+  }
+  /* 部品1つの形。噴射口と手は、動かせる作りのまま別に置くのでここでは作らない */
+  function kbShape(p, col) {
+    const g = new T.Group(),
+      s = p.s,
+      m = (c, sm, k = p.q) => ({
+        k:
+          k === 'glow'
+            ? 'lit'
+            : k === 'glass'
+              ? 'glass'
+              : k === 'metal'
+                ? sm
+                  ? 'curvem'
+                  : 'mech'
+                : k === 'matte'
+                  ? sm
+                    ? 'curve'
+                    : 'mech'
+                  : sm
+                    ? 'curve'
+                    : 'paint',
+        c: col(c)
+      }),
+      put = (geo, sm, c = p.c, k) => add(g, geo, m(c, sm, k));
+    if (p.t === 'curve') {
+      put(hull(p.ax, p.S, { bul: p.bul }), 1);
+      for (const [a, w, c] of p.bn || [])
+        put(hull(p.ax, p.S, { a, b: Math.min(1, a + w), grow: 0.02, m: 3, bul: p.bul }), 1, c, 'matte');
+      g.scale.set(...s);
+    } else if (p.t === 'box') {
+      put(blob(s[0], s[1], s[2], { b: Math.min(p.bv, Math.min(...s) * 0.3), top: p.tx, tz: p.tz, bz: 1, sh: p.sh }), 0);
+    } else if (p.t === 'cyl') {
+      put(cyl(Math.max(0.02, (s[0] / 2) * p.tp), s[0] / 2, s[1], 'y', 24), 1);
+      g.scale.z = s[2] / s[0];
+    } else if (p.t === 'ball') {
+      const o = new T.SphereGeometry(0.5, 24, 16).toNonIndexed(),
+        q = skinG(o.clone());
+      q.setAttribute('normal', o.attributes.normal);
+      put(q, 1);
+      g.scale.set(...s);
+    } else if (p.t === 'ring') {
+      put(new T.TorusGeometry(0.5, p.tk * 0.5, 10, 32).rotateX(PI / 2), 1);
+      g.scale.set(...s);
+    } else if (p.t === 'pipe') {
+      put(new T.TubeGeometry(new T.CatmullRomCurve3(p.P.map(q => V(...q))), 32, p.tk, 8), 1);
+      g.scale.set(...s);
+    } else if (p.t === 'nozzle') {
+      nozzle(g, [0, 0, 0], s[0] / 2, s[1]);
+      g.scale.z = s[2] / s[0];
+    } else if (p.t === 'hand') {
+      fist(g, 1, [0, 1, 0], [0, 0.75, 0], 1, { k: 'mech', c: col(p.c) });
+      g.scale.set(...s);
+    }
+    if (p.g) KAGO.bend(g, p.g);
+    return g;
+  }
+  const kbTRS = p =>
+    new T.Matrix4().compose(
+      V(...p.p),
+      new T.Quaternion().setFromEuler(new T.Euler(...p.r.map(a => (a * PI) / 180))),
+      V(1, 1, 1)
+    );
+  /* 組の中の形を、行列を掛けて親へ焼き直す。鏡写しなら面の向きも直す */
+  function kbBake(par, g, M) {
+    g.updateMatrixWorld(true);
+    const l = [];
+    g.traverse(o => {
+      if (!o.isMesh) return;
+      const m = M.clone().multiply(o.matrixWorld),
+        q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      q.applyMatrix4(m);
+      if (m.determinant() < 0)
+        for (const k in q.attributes) {
+          const a = q.attributes[k],
+            n = a.itemSize;
+          for (let i = 0; i < a.count; i += 3)
+            for (let e = 0; e < n; e++) {
+              const x = a.array[(i + 1) * n + e];
+              a.array[(i + 1) * n + e] = a.array[(i + 2) * n + e];
+              a.array[(i + 2) * n + e] = x;
+            }
+        }
+      l.push(add(par, q, o.material));
+    });
+    return l;
+  }
+  const koboMech = (D, o) => P => {
+    EK = 0.4;
+    EYEO = null;
+    const r = (CUR = new T.Group()),
+      j = D.j,
+      F = new T.Matrix4().makeScale(-1, 1, 1),
+      col = c => {
+        const i = o.pal.indexOf(c);
+        return i < 0 ? c : P[i];
+      },
+      TAG = {
+        head: 'head',
+        torso: 'torso',
+        hips: 'hips',
+        uarm: 'arm',
+        farm: 'arm',
+        thigh: 'leg',
+        shin: 'leg',
+        foot: 'leg'
+      };
+    TG = [];
+    const mark = (q, b, s, p) => {
+      q.userData.tag = TAG[b];
+      q.userData.at = [b, s];
+      if (p && o.bk(p)) q.userData.bk = 1;
+      const d = p && o.drop(p);
+      if (d) q.userData.drop = d;
+    };
+    for (const p of D.parts) {
+      const live = (p.t === 'nozzle' || p.t === 'hand') && !p.g,
+        L = p.m === 'both' ? [1, -1] : p.m === 'R' ? [-1] : [1];
+      if (live) {
+        /* 首を振る噴射口と、開閉する手 */
+        const B0 = kbBone(p.b, j),
+          M = kbBone(p.b, j, false),
+          k = V().setFromMatrixColumn(B0, 1).length(),
+          q = kbTRS(p);
+        q.setPosition(p.p[0], p.p[1] * k, p.p[2]);
+        M.multiply(q);
+        for (const s of L) {
+          const N = s > 0 ? M : F.clone().multiply(M).multiply(F),
+            n = r.children.length;
+          if (p.t === 'nozzle') {
+            const a = V(),
+              e = new T.Quaternion();
+            N.decompose(a, e, V());
+            const u = new T.Euler().setFromQuaternion(e);
+            nozzle(r, a.toArray(), p.s[0] / 2, p.s[1], [u.x, u.y, u.z]);
+          } else {
+            const z = (p.s[0] + p.s[1] + p.s[2]) / 3;
+            fist(
+              r,
+              s,
+              V(0, 1.75 * z, 0)
+                .applyMatrix4(N)
+                .toArray(),
+              V(0, 0.75 * z, 0)
+                .applyMatrix4(N)
+                .toArray(),
+              z,
+              { k: 'mech', c: col(p.c) }
+            );
+          }
+          for (const c of r.children.slice(n)) mark(c, p.b, s, p);
+        }
+        continue;
+      }
+      const M = kbBone(p.b, j).multiply(kbTRS(p));
+      for (const s of L)
+        for (const c of kbBake(r, kbShape(p, col), s > 0 ? M : F.clone().multiply(M))) {
+          mark(c, p.b, s, p);
+          if (p.n === '目') EYEO = c;
+        }
+    }
+    /* 中の骨組み。工房で見えているのと同じ物 */
+    const bar = (a, b, R0, w, s) => {
+        const c = add(r, cyl(R0, R0, V(...a).distanceTo(V(...b)), 'y', 14), dk);
+        c.position.copy(
+          V(...a)
+            .add(V(...b))
+            .multiplyScalar(0.5)
+        );
+        c.quaternion.setFromUnitVectors(
+          V(0, 1, 0),
+          V(...a)
+            .sub(V(...b))
+            .normalize()
+        );
+        mark(c, w, s);
+      },
+      disc = (a, R0, w, b, s) => {
+        mark(add(r, cyl(R0, R0, w, 'x', 22), dk, a), b, s);
+        mark(add(r, cyl(R0 * 0.6, R0 * 0.6, w * 1.15, 'x', 22), st, a), b, s);
+      };
+    for (const s of S2) {
+      const q = a => [a[0] * s, a[1], a[2]],
+        z = a => [0, a[1], a[2]];
+      bar(q(j.hip), q(j.knee), 0.5, 'thigh', s);
+      bar(q(j.knee), q(j.ankle), 0.48, 'shin', s);
+      bar(q(j.shoulder), q(j.elbow), 0.42, 'uarm', s);
+      bar(q(j.elbow), q(j.wrist), 0.42, 'farm', s);
+      bar(z(j.hip), q(j.hip), 0.55, 'hips', s);
+      bar(z(j.shoulder), q(j.shoulder), 0.5, 'torso', s);
+      disc(q(j.hip), 0.95, 1.5, 'thigh', s);
+      disc(q(j.knee), 0.8, 1.7, 'shin', s);
+      disc(q(j.ankle), 0.62, 1.4, 'foot', s);
+      disc(q(j.shoulder), 0.75, 1.2, 'uarm', s);
+      disc(q(j.elbow), 0.6, 1.4, 'farm', s);
+    }
+    bar([0, j.neck[1], j.neck[2]], j.waist, 0.5, 'torso', 1);
+    bar(j.waist, [0, j.hip[1], j.hip[2]], 0.6, 'hips', 1);
+    const n = j.waist[1];
+    return { r, H: j.hip, N: j.knee, A: j.ankle, W: n, K: j.neck[1] - 0.2, Sh: j.shoulder, E: j.elbow, w: j.wrist };
+  };
+  B.saihyo = koboMech(SAIHYO, {
+    pal: ['#3f4856', '#59636f', '#c9ced4', '#8feaff'],
+    bk: p => /^(錨|背中)/.test(p.n),
+    drop: p => (/^錨/.test(p.n) && p.n !== '錨の留め' ? 'A' : /^(船首の盾|盾)/.test(p.n) && p.n !== '盾の軸' ? 'S' : '')
+  });
+  /* 手に持つ錨の槍。握りが原点、爪は -y の先 */
+  function anchor(team) {
+    const g = new T.Group(),
+      o = new T.Group(),
+      P = PAL.saihyo[team ? 1 : 0],
+      z = (-34 * PI) / 180,
+      F = new T.Matrix4().makeRotationZ(-z).multiply(new T.Matrix4().makeTranslation(0.2, -14.6, 3));
+    for (const p of SAIHYO.parts)
+      if (/^錨/.test(p.n) && p.n !== '錨の留め')
+        kbBake(
+          o,
+          kbShape(p, c => (c === '#8feaff' ? P[3] : c === '#c9ced4' ? P[2] : c)),
+          F.clone().multiply(kbBone('torso', SAIHYO.j)).multiply(kbTRS(p))
+        );
+    /* 柄の上寄りを握る */
+    const l = o.children.map(c => [c, new T.Matrix4().makeTranslation(0, -4.2, 0)]);
+    bake(g, l, []);
+    return g;
+  }
   const PAL = (RIGX.PAL = {
+    saihyo: [
+      ['#3f4856', '#59636f', '#c9ced4', '#8feaff'],
+      ['#5b3a35', '#7d564c', '#d8c49a', '#ffae5a']
+    ],
     raid: [
       ['#59302c', '#e2d6bb', '#7f8a8c'],
       ['#39464e', '#e0863a', '#b5a88e']
@@ -7407,6 +7673,13 @@ const RIG = (() => {
     1024
   );
   const mats = {
+    curvem: new T.MeshStandardMaterial({
+      map: metal,
+      vertexColors: true,
+      roughness: 0.38,
+      metalness: 0.35,
+      side: T.DoubleSide
+    }),
     curve: new T.MeshStandardMaterial({
       map: panel,
       vertexColors: true,
@@ -7694,6 +7967,7 @@ const RIG = (() => {
         q.quaternion.setFromUnitVectors(u.d, u.s).multiply(u.q);
       }
   }
+  const LIMBS = ['thigh', 'shin', 'foot', 'uarm', 'farm'];
   function build(kind, team, eyeC) {
     const D = B[kind](PAL[kind][team]),
       Y = new T.Matrix4().makeRotationY(PI),
@@ -7826,9 +8100,19 @@ const RIG = (() => {
       let dn = '';
       if (u.drop === 'B') dn = 'drB';
       if (u.drop === 'C') dn = 'dr' + (bx.x < 0 ? 'L' : 'R');
-      if (dn && !nodes[dn])
-        mk(dn, dn === 'drB' ? 'back' : 'f' + dn[2], rest[dn === 'drB' ? 'back' : 'f' + dn[2]].clone());
-      const n = dn || (u.bk ? 'back' : u.noz ? pick(V().setFromMatrixPosition(c.matrixWorld), tag) : pick(bx, tag)),
+      if (u.drop === 'A') dn = 'drA';
+      if (u.drop === 'S') dn = 'drS';
+      if (dn && !nodes[dn]) {
+        const q = { drA: 'back', drB: 'back', drS: 'torso' }[dn] || 'f' + dn[2];
+        mk(dn, q, rest[q].clone());
+      }
+      /* 工房の機体は、付ける骨が決まっている */
+      const at =
+        u.at &&
+        ({ thigh: 'th', shin: 'kn', foot: 'ft', uarm: 'u', farm: 'f' }[u.at[0]] || '') +
+          (LIMBS.includes(u.at[0]) ? (u.at[1] > 0 ? 'L' : 'R') : u.at[0]);
+      const n =
+          dn || (u.bk ? 'back' : at ? at : u.noz ? pick(V().setFromMatrixPosition(c.matrixWorld), tag) : pick(bx, tag)),
         inv = rest[n].clone().invert();
       if (u.slide) {
         slide = { n, c, inv };
@@ -7938,7 +8222,17 @@ const RIG = (() => {
       const out = [];
       bake(nodes[n], seg[n], out);
       all.push(...out);
-      if (n === 'torso' || n === 'back' || n === 'drB' || n === 'uL' || n === 'uR' || n === 'head') fade.push(...out);
+      if (
+        n === 'torso' ||
+        n === 'back' ||
+        n === 'drB' ||
+        n === 'drA' ||
+        n === 'drS' ||
+        n === 'uL' ||
+        n === 'uR' ||
+        n === 'head'
+      )
+        fade.push(...out);
     }
     /* 関節をまたぐシリンダー: 筒は上側、棒は下側に付き、互いの方を向く */
     for (const q of pist) {
@@ -8055,7 +8349,7 @@ const RIG = (() => {
       torso: nodes.torso,
       head: nodes.head,
       bk: nodes.back,
-      drop: nodes.drB && { B: nodes.drB, L: nodes.drL, R: nodes.drR },
+      drop: (nodes.drB || nodes.drS) && { B: nodes.drB, L: nodes.drL, R: nodes.drR, A: nodes.drA, S: nodes.drS },
       aL: arm.L,
       aR: arm.R,
       flames,
@@ -8104,7 +8398,8 @@ const RIG = (() => {
     proto: [0.45, 0.6, 0, 0.13],
     diver: [0.2, 0.3, 0, 0.1],
     belle: [0.5, 0.6, 0.02, 0.05],
-    raid: [0.75, 0.75, 0.25, 0.13]
+    raid: [0.75, 0.75, 0.25, 0.13],
+    saihyo: [0.5, 0.7, 0, 0.12]
   };
   /* 腕の逆算: 手を置く場所と肘の向きから、上腕と前腕の角度を出す */
   const X1 = V(1, 0, 0),
@@ -9460,6 +9755,7 @@ const RIG = (() => {
       I: (x, y, z) => new T.Matrix4().makeTranslation(x, y, z)
     },
     build,
+    anchor,
     show,
     legs,
     pist,

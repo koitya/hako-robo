@@ -1,20 +1,20 @@
 /* ===== 壁走り・壁蹴り =====
-   空中で W を押したまま壁に触れると張り付いて走る。約2秒でずり落ちる。走っている間にスペースで、壁と反対側の斜め上へ跳ぶ。
+   空中で W を押したまま壁に触れると張り付いて走る。約3秒でずり落ちる。走っている間にスペースで、壁と反対側の斜め上へ跳ぶ。
    エネルギーは使わない。me.wr={n:壁の外向き, d:走る向き, t:経過秒} がある間だけ走っている */
 const WALL = {
   /* 速さ、走れる秒数、ずり落ち始める秒、蹴って離れる速さ、蹴って上がる速さ */
   v: 116,
-  time: 2.2,
-  slip: 1.4,
-  out: 82,
+  time: 3,
+  slip: 2.1,
+  out: 94,
   up: 58
 };
 /* 体のすぐ横にある、体より高い壁を探す。r=届く距離 */
-function wallAt(p, r) {
+function wallAt(p, r, up = 3) {
   let g = r,
     w = null;
   for (const b of solids) {
-    if (b.h < p.y + 12 || (b.y0 || 0) > p.y + 3 || !inB(b, p.x, p.z, 4 + r)) continue;
+    if (b.h < p.y + 12 || (b.y0 || 0) > p.y + up || !inB(b, p.x, p.z, 4 + r)) continue;
     let m = -1e9,
       x = 0,
       z = 0,
@@ -73,7 +73,8 @@ function wallRun(dt, fz, ok) {
     tone('sine', 110, 45, 0.2, 0.5);
   }
   w.t += dt;
-  const h = wallAt(p, 5);
+  /* 走り出した後は、上半身の高さに壁があれば続ける(入口の上を通り抜けられる) */
+  const h = wallAt(p, 5, 12);
   w.g = h ? h.g : 0;
   if (!h || w.t > WALL.time || w.n.x * h.x + w.n.z * h.z < 0.85) {
     /* 壁が終わったか、角か、時間切れ。勢いは残したまま離れる */

@@ -215,8 +215,8 @@ const FPV = (() => {
       /* スコープを覗いている間は、照準器の画面だけにする */
       if (W0().scope && me.ads > 0.45) return;
       /* 光学迷彩: ガラスのように透けてから、手も武器もすっかり消える */
-      const hid = my.sk === CLOAK;
-      fade = damp(fade, hid ? 1 : 0, hid ? 5 : 16, dt);
+      const hid = !!me.hid || my.sk === CLOAK;
+      fade = damp(fade, hid ? 1 : 0, hid ? 9 : 16, dt);
       glass = hid || fade > 0.3;
       if (hid && fade > 0.96) return;
       C.aspect = innerWidth / innerHeight;

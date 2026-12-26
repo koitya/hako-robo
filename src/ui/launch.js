@@ -1,5 +1,5 @@
 /* ===== 出撃の演出 =====
-   前半=格納庫の俯瞰(3D) → 操縦席の起動と射出(2Dの重ね描き) → 本物の街へ飛び出して着地。
+   前半=格納庫の俯瞰(3D) → 操縦席の起動(2Dの重ね描き)と射出路(3D) → 本物の街へ飛び出して着地。
    1ラウンド目は全部、2ラウンド目からは操縦席から始めて少し速く流す。長さは online.js の round() が全員に配る */
 const LAUNCH = (() => {
   const c = document.createElement('canvas');
@@ -895,159 +895,151 @@ const LAUNCH = (() => {
     g.fillStyle = col;
     g.fillText(s, x, y);
   };
-  /* 射出路の隔壁。左右に割れて開く */
-  function gate(d, n, k) {
-    if (k >= 1) return;
-    const X = W / 2,
-      Y = H * 0.47,
-      s = 1 / d,
-      w = W * 0.2 * s,
-      h = H * 0.24 * s;
-    g.save();
-    g.beginPath();
-    g.rect(X - w, Y - h, w * 2, h * 2);
-    g.clip();
+  /* ===== 射出路(3D) =====
+     カメラは -z へ進む。出口の先には本物の街を先に描いておくので、開いた扉からそのまま見える */
+  const TZ = 78,
+    TW = 13,
+    TH = 27,
+    GZ = [-20, -38, -56],
+    GO = LS0 + 4.35,
+    XT = BX + 0.12;
+  let tube = null;
+  function mkTube() {
+    const S3 = new T.Scene(),
+      cm = new T.PerspectiveCamera(79, 16 / 9, 0.3, 400),
+      L = [],
+      B = [],
+      C = [],
+      gl = (l, c) => {
+        const o = mesh(boxes(l), new T.MeshBasicMaterial({ color: c }), false);
+        S3.add(o);
+        return o;
+      },
+      z0 = 34,
+      len = z0 + TZ,
+      zc = (z0 - TZ) / 2;
+    S3.fog = new T.Fog('#0b1016', 30, 210);
+    S3.add(new T.HemisphereLight('#b6cbe0', '#3a3027', 0.75));
+    /* 床・天井・壁 */
+    L.push([TW * 2 + 4, 2, len, 0, -1, zc, '#2a323b'], [TW * 2 + 4, 2, len, 0, TH + 1, zc, '#1a2028']);
     for (const q of [-1, 1]) {
-      g.save();
-      g.translate(X + q * w * 1.12 * k, Y);
-      g.scale(q, 1);
-      const c0 = w * 0.1;
-      g.beginPath();
-      g.moveTo(w, -h);
-      g.lineTo(c0, -h);
-      g.lineTo(c0, -h * 0.45);
-      g.lineTo(-c0 * q * 0, -h * 0.3);
-      g.lineTo(0, h * 0.3);
-      g.lineTo(c0, h * 0.45);
-      g.lineTo(c0, h);
-      g.lineTo(w, h);
-      g.closePath();
-      g.fillStyle = '#2b3541';
-      g.fill();
-      g.strokeStyle = '#0b0f14';
-      g.lineWidth = 2.5 * s * U;
-      g.stroke();
-      g.save();
-      g.clip();
-      g.fillStyle = '#394655';
-      g.fillRect(w * 0.3, -h * 0.8, w * 0.56, h * 0.55);
-      g.fillRect(w * 0.3, h * 0.25, w * 0.56, h * 0.55);
-      g.fillStyle = '#1a2129';
-      for (let i = 0; i < 4; i++) g.fillRect(w * 0.38, h * (0.34 + i * 0.1), w * 0.4, h * 0.04);
-      g.fillStyle = AM;
-      g.fillRect(0, -h * 0.13, w, h * 0.26);
-      g.fillStyle = '#1b1f26';
-      for (let i = -1; i < 9; i++) {
-        g.beginPath();
-        const x = i * w * 0.15;
-        g.moveTo(x, h * 0.13);
-        g.lineTo(x + w * 0.075, h * 0.13);
-        g.lineTo(x + w * 0.15, -h * 0.13);
-        g.lineTo(x + w * 0.075, -h * 0.13);
-        g.fill();
+      L.push(
+        [2, TH, len, q * (TW + 1), TH / 2, zc, '#313b46'],
+        [1.2, 3, len, q * (TW - 0.6), 1.5, zc, '#20272f'],
+        [2.4, 2.4, len, q * (TW - 1), TH - 1, zc, '#262e37'],
+        /* 足を乗せて走るレール */
+        [2.2, 0.9, len, q * 3.4, 0.45, zc, '#59646f'],
+        [0.7, 0.5, len, q * 5.6, 0.25, zc, '#171c22']
+      );
+      for (const y of [18.5, 20.2]) L.push([0.7, 0.7, len, q * (TW - 0.5), y, zc, y > 19 ? '#7d5a3a' : '#4d5a66']);
+      C.push([0.35, 0.3, len, q * 5.6, 0.6, zc, '#fff'], [0.3, 0.45, len, q * (TW - 0.1), 11.5, zc, '#fff']);
+    }
+    for (let z = z0 - 4, i = 0; z > -TZ; z -= 8, i++) {
+      /* 肋骨と、その間の壁板・天井灯 */
+      const big = i % 4 === 0,
+        w = big ? 2.4 : 1.4,
+        k = big ? '#b3772c' : '#46525e';
+      for (const q of [-1, 1]) {
+        L.push([w, TH, w, q * (TW - w / 2 + 0.3), TH / 2, z, k]);
+        L.push([0.5, 6.4, 5.2, q * (TW - 0.1), 7.2, z - 4, i % 3 ? '#3b4753' : '#4a4038']);
+        L.push([0.4, 1.1, 3.6, q * (TW - 0.45), 14.6, z - 4, '#20272f']);
+        B.push([1.1, 0.35, 4.6, q * 6.4, TH - 0.35, z - 4, '#fff']);
       }
-      g.restore();
-      g.restore();
+      L.push([TW * 2, w, w, 0, TH - w / 2, z, k]);
+      L.push([TW * 2, 0.16, 0.5, 0, 0.06, z, '#11161b']);
     }
-    g.font = h * 0.42 + 'px "Dela Gothic One",sans-serif';
-    g.fillStyle = INK;
-    g.textAlign = 'center';
-    g.fillText(n, X - w * 0.58 - w * 1.12 * k, Y - h * 0.37);
-    g.restore();
-    const f = k > 0 ? 1 - k : 0;
-    g.fillStyle = k > 0 ? CY : '#ff5a3c';
-    for (const q of [-1, 1]) g.fillRect(X + q * w * 0.5 - w * 0.1, Y - h * 1.0, w * 0.2, h * 0.06);
-    if (f > 0) {
-      g.globalAlpha = f * 0.5;
-      g.fillStyle = '#ffe9c2';
-      g.fillRect(X - w * 1.12 * k, Y - h, w * 2.24 * k, h * 2);
-      g.globalAlpha = 1;
-    }
-  }
-  function tunnel(t, z, v, b) {
-    g.fillStyle = '#131b23';
-    g.fillRect(0, 0, W, H);
-    const X = W / 2,
-      Y = H * 0.47,
-      L = [];
-    for (const [col, a] of [
+    S3.add(mesh(boxes(L), undefined, false));
+    gl(B, '#ffe1b0');
+    const cy = gl(C, CY);
+    /* 出口の縁の明かりと、外からの光 */
+    const rim2 = gl(
       [
-        '#1d2832',
-        [
-          [-0.012, 0.03],
-          [-0.9, 1.2],
-          [0.9, 1.2],
-          [0.012, 0.03]
-        ]
+        [0.8, TH, 0.8, -TW + 0.4, TH / 2, -TZ + 0.4, '#fff'],
+        [0.8, TH, 0.8, TW - 0.4, TH / 2, -TZ + 0.4, '#fff'],
+        [TW * 2, 0.8, 0.8, 0, TH - 0.4, -TZ + 0.4, '#fff']
       ],
-      [
-        '#0f161d',
-        [
-          [-0.012, -0.03],
-          [-0.9, -1.2],
-          [0.9, -1.2],
-          [0.012, -0.03]
-        ]
-      ]
-    ]) {
-      g.fillStyle = col;
-      g.beginPath();
-      a.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X + x * W, Y + y * H));
-      g.fill();
-    }
-    for (let i = 0; i < 13; i++) {
-      const d = (i - (z % 1)) * 0.55 + 0.25;
-      if (d > 0.12) L.push([d, (i + Math.floor(z)) % 4]);
-    }
-    [1.35, 2.45, 3.55].forEach((d, i) => L.push([d, -1, i]));
-    L.sort((a, q) => q[0] - a[0]);
-    for (const [d, n, q0] of L) {
-      if (n < 0) {
-        gate(d, '0' + (q0 + 1), io(sp(b, GATE[q0], GATE[q0] + 0.34)));
-        continue;
+      '#fff0d2'
+    );
+    const halo = glow0('#ffdca6');
+    halo.position.set(0, TH / 2, -TZ - 6);
+    halo.scale.set(TW * 5, TH * 3, 1);
+    S3.add(halo);
+    const warm = [10, -26, -62].map((z, i) => {
+      const o = new T.PointLight(i === 2 ? '#ffdfb0' : '#ffc889', 260, 70, 1.4);
+      o.position.set(0, TH - 5, z);
+      S3.add(o);
+      return o;
+    });
+    const alarm = new T.PointLight('#ff5a3c', 0, 46, 1.4);
+    S3.add(alarm);
+    /* 隔壁: 左右に割れて壁の中へ入る */
+    const gates = GZ.map((z, n) => {
+      const hz = [],
+        fr = [],
+        P = [-1, 1].map(q => {
+          const l = [
+            [TW, TH - 2, 2.2, (q * TW) / 2, TH / 2 - 0.5, 0, '#38434f'],
+            [TW * 0.62, 7, 0.7, q * TW * 0.56, 21, 1.2, '#4a5866'],
+            [TW * 0.62, 7, 0.7, q * TW * 0.56, 5.4, 1.2, '#4a5866'],
+            [1.6, TH - 3, 0.9, q * 1.1, TH / 2 - 0.5, 1.2, '#232b34'],
+            [TW, 4.2, 0.8, (q * TW) / 2, 13.2, 1.25, '#e0a03a']
+          ];
+          for (let i = 0; i < 5; i++) l.push([0.9, 4.24, 0.84, q * (1.6 + i * 2.6), 13.2, 1.28, '#1b1f26', 1, 0, -0.5]);
+          for (let i = 0; i < 4; i++) l.push([TW * 0.42, 0.4, 0.4, q * TW * 0.56, 3.4 + i * 1.3, 1.6, '#1a2129']);
+          const o = mesh(boxes(l), undefined, false);
+          o.position.z = z;
+          S3.add(o);
+          return o;
+        });
+      for (const q of [-1, 1]) {
+        fr.push([1.6, TH, 4.4, q * (TW - 0.5), TH / 2, z, '#5b6875']);
+        hz.push([0.5, 5, 0.6, q * (TW - 1.6), 17, z + 2.4, '#fff']);
       }
-      const s = 1 / d,
-        w = W * 0.2 * s,
-        h = H * 0.24 * s,
-        a = cl(1.25 - d / 6);
-      g.strokeStyle = n ? `rgba(94,114,130,${a})` : `rgba(255,178,56,${a})`;
-      g.lineWidth = (n ? 2.6 : 4) * s * U;
-      g.strokeRect(X - w, Y - h, w * 2, h * 2);
-      if (!n) {
-        g.fillStyle = `rgba(255,226,170,${a})`;
-        for (const q of [-1, 1]) g.fillRect(X + q * w * 0.72 - w * 0.09, Y - h * 0.96, w * 0.18, h * 0.05);
-      }
-    }
-    g.strokeStyle = CY;
-    for (const q of [-1, 1]) {
-      g.globalAlpha = 0.85;
-      g.lineWidth = 3 * U;
-      const k = io(sp(b, GATE[0], GATE[0] + 0.34)),
-        y0 = lp(H * 0.178, H * 0.03, k),
-        x0 = lp(W * 0.165, W * 0.012, k);
-      g.beginPath();
-      g.moveTo(X + q * x0, Y + y0);
-      g.lineTo(X + q * W * 0.34, H);
-      g.stroke();
-    }
-    g.globalAlpha = 1;
-    if (v > 0.05) {
-      g.strokeStyle = '#dff';
-      for (let i = 0; i < 44; i++) {
-        const a = i * 2.399,
-          r = (i * 0.137 + t * (2.2 + v * 3)) % 1,
-          R = W * (0.05 + r * 0.75),
-          l = W * 0.16 * v * r;
-        g.globalAlpha = v * r * 0.8;
-        g.lineWidth = (0.8 + r * 2.4) * U;
-        g.beginPath();
-        g.moveTo(X + Math.cos(a) * R, Y + Math.sin(a) * R * 0.7);
-        g.lineTo(X + Math.cos(a) * (R + l), Y + Math.sin(a) * (R + l) * 0.7);
-        g.stroke();
-      }
-      g.globalAlpha = 1;
-    }
+      fr.push([TW * 2, 1.8, 4.4, 0, TH - 0.6, z, '#5b6875']);
+      S3.add(mesh(boxes(fr), undefined, false));
+      return { P, lamp: gl(hz, '#ff5a3c') };
+    });
+    return { S3, cm, gates, halo, warm, alarm, cy, rim2 };
   }
+  /* 進んだ距離。扉が全部開いてから一気に加速する */
+  const runAt = b => {
+    const t = cl((b - GO) / (XT - GO), 0, 3);
+    return TZ * t * t;
+  };
+  /* over=true なら、描き終わった街の手前に重ねる */
+  function drawTube(b, over) {
+    const q = tube || (tube = mkTube()),
+      x = runAt(b);
+    if (x > TZ + 2) return;
+    const sh = calm ? 0 : sp(b, GO, GO + 0.15) * 0.16,
+      gk = calm ? 0 : GATE.reduce((a, y) => a + (b > y && b < y + 0.3 ? 1 - (b - y) / 0.3 : 0), 0) * 0.12;
+    q.gates.forEach((o, i) => {
+      const k = io(sp(b, GATE[i], GATE[i] + 0.34));
+      o.P[0].position.x = -k * (TW + 1.5);
+      o.P[1].position.x = k * (TW + 1.5);
+      o.P[0].visible = o.P[1].visible = k < 1;
+      o.lamp.material.color.set(b > GATE[i] ? CY : '#ff5a3c');
+    });
+    const nx = GATE.findIndex(y => b < y);
+    q.alarm.intensity = nx < 0 ? 0 : 120 * (0.55 + 0.45 * Math.sin(b * 9));
+    q.alarm.position.set(0, 20, (nx < 0 ? 0 : GZ[nx]) + 6);
+    q.cy.material.color.set(CY).multiplyScalar(0.35 + 0.65 * sp(b, SY + 0.6, SY + 1.4));
+    q.halo.material.opacity = 0.75 * (1 - sp(x, TZ * 0.1, TZ * 0.85));
+    q.cm.aspect = innerWidth / innerHeight;
+    q.cm.fov = over ? cam.fov : lp(62, 96, FPV.on ? 0.5 : 0.8);
+    q.cm.updateProjectionMatrix();
+    q.cm.position.set(Math.sin(b * 83) * (sh + gk), 13.6 + Math.sin(b * 1.9) * 0.05 + Math.cos(b * 97) * (sh + gk), -x);
+    q.cm.rotation.set(home ? me.pitch : 0, home ? me.yaw - home.yaw : 0, 0, 'YXZ');
+    q.S3.background = over ? null : Q0C;
+    ren.autoClear = !over;
+    if (over) ren.clearDepth();
+    const u = ren.shadowMap.autoUpdate;
+    ren.shadowMap.autoUpdate = false;
+    ren.render(q.S3, q.cm);
+    ren.shadowMap.autoUpdate = u;
+    ren.autoClear = true;
+  }
+  const Q0C = new T.Color('#ffe9c6');
   const OUT = 1.5;
   function mark(t, m) {
     if (t < 0.15 || t > 2.35) return;
@@ -1366,52 +1358,25 @@ const LAUNCH = (() => {
       g.globalAlpha = 1;
     }
   }
-  function outside(t, q, b) {
-    const ex = sp(b, BX, BX + 0.6);
-    tunnel(t, t < 4.35 ? 0 : (t - 4.35) ** 2 * 14, q, b);
-    if (ex > 0) {
-      const e = ex ** 3,
-        w = W * (0.03 + e * 1.2),
-        h = H * (0.04 + e * 1.2);
-      g.clearRect(W / 2 - w / 2, H * 0.47 - h / 2, w, h);
-    }
-  }
   function cock(b) {
-    const L = b - LS0,
-      v = sp(L, 4.35, 5.1),
-      q = v * v,
-      ex = b > BX,
-      gk = GATE.reduce((a, x) => a + (b > x && b < x + 0.3 ? 1 - (b - x) / 0.3 : 0), 0),
-      sh = q * (1 - sp(L, 5.3, 6)) * 6 * U + gk * 2.4 * U,
-      fo = 1 - sp(b, BX + 0.45, BX + 1);
     g = main;
     g.clearRect(0, 0, W, H);
-    if (!ex) {
+    const fo = 1 - sp(b, BX + 0.3, BX + 0.75);
+    if (b < ARM) {
       g.fillStyle = BG;
       g.fillRect(0, 0, W, H);
-    }
-    if (b > 1.95 && b < BX + 0.62) {
-      g = og;
-      outside(L, q, b);
-      g = main;
-      const bA = 0.55 * (1 - sp(L, 4.7, 5.1));
-      if (b < SY + 1.6) {
+      if (b > 1.95) {
+        /* 起動中の映像も、同じ3Dの射出路を写して使う */
+        drawTube(b, false);
+        og.drawImage(ren.domElement, 0, 0, W, H);
         grade(b);
         load(b);
-        if (b > SY + 0.9) bloom(bA * sp(b, SY + 0.9, SY + 1.55));
-      } else {
-        g.save();
-        g.translate(W / 2 + Math.sin(b * 83) * sh, H / 2 + Math.cos(b * 97) * sh);
-        g.scale(1 + (sh / W) * 2.4, 1 + (sh / W) * 2.4);
-        g.translate(-W / 2, -H / 2);
-        g.drawImage(off, 0, 0, W, H);
-        g.restore();
-        if (bA > 0 && !ex) bloom(bA);
+        if (b > SY + 0.9) bloom(0.3 * sp(b, SY + 0.9, SY + 1.3) * (1 - sp(b, SY + 1.3, ARM - 0.02)));
       }
     }
-    const wh = sp(b, BX + 0.25, BX + 0.5) * (1 - sp(b, BX + 0.55, BX + 1.1));
+    const wh = sp(b, XT - 0.14, XT) * (1 - sp(b, XT, XT + 0.5));
     if (wh > 0) {
-      g.globalAlpha = wh * 0.8;
+      g.globalAlpha = wh * 0.55;
       g.fillStyle = '#fff6e6';
       g.fillRect(0, 0, W, H);
       g.globalAlpha = 1;
@@ -1605,9 +1570,9 @@ const LAUNCH = (() => {
     me.pos.y = lerp(fly.y, home.p.y, sm(sp(k, 0.55, 1)));
     if (dt > 0) me.vel.copy(me.pos).sub(o).divideScalar(dt).clampLength(0, 215);
     me.ground = k >= 1 && !MP.zero;
-    me.boost = k < 0.93;
+    me.boost = b > GO && k < 0.93;
     me.jet = k > 0.6 && k < 1;
-    me.tb = k < 0.4 ? 0.2 : 0;
+    me.tb = b > GO && k < 0.4 ? 0.2 : 0;
     time += dt;
     pose(my, me, dt, false, 0, 0);
     if (MP.zero) {
@@ -1699,16 +1664,10 @@ const LAUNCH = (() => {
       mech(t, dt);
       return true;
     }
-    if (t - CUT >= BX) {
+    if (t - CUT >= ARM) {
       out3(t - CUT, dt);
       document.body.classList.toggle('launch', t - CUT < END - 0.5);
-    } else {
-      time += dt;
-      if (t - CUT >= ARM) {
-        if (!rdy) ready();
-        pose(my, me, dt, false, 0, 0);
-      }
-    }
+    } else time += dt;
     return true;
   }
   function draw() {
@@ -1721,11 +1680,8 @@ const LAUNCH = (() => {
     }
     cock(t - CUT);
     c.style.display = t - CUT < ARM ? 'block' : 'none';
-    if (t - CUT >= BX) return false;
-    if (t - CUT >= ARM) {
-      over();
-      FPV.draw(rise());
-    }
+    /* ここから先は、いつもの街の描画に射出路と計器を重ねる(over) */
+    if (t - CUT >= ARM) return false;
     return true;
   }
   /* 腕の構え上げ。後ろからの視点の人は、街に出たら下げる */
@@ -1736,8 +1692,10 @@ const LAUNCH = (() => {
   function over() {
     const b = at() - CUT;
     if (!on || b < ARM || b > END - 0.3) return;
+    if (b < XT + 0.1) drawTube(b, true);
+    if (b > BX + 1.1) return;
     tex.needsUpdate = true;
-    ren.autoClear = b < BX;
+    ren.autoClear = false;
     ren.render(flat, fcam);
     ren.autoClear = true;
   }

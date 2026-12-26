@@ -83,8 +83,9 @@ const me = {
   kills: 0,
   air: 0
 };
-const spd = () => MECHS[me.mech].speed * (me.rage > 0 ? 1.35 : 1),
+const spd = () => raidK(me) * MECHS[me.mech].speed * (me.rage > 0 ? 1.35 : 1),
   dspd = () =>
+    raidD(me) *
     (MECHS[me.mech].dash || MECHS[me.mech].speed) *
     (me.rage > 0 ? 1.25 : 1) *
     (me.ground ? 1 : MECHS[me.mech].air || 1),

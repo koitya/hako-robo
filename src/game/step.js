@@ -37,6 +37,7 @@ function step(dt) {
   }
   cloakSkill(dt, lk);
   bellSkill(dt, lk);
+  raidSkill(dt, lk);
   chipSkill(dt, lk);
   const L0 = btn.l;
   if (me.hush > 0) {

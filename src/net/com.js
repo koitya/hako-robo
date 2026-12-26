@@ -759,7 +759,7 @@ function comStep(dt) {
   }
   b.rage -= dt;
   f.rage = b.rage > 0 ? 1 : 0;
-  const fast = b.rage > 0 ? 1.3 : 1;
+  const fast = (b.rage > 0 ? 1.3 : 1) * (f.boost ? raidD(f) : raidK(f));
   /* 武器選び: 距離に合う物 */
   b.wt -= dt;
   if (b.wt <= 0 && !f.drn && !b.ml) {
@@ -805,6 +805,12 @@ function comStep(dt) {
       b.bcd = BELL.cool;
     }
   } else f.bell = null;
+  /* 急襲型: 加速器は飛ばした分だけ減る。砲は撃つ所(下)で使う */
+  if (M.raid) {
+    if (!f.rd) raidNew(f);
+    if (fight && f.boost) f.rd.b = Math.max(0, f.rd.b - dt / RAID.fuel);
+    b.rcd = Math.max(0, (b.rcd || 2) - dt);
+  } else f.rd = null;
   /* 行き先 */
   const want = b.pl === 'push' ? Math.min(CRANGE[k], 30) : k === 'drone' ? 130 : CRANGE[k];
   if (fight && !f.drn && !b.ml) comPlan(b, L, see, dist, want, dt);
@@ -1183,6 +1189,13 @@ function comStep(dt) {
     (k !== 'swarm' || f.lockT >= 1 || b.mag[k] < wp.mag)
   )
     comFire(k, aim);
+  if (ok && f.rd && f.rd.c > 0 && b.rcd <= 0 && dist > 34 && dist < 190 && see) {
+    const p0 = raidMuzzle(op, f.rd.c - 1);
+    shoot(op, 'bazooka', aim.clone().setY(me.ground ? me.pos.y + 3 : aim.y), true, L.dmg, false, null, p0);
+    from(p, 420, n => SND.bazooka(0.25 + n * 0.8));
+    f.rd.c--;
+    b.rcd = 2.2 + R() * 3;
+  }
   if (ok && b.nt <= 0 && dist > 38 && dist < 150 && nades.length < 10) {
     b.nt = 9 + R() * 8 - L.ag * 3;
     const T0 = clamp(dist / 95, 0.5, 1.5),

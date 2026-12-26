@@ -252,6 +252,7 @@ function decoyDraw(dt) {
 function gadgets(dt) {
   if (!me.started) return;
   bellDraw(dt);
+  raidDraw(dt);
   ropeDraw(dt);
   decoyDraw(dt);
 }

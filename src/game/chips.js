@@ -253,6 +253,7 @@ function gadgets(dt) {
   if (!me.started) return;
   bellDraw(dt);
   raidDraw(dt);
+  purgeDraw(dt);
   bowDraw(dt);
   barDraw(dt);
   ropeDraw(dt);

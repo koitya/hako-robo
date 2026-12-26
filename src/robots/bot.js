@@ -938,6 +938,8 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
         }
       }
     }
+    /* パージする機体は、殻と中身を先に用意しておく */
+    if (MECHS[k] && MECHS[k].pg && !g.shell && !g.wt) g.wt = setTimeout(() => purgeWarm(api, k), 500);
     for (const q in rigs) rigs[q].hips.visible = rigs[q] === g && !dg;
     /* 団子: 骨組みは隠したまま使い、見た目と銃口は dango.js の物にする */
     if (dg && !api.dg) {
@@ -964,7 +966,7 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
       }
     }
     old.hips.visible = !g;
-    root.scale.setScalar(k === 'heavy' ? 1.15 : 1);
+    root.scale.setScalar(k === 'heavy' ? 1.15 : k === 'heavyN' ? 1.08 : 1);
     if (k === 'saihyo' && !api.anc) {
       api.anc = RIG.anchor(TEAM);
       blade.add(api.anc);
@@ -1033,6 +1035,14 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
   };
   api.fade = [];
   const set0 = setMech;
+  api.rigs = rigs;
+  /* 見せずに骨組みだけ作っておく */
+  api.ready = k => {
+    if (rigs[k]) return;
+    const g = (rigs[k] = RIG.build(k, TEAM, EYE));
+    g.hips.visible = false;
+    root.add(g.hips);
+  };
   api.sub = RIG.subs(TEAM);
   Object.assign(api, {
     barrel,

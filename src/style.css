@@ -264,6 +264,10 @@ body.launch #hud {
   font-size: 13px;
   opacity: 0.85;
 }
+/* 対戦中は、シールドと本体の2段の棒を避ける */
+.duel #in {
+  bottom: 124px;
+}
 #rush {
   position: fixed;
   inset: -30vmax;

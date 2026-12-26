@@ -40,6 +40,7 @@ function step(dt) {
   bellSkill(dt, lk);
   raidSkill(dt, lk);
   bowSkill(dt, lk);
+  purgeSkill(dt, lk);
   chipSkill(dt, lk);
   const L0 = btn.l;
   if (me.hush > 0 || dgShut(me)) {

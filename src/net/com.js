@@ -218,7 +218,8 @@ function navInit() {
       if (un) ys.push([GH.fl, 1]);
       const S = near(x, z).filter(b => inB(b, x, z, 4.5));
       for (const b of S)
-        if (inB(b, x, z, 0) && !b.nf && b.h < 230 && !(b.h < g - 0.5 && (!un || b.h > GH.ce - 2))) ys.push([b.h, 0]);
+        if (inB(b, x, z, 0) && !b.nf && !b.sl && b.h < 230 && !(b.h < g - 0.5 && (!un || b.h > GH.ce - 2)))
+          ys.push([b.h, 0]);
       ys.sort((a, b) => a[0] - b[0]);
       let last = -1e9;
       for (const [y, gr] of ys) {
@@ -1116,6 +1117,7 @@ function comStep(dt) {
     b.air += dt;
   } else comWalk();
   function comWalk() {
+    slideOff(b, p, v, dt, b.g);
     unstick(p, 4, 17);
     const ox = p.x,
       oz = p.z;

@@ -924,16 +924,8 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
         }
         root.add(g.hips);
         if (k === 'heavy') {
-          const bg = real([
-            ['b', 1.05, 0.18, 0.4, 0, 0, 0, dk, 0.04],
-            ['c', 0.14, 0.14, 1.2, 0, 0.12, 0, '#d9a441', 'x', 8],
-            ['c', 0.14, 0.03, 0.32, -0.74, 0.12, 0, '#b8632e', 'x', 8]
-          ]);
-          api.belt = Array.from({ length: 26 }, () => {
-            const o = mesh(bg, REAL);
-            g.torso.add(o);
-            return o;
-          });
+          api.belt = beltMake(26);
+          g.torso.add(...api.belt);
           api.fade = g.fade;
         }
       }

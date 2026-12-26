@@ -33,13 +33,23 @@ function tick(dt) {
 let grab = null;
 const O2 = new T.Vector2(),
   Z2 = new T.Vector2();
+/* 影の絵は1コマおきに描き直す(見た目はほとんど変わらず、影の手間が半分になる) */
+let shOdd = false;
+const halfShadow = () => {
+  shOdd = !shOdd;
+  ren.shadowMap.autoUpdate = shOdd;
+};
 function draw() {
   if (hangar()) {
+    halfShadow();
     ren.render(hg, hcam);
+    ren.shadowMap.autoUpdate = true;
     return;
   }
   if (LAUNCH.draw()) return;
+  halfShadow();
   sceneDraw();
+  ren.shadowMap.autoUpdate = true;
   LAUNCH.over();
   if (LAUNCH.on) FPV.draw(LAUNCH.rise());
   else FPV.draw();
@@ -80,7 +90,7 @@ const fineSet = k => {
   ren.setPixelRatio(FINE.top * k);
 };
 function fine(ms) {
-  if (FINE.off || document.hidden || !playing || LAUNCH.on || ms > 200) return;
+  if (FINE.off || document.hidden || !(playing || hangar()) || LAUNCH.on || ms > 200) return;
   FINE.t += ms;
   FINE.n++;
   if (FINE.t < 1500) return;
@@ -97,10 +107,11 @@ function fine(ms) {
     fineSet(FINE.k * 0.85);
   }
 }
-onMap.push(() => {
+const fineNew = () => {
   Object.assign(FINE, { t: 0, n: 0, was: 0, off: false });
   if (FINE.k !== 1) fineSet(1);
-});
+};
+onMap.push(fineNew);
 let last = performance.now(),
   auto = true;
 const loop = t => {

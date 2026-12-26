@@ -51,7 +51,8 @@ const RINGK = Object.keys(MECHS).filter(k => k !== 'cuo' && !MECHS[k].pn),
   ring = new T.Group(),
   SNAP = {};
 /* garA=今の回転、garT=行き先(機体の番号×RSTEP。何周しても近い方へ回る) */
-let garA = 0,
+let garW = 0,
+  garA = 0,
   garT = 0,
   garN = 0;
 ring.position.z = RR;
@@ -68,23 +69,9 @@ const markC = k => LAUNCH.MK[k].c;
     hg.add(o);
     return o;
   };
-  const fl = flat(
-    0.1,
-    RR + 90,
-    0,
-    '',
-    96,
-    new T.MeshStandardMaterial({ color: '#1b2536', roughness: 0.62, metalness: 0.25 })
-  );
+  const fl = flat(0.1, RR + 90, 0, '', 96, new T.MeshLambertMaterial({ color: '#1b2536' }));
   fl.receiveShadow = true;
-  const bd = flat(
-    RR - 11.5,
-    RR + 11.5,
-    0.04,
-    '',
-    200,
-    new T.MeshStandardMaterial({ color: '#26324a', roughness: 0.5, metalness: 0.3 })
-  );
+  const bd = flat(RR - 11.5, RR + 11.5, 0.04, '', 200, new T.MeshLambertMaterial({ color: '#26324a' }));
   bd.receiveShadow = true;
   flat(RR + 11.5, RR + 11.9, 0.07, '#7f93b8');
   flat(RR - 11.9, RR - 11.5, 0.07, '#4d5d7d');
@@ -238,6 +225,7 @@ function flatten(root) {
   const G = new T.Group();
   L.forEach((q, i) => {
     if (!q.p.length) return;
+    thin(q);
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(q.p), 3));
     g.setAttribute('normal', new T.BufferAttribute(new Int8Array(q.n), 4, true));
@@ -249,6 +237,31 @@ function flatten(root) {
     G.add(new T.Mesh(g, i ? snapM[1]() : snapMat()));
   });
   return G;
+}
+/* 遠目に見る置物なので、位置を約0.12の升目へ寄せ、つぶれた三角形を捨てる */
+function thin(q) {
+  const p = q.p,
+    z = 0.12,
+    g = v => Math.round(v / z);
+  let n = 0;
+  for (let i = 0; i < p.length; i += 9) {
+    const a = [g(p[i]), g(p[i + 1]), g(p[i + 2])],
+      b = [g(p[i + 3]), g(p[i + 4]), g(p[i + 5])],
+      c = [g(p[i + 6]), g(p[i + 7]), g(p[i + 8])],
+      eq = (x, y) => x[0] === y[0] && x[1] === y[1] && x[2] === y[2];
+    if (eq(a, b) || eq(b, c) || eq(a, c)) continue;
+    const t = i / 9;
+    [...a, ...b, ...c].forEach((v, e) => (p[n * 9 + e] = v * z));
+    for (let e = 0; e < 12; e++) {
+      q.n[n * 12 + e] = q.n[t * 12 + e];
+      q.c[n * 12 + e] = q.c[t * 12 + e];
+    }
+    for (let e = 0; e < 6; e++) q.u[n * 6 + e] = q.u[t * 6 + e];
+    n++;
+  }
+  p.length = n * 9;
+  q.n.length = q.c.length = n * 12;
+  q.u.length = n * 6;
 }
 /* 色は8ビットに詰めるため平方根で持ち、描く時に2乗で戻す */
 function snapMat() {
@@ -305,8 +318,10 @@ function ringMake() {
 setInterval(() => {
   if (typeof LAUNCH === 'undefined' || playing || LAUNCH.on || deciding || document.hidden) return;
   if (!['title', 'match', 'mech'].includes(scr) || Math.abs(garT - garA) > 0.01 || drag !== null) return;
-  if (performance.now() > 1500) ringMake();
-}, 260);
+  /* タイトルにいる間に手早く終わらせる。倉庫では、手が止まっている時だけ */
+  if (scr === 'mech' && (hT < 0.8 || performance.now() - garW < 700)) return;
+  ringMake();
+}, 110);
 const ringIdx = k => RINGK.indexOf(k);
 /* k の機体が手前に来るように回す(近い方へ) */
 function ringTo(k, now) {
@@ -331,7 +346,7 @@ function enterHangar(v) {
   ringTo(kit.mech, true);
   if (v === 'mech') {
     garA = garT - RSTEP * 2.4;
-    hPos.set(0, 20, -62);
+    hPos.set(5, 20, -62);
   }
   holoSet(kit.mech);
   if (kit.mech === 'cus') {
@@ -366,12 +381,12 @@ addEventListener('mousedown', e => {
 });
 addEventListener('mousemove', e => {
   if (drag !== null) {
+    garW = performance.now();
     hTurn += (e.clientX - drag) * 0.009;
     drag = e.clientX;
   }
 });
 addEventListener('mouseup', () => (drag = null));
-let garW = 0;
 addEventListener(
   'wheel',
   e => {
@@ -410,7 +425,8 @@ function hangarTick(dt) {
   for (const k of RINGK) {
     const s = SNAP[k],
       on = k === hm.mech;
-    if (s.o) s.o.visible = !on && scr === 'mech';
+    /* 描くのは手前の数機だけ。奥の機体は霧の中で見えない */
+    if (s.o) s.o.visible = !on && scr === 'mech' && Math.cos(ringIdx(k) * RSTEP - garA) > 0.42;
     s.g.userData.m.color.set(on ? markC(k) : '#5d7096');
     s.g.userData.m.opacity = on ? 0.95 : 0.35;
   }
@@ -424,10 +440,12 @@ function hangarTick(dt) {
     o.position.set(u.x * e, u.y * e, 0);
     o.material.opacity = t * (0.12 + 0.5 * Math.max(0, 1 - (holoT - 0.42 - u.i * 0.06) * 3.2) * (t === 1 ? 1 : 0.4));
   }
-  const arm = scr === 'arm',
+  /* 左の文字のぶん、機体を右へ寄せる */
+  const sx = innerWidth < 900 ? 0 : 5,
+    arm = scr === 'arm',
     big = ['heavy', 'quad', 'cus', 'dango'].includes(kit.mech) ? 3 : 0,
-    P = arm ? V(-7, 12.5, -31) : scr === 'cus' ? V(-3, 8, -46) : V(0, 14 + big * 0.3, -52 - big),
-    K = arm ? V(4.7, 10, 0) : scr === 'cus' ? V(innerWidth < 900 ? 2 : 7.5, 10.2, 0) : V(0, 7.4, 0);
+    P = arm ? V(-7, 12.5, -31) : scr === 'cus' ? V(-3, 8, -46) : V(sx, 14 + big * 0.3, -52 - big),
+    K = arm ? V(4.7, 10, 0) : scr === 'cus' ? V(innerWidth < 900 ? 2 : 7.5, 10.2, 0) : V(sx, 7.4, 0);
   if (hFlash < 1.5 && scr === 'mech') {
     P.lerp(V(-2, 15.5, -19), 0.55);
     K.lerp(V(0, 14.6, 0), 0.7);

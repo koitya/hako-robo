@@ -39,7 +39,7 @@ function draw() {
   }
   if (LAUNCH.draw()) return;
   sceneDraw();
-  COCKPIT.draw();
+  FPV.draw();
 }
 function sceneDraw() {
   ren.render(scene, cam);

@@ -265,7 +265,7 @@ function step(dt) {
       melee();
     }
   }
-  if (me.mel && (atkQ || (me.mel.k === 'drill' && btn.l))) me.mel.next = true;
+  if (me.mel && (atkQ || (HELD.includes(me.mel.k) && btn.l))) me.mel.next = true;
   dashQ = false;
   atkQ = false;
   me.melCool -= dt;

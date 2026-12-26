@@ -138,6 +138,24 @@ const SND = {
     tone('sawtooth', 900, 240, 0.16, 0.1 * v);
     hiss('bandpass', 3400, 900, 0.14, 0.18 * v);
   },
+  gat: v => {
+    hiss('highpass', 1900, 800, 0.05, 0.22 * v);
+    tone('sawtooth', 460, 130, 0.05, 0.12 * v);
+  },
+  coil: v => {
+    const q = 1 + (me.av || 0) * 0.8;
+    tone('sine', 900 * q, 260, 0.08, 0.2 * v);
+    tone('square', 1700 * q, 500, 0.05, 0.06 * v);
+    hiss('bandpass', 3000, 900, 0.07, 0.2 * v);
+  },
+  needle: v => {
+    tone('triangle', 1500, 700, 0.05, 0.16 * v);
+    hiss('highpass', 4200, 2200, 0.04, 0.16 * v);
+  },
+  arc: v => {
+    hiss('bandpass', 2600 + R() * 1800, 900, 0.08, 0.3 * v);
+    tone('sawtooth', 90 + R() * 60, 70, 0.08, 0.12 * v);
+  },
   uzi: v => {
     hiss('highpass', 3000, 1500, 0.05, 0.16 * v);
     tone('square', 700, 200, 0.05, 0.07 * v);
@@ -185,6 +203,9 @@ const SND = {
 };
 /* 発射音の重み: 腹に来る低い音、空気が割れる破裂、街に響く残り。0=軽い 1=大砲 */
 const HEFT = {
+  gat: 0.3,
+  coil: 0.34,
+  needle: 0.12,
   uzi: 0.22,
   smg: 0.26,
   mini: 0.28,
@@ -245,6 +266,9 @@ function fire() {
     me.cool *= lerp(1.1, wp.ramp, me.av || 0);
     me.av = Math.min(1, (me.av || 0) + 0.2);
   }
+  /* 電磁機銃: 撃ち続けた時間で威力が上がる */
+  const surge = wp.surge ? 1 + wp.surge * (me.av || 0) : 1;
+  if (wp.surge) me.av = Math.min(1, (me.av || 0) + 0.045);
   me.mags[k]--;
   if (wp.burst) {
     me.bq = me.bq > 0 ? me.bq - 1 : Math.min(wp.burst - 1, me.mags[k]);
@@ -259,7 +283,7 @@ function fire() {
   const aim = V(),
     o = cam.position,
     start = camDist + 6;
-  let best = (net.on ? 0.028 : 0.045) * (k === 'sniper' ? 0.3 : 1),
+  let best = wp.cone || (net.on ? 0.028 : 0.045) * (k === 'sniper' ? 0.3 : 1),
     pk = null;
   for (const f of foes)
     if (f.alive) {
@@ -275,6 +299,21 @@ function fire() {
         pk = f;
       }
     }
+  pkSeek = wp.seek
+    ? pk ||
+      foes.find(
+        f =>
+          f.alive &&
+          !(f.cloak > 0.35) &&
+          tmp
+            .copy(f.pos)
+            .setY(f.pos.y + 9)
+            .sub(o)
+            .normalize()
+            .angleTo(camDir) < 0.16
+      ) ||
+      null
+    : null;
   const w = cast(o, camDir, 900),
     h = castFoe(o, camDir, w);
   let da = null;
@@ -323,7 +362,10 @@ function fire() {
             )
           : aim,
         false,
-        (ads ? 1 : wp.hip) * (wp.hold ? lerp(0.34, 1, me.hq || 0) : 1) * (wp.still ? 1 + wp.still * (me.fo || 0) : 1),
+        (ads ? 1 : wp.hip) *
+          (wp.hold ? lerp(0.34, 1, me.hq || 0) : 1) *
+          (wp.still ? 1 + wp.still * (me.fo || 0) : 1) *
+          surge,
         ads && !wp.fall,
         wp.rocket && me.lockT >= 1 ? me.lockF : null
       );
@@ -389,6 +431,22 @@ function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
     s.sm.color.set(enemy ? '#ff6a5a' : '#8ff0ff');
   }
   if (k === 'twin') s.o.scale.set(2.8, 2.8, 0.7);
+  if (k === 'gat') s.o.scale.set(0.7, 0.7, 0.6);
+  if (k === 'coil') {
+    const q = b === my ? me.av || 0 : 0.5;
+    s.o.scale.set(0.8 + q * 0.9, 0.8 + q * 0.9, 1.4);
+    s.sm.color.set(enemy ? '#ff7a5a' : q > 0.7 ? '#dff6ff' : '#4aa8ff');
+  }
+  if (k === 'needle') {
+    s.o.scale.set(0.5, 0.5, 0.34);
+    s.sm.color.set(enemy ? '#ffb02e' : '#7dff8a');
+    s.home = home || (enemy ? (COM.on ? me : null) : pkSeek);
+  }
+  if (k === 'arc') {
+    s.sm.color.set(enemy ? '#ff8ad0' : '#b48aff');
+    s.o.visible = false;
+    zapFx(m, tmp.copy(m).addScaledVector(s.d, Math.min(64, cast(m, s.d, 64), m.distanceTo(aim))), enemy);
+  }
   s.o.visible = !wp.flame;
   if (k === 'swarm') {
     s.age = 0;
@@ -436,6 +494,9 @@ function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
 }
 /* 同じ瞬間に当たった散弾は1回の命中にまとめる */
 const pend = {};
+/* ニードルガン: 今狙っている相手と、刺さった本数 */
+let pkSeek = null;
+const stuck = { f: null, n: 0, t: 0 };
 const flushHits = () => {
   for (const k in pend) {
     claim(k, pend[k]);
@@ -460,6 +521,19 @@ function gunHit(s, f, q) {
     if (row.h === 3) {
       a += wp.trio;
       tone('square', 1200, 1700, 0.08, 0.13);
+    }
+  }
+  if (wp.stick) {
+    if (stuck.f !== f || time - stuck.t > 2.2) stuck.n = 0;
+    stuck.f = f;
+    stuck.t = time;
+    if (++stuck.n >= wp.stick[0]) {
+      stuck.n = 0;
+      a += wp.stick[1] / wp.dmg;
+      wave(q, 13, '#b8ffb0');
+      for (let i = 0; i < 16; i++) emit(bits, q, rv(60), 0.4, 0.6, 0, '#e8ffd8', '#6fe07a', 40);
+      tone('square', 520, 1500, 0.12, 0.2);
+      hiss('bandpass', 2600, 500, 0.2, 0.4);
     }
   }
   if (f.rival) {
@@ -643,7 +717,7 @@ function melee() {
         const l = tmp.length();
         if (l > rng) continue;
         const a = tmp.normalize().angleTo(camDir);
-        if (a < 0.75 && l * (1 + a) < bs) {
+        if (a < (M.cone || 0.75) && l * (1 + a) < bs) {
           tmp2.copy(me.pos).setY(me.pos.y + 9);
           if (cast(tmp2, tmp, l) > l - 9) {
             bs = l * (1 + a);
@@ -678,13 +752,16 @@ function melee() {
   bump(0.3);
 }
 function swingSnd(k) {
-  if (k === 'drill') {
+  if (k === 'saw') {
+    hiss('bandpass', 1300, 2100, 0.17, 0.5);
+    tone('sawtooth', 130, 190, 0.16, 0.28);
+  } else if (k === 'drill') {
     hiss('bandpass', 1800, 900, 0.2, 0.45);
     tone('sawtooth', 210, 260, 0.18, 0.22);
   } else if (k === 'pile') {
     hiss('lowpass', 3000, 200, 0.35, 0.9);
     tone('square', 160, 40, 0.3, 0.5);
-  } else if (k === 'tackle' || k === 'bash') {
+  } else if (k === 'tackle' || k === 'bash' || k === 'knuckle') {
     hiss('lowpass', 900, 150, 0.25, 0.6);
     tone('sine', 140, 50, 0.2, 0.4);
   } else {
@@ -795,4 +872,45 @@ function meleeStep(dt, p, v) {
   }
   if (ml.swing > 0.3) v.y -= TUNE.gravity * dt;
   if (ml.swing > (ml.hit ? M.rec : M.miss)) me.mel = null;
+}
+/* アーク放電銃の稲妻: 折れ曲がった線を数本。すぐ消える */
+const zaps = Array.from({ length: 10 }, () => {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(16 * 3), 3));
+  const o = new T.Line(g, new T.LineBasicMaterial({ transparent: true, blending: T.AdditiveBlending, fog: false }));
+  o.frustumCulled = false;
+  o.visible = false;
+  scene.add(o);
+  return { o, t: 0 };
+});
+let zapN = 0;
+function zapFx(a, b, enemy) {
+  const l = a.distanceTo(b);
+  for (let k = 0; k < 2; k++) {
+    const z = zaps[(zapN = (zapN + 1) % zaps.length)],
+      p = z.o.geometry.attributes.position;
+    for (let i = 0; i < 16; i++) {
+      const t = i / 15,
+        w = Math.sin(t * PI) * Math.min(3.4, l * 0.09);
+      p.setXYZ(
+        i,
+        lerp(a.x, b.x, t) + (R() - 0.5) * 2 * w,
+        lerp(a.y, b.y, t) + (R() - 0.5) * 2 * w,
+        lerp(a.z, b.z, t) + (R() - 0.5) * 2 * w
+      );
+    }
+    p.needsUpdate = true;
+    z.o.material.color.set(k ? '#ffffff' : enemy ? '#ff8ad0' : '#b48aff');
+    z.o.visible = true;
+    z.t = 0.09;
+  }
+  emit(bits, b, rv(24), 0.2, 0.5, 0, '#ffffff', enemy ? '#ff8ad0' : '#b48aff', 20);
+}
+function zapTick(dt) {
+  for (const z of zaps)
+    if (z.t > 0) {
+      z.t -= dt;
+      z.o.material.opacity = clamp(z.t / 0.09, 0, 1);
+      z.o.visible = z.t > 0;
+    }
 }

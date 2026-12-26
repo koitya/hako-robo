@@ -160,8 +160,8 @@ const FPV = (() => {
       H = RIG.HOLD[al];
     if (me.mech === 'guard' && (w === 'bash' || me.guard)) out[0] = my.shield;
     if (P.c && ((ml && ml.k === 'bash') || me.guard)) out[0] = P.arms[0] ? P.arms[0].f : null;
-    if (!P.c && w === 'blade') out[0] = my.blade;
-    else if (!P.c && w === 'dagger') [out[0], out[1]] = my.dag;
+    if (!P.c && ['blade', 'spear', 'saw'].includes(melBase(w))) out[0] = my.blade;
+    else if (!P.c && melBase(w) === 'dagger') [out[0], out[1]] = my.dag;
     else if (o.length && id !== 'swarm' && id !== 'drone') {
       out[1] = o[0];
       if (o[1] && !out[0]) out[0] = o[1];
@@ -377,14 +377,14 @@ const FPV = (() => {
         const s = 0.1,
           p = V(0.4 * m, -0.36, -0.8),
           a = V(0.5 * m, -1, -0.25),
-          k = ml ? ml.k : '',
+          k = ml ? melBase(ml.k) : '',
           cut = ['blade', 'saber', 'dagger'].includes(k),
           mine = ml && (cut ? k !== 'dagger' || ((ml.i | 0) % 2 ? i === 1 : i === 0) : true);
         if (mine) {
           const u = clamp((ml.swing || 0) / 0.2, 0, 1),
             e = ml.swing < 0 ? 0 : u * u * (3 - 2 * u);
           if (cut) {
-            if ((ml.i | 0) === 2) {
+            if ((ml.i | 0) === (ml.k === 'katana' ? 1 : 2)) {
               /* とどめ: 上から振り下ろす */
               p.set(0.12 * m, lerp(0.05, -0.3, e), -0.85);
               a.set(0.3 * m, lerp(-1.1, -0.5, e), lerp(-0.75, 0.2, e));

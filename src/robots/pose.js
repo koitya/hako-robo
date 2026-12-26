@@ -11,6 +11,32 @@ function sliding(m) {
     !m.wr && !!m.ground && !m.boost && !m.mel && h > TUNE.walk * MECHS[m.mech].speed * (m.rage > 0 ? 1.35 : 1) * 1.15;
 }
 /* 本体。壁走りの傾きを足す pose() は game/wallrun.js */
+/* 近接の見た目: 刃に付いている物のうち、選んだ武器だけを見せる。砕氷の錨と騎士の長剣は、固有の近接の時だけ */
+function melShow(B, w) {
+  const key = w + B.mech;
+  if (B.mw === key) return;
+  B.mw = key;
+  const own = B.mech === 'saihyo' ? B.anc : B.mech === 'kishi' ? B.swd : null;
+  for (const g of [B.blade, ...B.dag])
+    for (const c of g.children) {
+      const u = c.userData;
+      if (u.hid === undefined) u.hid = !c.visible && c !== B.anc && c !== B.swd && !u.mel;
+      const alt = MELB[w] || w === 'spear' || w === 'saw';
+      c.visible = u.mel
+        ? u.mel === w
+        : !alt && !u.hid && (g !== B.blade || (own ? c === own : c !== B.anc && c !== B.swd));
+    }
+}
+/* ハンドガトリングの銃身を回す */
+function gatSpin(B, me, dt) {
+  if (me.wep !== 'gat') return;
+  if (!B.gatB) {
+    B.gatB = [];
+    for (const o of B.guns.gat.o) o.traverse(q => q.userData.br2 && B.gatB.push(q));
+  }
+  B.gsp = B === my ? me.spin : damp(B.gsp || 0, B.mzT > -0.25 ? 1 : 0, 6, dt);
+  for (const q of B.gatB) q.rotation.y += dt * B.gsp * 30;
+}
 function pose0(B, me, dt, mv, fx, fz) {
   if (isC(me.mech)) return poseC(B, me, dt, mv, fx, fz);
   if (me.mech === 'dango') return DANGO.pose(B, me, dt);
@@ -199,8 +225,10 @@ function pose0(B, me, dt, mv, fx, fz) {
   }
   for (const k in B.guns)
     for (const o of B.guns[k].o) o.visible = me.wep === k && !(k === 'uzi' && me.guard && o === B.guns.uzi.o[1]);
-  B.blade.visible = me.wep === 'blade';
-  for (const o of B.dag) o.visible = me.wep === 'dagger';
+  const mb = melBase(me.wep);
+  melShow(B, me.wep);
+  B.blade.visible = ['blade', 'spear', 'saw'].includes(mb);
+  for (const o of B.dag) o.visible = mb === 'dagger';
   B.ball.visible = me.wep === 'nade' && me.thr <= 0;
   if (B.ball.visible) B.ball.scale.setScalar(me.mech === 'lady' ? 0.68 : 1);
   if (B.ball.visible) for (const k in B.BG) B.BG[k].visible = k === (B === my ? kit.nade : me.nk || 'frag');
@@ -223,9 +251,9 @@ function pose0(B, me, dt, mv, fx, fz) {
   aR.u.rotation.x = damp(aR.u.rotation.x, up + pt * 0.35, 20, dt);
   aR.f.rotation.x = damp(aR.f.rotation.x, PI / 2 - up + pt * 0.35 + me.recoil * 0.32 - r * 1.4, 24, dt);
   aR.u.rotation.z = 0.12;
-  const wk = me.wep,
+  const wk = mb,
     hs = me.ham && me.ham.ph;
-  if (['blade', 'nade', 'tackle', 'bash'].includes(wk)) {
+  if (['blade', 'spear', 'saw', 'nade', 'tackle', 'bash'].includes(wk)) {
     aR.u.rotation.x = me.boost ? -0.45 : 0.1;
     aR.f.rotation.x = 0.6;
   } else if (wk === 'drone') {
@@ -273,15 +301,17 @@ function pose0(B, me, dt, mv, fx, fz) {
   if (ml) {
     const q = ml.swing < 0 ? 0 : clamp(ml.swing / 0.14, 0, 1),
       e = q * q * (3 - 2 * q),
-      k = ml.k,
-      odd = (ml.i | 0) % 2,
+      k = melBase(ml.k),
+      /* 大太刀は、2発目がとどめの振り下ろし */
+      hi = ml.k === 'katana' && (ml.i | 0) === 1 ? 2 : ml.i | 0,
+      odd = hi % 2,
       sg = odd ? -1 : 1;
     arc.material.opacity = 0;
     if (k === 'blade' || k === 'dagger') {
       const R1 = k === 'dagger' && odd,
         A = R1 ? aR : aL,
         x = R1 ? -1 : 1;
-      if ((ml.i | 0) === 2) {
+      if (hi === 2 && ml.k !== 'knuckle') {
         A.u.rotation.set(lerp(3, 0.4, e), 0, 0);
       } else
         A.u.rotation.set(
@@ -294,14 +324,47 @@ function pose0(B, me, dt, mv, fx, fz) {
       if (ml.swing >= 0 && ml.swing < 0.33) {
         arc.position.copy(p);
         arc.position.y += 12;
-        const c = k === 'dagger' ? 0.7 : 1;
+        const c = ml.k === 'katana' ? 1.35 : k === 'dagger' ? 0.7 : 1;
         arc.scale.setScalar(c);
-        arc.rotation.set((ml.i | 0) === 2 ? -0.15 : odd ? -1.45 : -1.15, 0, 0, 'YXZ');
+        arc.rotation.set(hi === 2 ? -0.15 : odd ? -1.45 : -1.15, 0, 0, 'YXZ');
         arc.rotation.y = me.face;
-        arc.rotation.z = (ml.i | 0) === 2 ? 2.6 - e * 1.9 : odd ? 0.2 + e * 1.4 : 2.0 - e * 1.7;
-        if ((ml.i | 0) === 2) arc.rotation.y += PI / 2;
-        arc.material.opacity = Math.max(0, 1 - ml.swing / 0.3) * 0.85;
+        arc.rotation.z = hi === 2 ? 2.6 - e * 1.9 : odd ? 0.2 + e * 1.4 : 2.0 - e * 1.7;
+        if (hi === 2) arc.rotation.y += PI / 2;
+        arc.material.opacity = ml.k === 'knuckle' ? 0 : Math.max(0, 1 - ml.swing / 0.3) * 0.85;
       }
+    } else if (k === 'spear') {
+      /* 突き: 引いてから、体ごと一直線に伸ばす */
+      const t = ml.swing < 0 ? 0 : e;
+      aL.u.rotation.set(lerp(-0.7, 1.5, t), 0, 0.12);
+      aL.f.rotation.x = lerp(1.9, 0.06, t);
+      torso.rotation.y = lerp(0.85, -0.8, t);
+      torso.rotation.x += 0.16;
+      B.blade.rotation.x = lerp(0.35, 0, t);
+      if (ml.swing >= 0 && ml.swing < 0.06)
+        for (let i = 0; i < 5; i++)
+          emit(
+            bits,
+            tmp
+              .copy(p)
+              .setY(p.y + 11)
+              .add(rv(3)),
+            V(-Math.sin(me.face), 0, -Math.cos(me.face)).multiplyScalar(120).add(rv(16)),
+            0.18,
+            0.5,
+            0,
+            '#ffffff',
+            '#bfe9ff',
+            0
+          );
+    } else if (k === 'saw') {
+      const j = Math.sin(time * 78) * 0.035,
+        t = ml.swing < 0 ? 0.35 : 1;
+      aL.u.rotation.set(lerp(0.4, 1.35, t) + j, 0, 0.12);
+      aL.f.rotation.x = lerp(1.4, 0.16, t);
+      torso.rotation.y = -0.5 + j;
+      torso.rotation.x += 0.12;
+      if (ml.swing >= 0 && R() < dt * 70)
+        emit(bits, B.blade.localToWorld(tmp2.set(0, -7, 0)).clone(), rv(50), 0.3, 0.5, 0, '#ffe9a8', '#ff7a3c', 50);
     } else if (k === 'bash') {
       aL.u.rotation.set(lerp(0.4, 1.5, e), 0, 0.35);
       aL.f.rotation.x = lerp(1.5, 0.1, e);
@@ -326,8 +389,8 @@ function pose0(B, me, dt, mv, fx, fz) {
     }
   } else {
     arc.material.opacity = 0;
-    const bl = me.wep === 'blade' || me.wep === 'dagger',
-      dg = me.wep === 'dagger',
+    const bl = ['blade', 'spear', 'saw', 'dagger'].includes(mb),
+      dg = mb === 'dagger',
       uz = me.wep === 'uzi',
       sw = Math.sin(me.walk) * 0.15 * (mv ? 1 : 0);
     /* 左腕: 投げ > ガード > ダッシュ(腕を前に出して刃は体の前で水平) > 空中(刃は下向き) > 構え */
@@ -467,6 +530,13 @@ function pose0(B, me, dt, mv, fx, fz) {
     }
   }
   if (ml) B.blade.rotation.z = 0;
+  if (!ml || melBase(ml.k) !== 'spear') B.blade.rotation.x = 0;
+  if (me.wep === 'saw' && B.sawC) {
+    B.sawV = damp(B.sawV || 0, ml ? 1 : 0.12, 9, dt);
+    B.sawT = ((B.sawT || 0) + dt * B.sawV * 26) % 1;
+    B.sawC.position.y = -B.sawT * 0.8;
+  }
+  gatSpin(B, me, dt);
   extra(B, me, dt);
   if (B.lens)
     B.lens.position.x = damp(

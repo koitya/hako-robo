@@ -38,6 +38,8 @@ function finServo(n, m, dt, busy) {
     else S.w = 0;
   }
 }
+/* 刃物として構える武器 */
+const CUTK = ['blade', 'saber', 'katana', 'spear', 'saw'];
 function poseC(B, me, dt, mv, fx, fz) {
   const mine = B === my,
     bd = me.mech === 'cus' ? CUS.mine() : theirs.b || CUS.PRESET[0];
@@ -185,9 +187,9 @@ function poseC(B, me, dt, mv, fx, fz) {
       const s = i ? 1 : -1,
         one = use && !H && i === 1,
         shd = sh && !i;
-      let u = one ? (id === 'blade' || id === 'saber' ? 0.35 : 0.1) : shd ? 0.35 : -0.06,
+      let u = one ? (CUTK.includes(id) ? 0.35 : 0.1) : shd ? 0.35 : -0.06,
         z = s * 0.1,
-        f = one ? (id === 'blade' || id === 'saber' ? 1.05 : 1.15) : shd ? 0.75 : 0.32;
+        f = one ? (CUTK.includes(id) ? 1.05 : 1.15) : shd ? 0.75 : 0.32;
       const k = one || shd ? 0.45 : 1;
       u += (0.06 + s * cw * 0.4) * walk * k;
       f += (0.12 + s * cw * 0.16) * walk * k;
@@ -218,7 +220,7 @@ function poseC(B, me, dt, mv, fx, fz) {
       aR.u.rotation.x = h ? 2.7 : 1.3;
       aR.f.rotation.x = h ? 0.3 : 0.2;
     }
-    if (id === 'drill' && !ml && trig && live) {
+    if ((id === 'drill' || id === 'saw') && !ml && trig && live) {
       aR.u.rotation.x = 0.4;
       aR.f.rotation.x = 1.1;
     }
@@ -279,13 +281,15 @@ function poseC(B, me, dt, mv, fx, fz) {
     const q = ml.swing < 0 ? 0 : clamp(ml.swing / 0.14, 0, 1),
       e = q * q * (3 - 2 * q),
       k = ml.k,
-      odd = (ml.i | 0) % 2,
+      /* 大太刀は、2発目がとどめの振り下ろし */
+      hi = k === 'katana' && (ml.i | 0) === 1 ? 2 : ml.i | 0,
+      odd = hi % 2,
       sg = odd ? -1 : 1,
       A = n.arms;
-    if (k === 'blade' || k === 'saber') {
+    if (k === 'blade' || k === 'saber' || k === 'katana') {
       if (A.length) {
         const a = A[1];
-        if ((ml.i | 0) === 2) a.u.rotation.set(lerp(3, 0.4, e), 0, 0);
+        if (hi === 2) a.u.rotation.set(lerp(3, 0.4, e), 0, 0);
         else a.u.rotation.set(odd ? 1.35 : lerp(2.75, 0.35, e), 0, -(odd ? lerp(1.1, -1, e) : lerp(-0.75, 0.9, e)));
         a.f.rotation.set(lerp(0.5, 0.1, e), 0, 0);
       }
@@ -293,17 +297,29 @@ function poseC(B, me, dt, mv, fx, fz) {
       if (ml.swing >= 0 && ml.swing < 0.33) {
         arc.position.copy(p);
         arc.position.y += 12;
-        arc.scale.setScalar(1);
+        arc.scale.setScalar(k === 'katana' ? 1.35 : 1);
         arc.rotation.set(
-          (ml.i | 0) === 2 ? -0.15 : odd ? -1.45 : -1.15,
+          hi === 2 ? -0.15 : odd ? -1.45 : -1.15,
           me.face,
-          (ml.i | 0) === 2 ? 2.6 - e * 1.9 : odd ? 0.2 + e * 1.4 : 2.0 - e * 1.7,
+          hi === 2 ? 2.6 - e * 1.9 : odd ? 0.2 + e * 1.4 : 2.0 - e * 1.7,
           'YXZ'
         );
-        if ((ml.i | 0) === 2) arc.rotation.y += PI / 2;
+        if (hi === 2) arc.rotation.y += PI / 2;
         arc.material.opacity = Math.max(0, 1 - ml.swing / 0.3) * 0.85;
       }
-    } else if (k === 'drill') {
+    } else if (k === 'spear' || k === 'knuckle') {
+      /* 突き。ナックルは1発ごとに体のひねりを変える */
+      const t = ml.swing < 0 ? 0 : e,
+        w = k === 'knuckle' && odd ? -0.4 : 1;
+      if (A.length) {
+        A[1].u.rotation.set(lerp(-0.7, 1.5, t), 0, -0.12);
+        A[1].f.rotation.set(lerp(1.9, 0.06, t), 0, 0);
+        const o = use && use.hand[0];
+        if (o && k === 'spear') o.rotation.x = lerp(0.5, 0, t);
+      }
+      torso.rotation.y = lerp(-0.85, 0.8, t) * w;
+      torso.rotation.x += 0.16;
+    } else if (k === 'drill' || k === 'saw') {
       if (A.length) {
         const j = Math.sin(time * 70) * 0.03;
         A[1].u.rotation.set(lerp(0.2, 1.35, ml.swing < 0 ? 0.3 : 1) + j, 0, 0.1);
@@ -311,7 +327,7 @@ function poseC(B, me, dt, mv, fx, fz) {
       }
       torso.rotation.y = 0.45;
       if (ml.swing >= 0 && R() < dt * 60) {
-        const o = n.guns.drill.m[0].getWorldPosition(tmp2);
+        const o = n.guns[k].m[0].getWorldPosition(tmp2);
         emit(bits, o, rv(46), 0.3, 0.5, 0, '#ffe9a8', '#ff7a3c', 50);
       }
     } else if (k === 'bash') {
@@ -365,6 +381,22 @@ function poseC(B, me, dt, mv, fx, fz) {
   if (n.fins.length) {
     finServo(n, me, dt, !!ml);
   }
+  /* ハンドガトリングの銃身と、チェーンソーの刃 */
+  if (n.w.sp2 === undefined) {
+    n.w.sp2 = [];
+    n.root.traverse(o => (o.userData.br2 || o.userData.saw) && n.w.sp2.push(o));
+  }
+  for (const o of n.w.sp2)
+    if (o.userData.br2) {
+      n.w.gv = mine
+        ? Math.max(wep === 'gat' ? me.spin : 0, me.s2 && me.s2.k === 'gat' ? me.s2.spin : 0)
+        : damp(n.w.gv || 0, wep === 'gat' && B.mzT > -0.25 ? 1 : 0, 6, dt);
+      o.rotation.y += dt * n.w.gv * 30;
+    } else {
+      n.w.sv = damp(n.w.sv || 0, ml && ml.k === 'saw' ? 1 : 0.1, 9, dt);
+      n.w.st = ((n.w.st || 0) + dt * n.w.sv * 26) % 1;
+      o.position.y = -n.w.st * 0.8;
+    }
   for (const o of n.beams) {
     const q = 0.94 + Math.sin(time * 53) * 0.05 + R() * 0.05,
       ot = (n.w.bm = damp(n.w.bm || 0, wep === 'saber' || (ml && ml.k === 'saber') ? 1 : 0, 16, dt));

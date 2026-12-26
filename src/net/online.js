@@ -491,7 +491,7 @@ function judge(by, to, k, a, life, d, i = 0) {
   if (!env) hitAt[to] = n;
   /* 盾: 正面からの攻撃だけ防ぐ */
   if (!env && vic.guard && MECHS[ref.mech[to]].guard && !ref.brk[to] && ref.sh[to] > 0 && face < -0.3) {
-    ref.sh[to] = Math.max(0, ref.sh[to] - (dmg || 30) * (k === 'hammer' ? 1.8 : 1));
+    ref.sh[to] = Math.max(0, ref.sh[to] - (dmg || 30) * (k === 'hammer' ? 1.8 : k === 'saw' ? 3 : 1));
     e.blk = 1;
     dmg = 0;
     if (ref.sh[to] <= 0) {
@@ -527,9 +527,11 @@ function judge(by, to, k, a, life, d, i = 0) {
   /* 先にシールドが減り、足りない分が本体へ通る */
   if (dmg > 0) {
     barAt[to] = n;
-    const q = Math.min(ref.bar[to], dmg);
+    /* アーク放電銃: シールドだけ余分に削る */
+    const z = w.zap || 1,
+      q = Math.min(ref.bar[to] / z, dmg);
     if (q > 0) {
-      ref.bar[to] -= q;
+      ref.bar[to] -= q * z;
       e.ba = ref.bar[to] > 0.01 ? 1 : 2;
       if (e.ba > 1) ref.bar[to] = 0;
     }

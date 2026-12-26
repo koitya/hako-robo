@@ -74,6 +74,7 @@ function wallRun(dt, fz, ok) {
   }
   w.t += dt;
   const h = wallAt(p, 5);
+  w.g = h ? h.g : 0;
   if (!h || w.t > WALL.time || w.n.x * h.x + w.n.z * h.z < 0.85) {
     /* 壁が終わったか、角か、時間切れ。勢いは残したまま離れる */
     me.wr = null;
@@ -143,6 +144,10 @@ function wallRun(dt, fz, ok) {
 const wqA = V(),
   wqQ = new T.Quaternion();
 function pose(B, m, dt, mv, fx, fz) {
+  if (B.wu) {
+    for (const f of B.wu) f();
+    B.wu = null;
+  }
   const w = m.wr;
   if (w) {
     const g = m.ground,
@@ -159,6 +164,138 @@ function pose(B, m, dt, mv, fx, fz) {
   wqA.set(B.wn.z, 0, -B.wn.x);
   B.root.quaternion.premultiply(wqQ.setFromAxisAngle(wqA, 0.5 * B.ww));
   B.root.position.addScaledVector(B.wn, -2.6 * B.ww);
+  wallHand(B, m, dt);
+}
+/* 開いた手のひらを壁に当てる。q=前腕の向き、pd=手のひらの向き、fd=指の向き(pd と直角)。h.wr の手首は動かさない */
+const whM = (x, y) => new T.Matrix4().makeBasis(x, y, x.clone().cross(y));
+function openHand(h, q, pd, fd) {
+  h.G.quaternion.setFromRotationMatrix(whM(pd, fd).multiply(whM(V(-h.s, 0, 0), V(0, -1, 0)).transpose()));
+  h.G.quaternion.premultiply(q.clone().invert());
+  h.G.position.copy(h.wr).sub(V(0, 0.72 * h.k, 0).applyQuaternion(h.G.quaternion));
+  h.G.visible = true;
+  h.S.visible = false;
+  h.set([0.12, 0.05, 0.08, 0.16, 0]);
+}
+const handUndo = h => {
+  const p = h.G.position.clone(),
+    q = h.G.quaternion.clone(),
+    v = h.G.visible,
+    s = h.S.visible;
+  return () => {
+    h.G.position.copy(p);
+    h.G.quaternion.copy(q);
+    h.G.visible = v;
+    h.S.visible = s;
+    h.set(1);
+  };
+};
+/* 壁側の手を壁につける。その手に武器を持っていたら、反対の手へ持ち替える(両手がふさがっていれば、使っていない方をしまう)。
+   本物の姿勢は次のコマの前に元へ戻す(B.wu) */
+function wallHand(B, m, dt) {
+  const c = isC(m.mech) ? B.cu : null,
+    arms = c ? c.arms : [B.aL, B.aR],
+    g = c ? c.hold.rig : B.rig;
+  if (!arms || !arms.length || !g || !g.hv || m.mech === 'quad' || (B === my && FPV.live())) return;
+  const n = B.wn,
+    torso = arms[0].u.parent;
+  B.root.updateMatrixWorld(true);
+  const x = -V(n.x, 0, n.z).applyQuaternion(torso.getWorldQuaternion(new T.Quaternion()).invert()).x,
+    side = x > 0 ? 1 : 0;
+  if (B.ws === undefined || (B.hk || 0) < 0.06) B.ws = side;
+  const yes = m.wr && B.ws === side && Math.abs(x) > 0.3 && !m.guard && !m.dead && !(m.thr > 0 && !side);
+  if (m.wr) B.wg = m.wr.g || 0;
+  B.hk = damp(B.hk || 0, yes ? 1 : 0, yes ? 15 : 20, dt);
+  const k = B.hk;
+  if (k < 0.02) return;
+  const i = B.ws,
+    s = i ? 1 : -1,
+    a = arms[i],
+    o = arms[1 - i],
+    sc = B.root.scale.x,
+    h = g.hands && g.hands[i ? 'R' : 'L'],
+    wl = h ? h.wr : i ? g.hv.R : g.hv.L,
+    len = (a.f.position.length() + wl.length()) * sc,
+    U = (B.wu = []),
+    keep = q => {
+      const p = q.position.clone(),
+        t = q.quaternion.clone(),
+        v = q.visible;
+      U.push(() => {
+        q.position.copy(p);
+        q.quaternion.copy(t);
+        q.visible = v;
+      });
+    };
+  for (const q of arms) {
+    keep(q.u);
+    keep(q.f);
+  }
+  /* 持ち物 */
+  const all = [];
+  for (const q in B.guns) for (const e of B.guns[q].o) all.push([e, q === m.wep]);
+  all.push([B.blade, m.wep === 'blade'], [B.ball, m.wep === 'nade']);
+  for (const e of B.dag) all.push([e, m.wep === 'dagger']);
+  if (c) for (const q in c.gear) for (const e of c.gear[q].hand) all.push([e, c.gear[q].id === m.wep]);
+  const has = q => all.filter(([e], j) => e && e.visible && e.parent === q.f && all.findIndex(z => z[0] === e) === j),
+    mine = has(a),
+    other = has(o),
+    go = mine.length && (!other.length || (mine.some(e => e[1]) && !other.some(e => e[1]))),
+    hv = i ? g.hv.R : g.hv.L,
+    h0 = a.f.localToWorld(hv.clone()),
+    W0s = mine.map(([e]) => e.matrixWorld.clone()),
+    put = (q, v, t, pole, w) => {
+      const [qu, qf] = RIG.reach(q, v, torso.worldToLocal(t.clone()), pole);
+      q.u.quaternion.slerp(qu, w);
+      q.f.quaternion.slerp(qf, w);
+    };
+  let h1 = null;
+  if (go) {
+    const l = torso.worldToLocal(h0.clone());
+    l.x *= -1;
+    h1 = torso.localToWorld(l);
+    put(o, i ? g.hv.L : g.hv.R, h1, V(-s * 0.4, -1, 0.3), k);
+  }
+  /* 手をつく所: 肩から壁へ下ろした点より、少し前の上 */
+  const S = a.u.getWorldPosition(V()),
+    d = S.clone().sub(m.pos).dot(n) + 4 + (B.wg || 0),
+    t = V(m.vel.x, 0, m.vel.z).addScaledVector(n, -(m.vel.x * n.x + m.vel.z * n.z));
+  if (t.lengthSq() < 1) t.set(-n.z, 0, n.x);
+  t.normalize();
+  const thick = (h ? 0.42 * h.k : 0.5) * sc,
+    r = Math.sqrt(Math.max(0, len * len * 0.9 - (d - thick) * (d - thick))),
+    fd = t
+      .clone()
+      .multiplyScalar(0.5)
+      .add(V(0, 0.87, 0)),
+    P = S.clone()
+      .addScaledVector(n, thick - d)
+      .addScaledVector(t, Math.min(r, len * 0.55) * (0.72 + 0.12 * Math.sin(time * 11)))
+      .add(V(0, Math.min(r, len * 0.4) * 0.35, 0));
+  if (h) P.addScaledVector(fd, -0.72 * h.k * sc);
+  put(a, wl, P, V(s * 0.25, -1, 0.5), k);
+  a.u.updateMatrixWorld(true);
+  if (h && k > 0.3) {
+    U.push(handUndo(h));
+    openHand(h, h.G.parent.getWorldQuaternion(new T.Quaternion()), n.clone().negate(), fd);
+  }
+  mine.forEach(([e], j) => {
+    keep(e);
+    if (!go) {
+      if (k > 0.4) e.visible = false;
+      return;
+    }
+    const M = W0s[j],
+      D = h1.clone().sub(h0).multiplyScalar(k);
+    M.elements[12] += D.x;
+    M.elements[13] += D.y;
+    M.elements[14] += D.z;
+    M.premultiply(a.f.matrixWorld.clone().invert()).decompose(e.position, e.quaternion, tmp);
+  });
+  if (go && k > 0.4)
+    for (const [e] of other) {
+      keep(e);
+      e.visible = false;
+    }
 }
 /* カメラの傾き。壁と反対側へ少しだけ */
 let wallTilt = 0;

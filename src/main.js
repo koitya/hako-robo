@@ -43,10 +43,8 @@ function draw() {
   if (LAUNCH.on) FPV.draw(LAUNCH.rise());
   else FPV.draw();
 }
-function sceneDraw() {
-  ren.render(scene, cam);
-  if (!((my.sk === CLOAK && my.root.visible) || (op.sk === CLOAK && op.root.visible))) return;
-  /* 迷彩中の機体だけ、描き終わった画面を写してから重ねて描く */
+/* いまの画面を、迷彩の下地として写し取る */
+function grabScreen() {
   ren.getDrawingBufferSize(O2);
   if (!grab || grab.image.width !== O2.x || grab.image.height !== O2.y) {
     if (grab) grab.dispose();
@@ -56,6 +54,12 @@ function sceneDraw() {
     CLOAK.uniforms.r.value.copy(O2);
   }
   ren.copyFramebufferToTexture(Z2, grab);
+}
+function sceneDraw() {
+  ren.render(scene, cam);
+  if (!((my.sk === CLOAK && my.root.visible) || (op.sk === CLOAK && op.root.visible))) return;
+  /* 迷彩中の機体だけ、描き終わった画面を写してから重ねて描く */
+  grabScreen();
   const bg = scene.background;
   scene.background = null;
   ren.autoClear = false;

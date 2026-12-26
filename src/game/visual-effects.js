@@ -249,13 +249,19 @@ function speedFx(dt) {
 }
 /* 光学迷彩: 先に背景だけを描き、それを機体の面の向きに応じてずらして貼る */
 const CLOAK = new T.ShaderMaterial({
-    uniforms: { b: { value: null }, r: { value: new T.Vector2(1, 1) }, o: { value: 0 }, t: { value: 0 } },
+    uniforms: {
+      b: { value: null },
+      r: { value: new T.Vector2(1, 1) },
+      o: { value: 0 },
+      t: { value: 0 },
+      k: { value: 1 }
+    },
     vertexShader:
       'varying vec3 n,v,w;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader: `varying vec3 n,v,w;uniform sampler2D b;uniform vec2 r;uniform float o,t;void main(){vec3 N=normalize(n);float f=1.-abs(dot(N,normalize(v)));vec2 u=gl_FragCoord.xy/r;
- float q=sin(w.y*1.7+t*5.)*.5+sin(w.x*1.3+w.z*1.1-t*4.)*.5;vec2 d=(N.xy*(1.+o*2.2)+q*(.06+o*.5))*vec2(r.y/r.x,1.)*1.25/max(length(v),12.);
+    fragmentShader: `varying vec3 n,v,w;uniform sampler2D b;uniform vec2 r;uniform float o,t,k;void main(){vec3 N=normalize(n);float f=1.-abs(dot(N,normalize(v)));vec2 u=gl_FragCoord.xy/r;
+ float q=sin(w.y*1.7+t*5.)*.5+sin(w.x*1.3+w.z*1.1-t*4.)*.5;vec2 d=(N.xy*(1.+o*2.2)+q*(.06+o*.5))*vec2(r.y/r.x,1.)*1.25*k/max(length(v),12.);
  vec3 c=vec3(texture2D(b,u+d*(1.+.08+o*.25)).r,texture2D(b,u+d).g,texture2D(b,u+d*(1.-.08-o*.25)).b);
- c+=vec3(.7,.93,1.)*(pow(f,4.)*(.035+o*.3)+o*.09*smoothstep(.6,1.,sin(w.y*6.-t*14.)));gl_FragColor=vec4(c,1.);}`
+ c+=k*vec3(.7,.93,1.)*(pow(f,4.)*(.035+o*.3)+o*.09*smoothstep(.6,1.,sin(w.y*6.-t*14.)));gl_FragColor=vec4(c,1.);}`
   }),
   HOT = new T.MeshLambertMaterial({
     vertexColors: true,

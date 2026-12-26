@@ -343,7 +343,7 @@ const RIG = (() => {
       q = B.clone().addScaledVector(d, 1.5 * k),
       g = seg(p, W2, [q.x, q.y, q.z]);
     g.scale.setScalar(k);
-    if (s > 0) g.userData.hand = { m, m2 };
+    g.userData.hand = { m, m2, s };
     add(g, cyl(0.5, 0.44, 0.4, 'y', 12), m2, [0, 0.72, 0]);
     add(g, blob(0.62, 1.15, 1.3, { b: 0.16, top: 0.86 }), m, [s * 0.2, 0.05, 0]);
     add(g, blob(0.55, 0.95, 1.15, { b: 0.14 }), m, [-s * 0.12, 0.08, -0.02]);
@@ -6807,7 +6807,7 @@ const RIG = (() => {
     return p.distanceTo(a.clone().addScaledVector(d, clamp(t, 0, 1)));
   };
   /* 指が1本ずつ曲がる左手と、首を振る噴射口は、出撃の演出の間だけ見せる(ふだんは固まった軽い方を描く) */
-  function mkHand(node, M0, { m, m2 }, all) {
+  function mkHand(node, M0, { m, m2, s }, all) {
     const G = new T.Group(),
       I = (x, y, z, rz = 0) => new T.Matrix4().makeRotationZ(rz).setPosition(x, y, z),
       it = (geometry, material, ...p) => [{ geometry, material }, I(...p)],
@@ -6881,7 +6881,10 @@ const RIG = (() => {
     };
     set(1);
     G.visible = false;
-    return { G, set, S: null };
+    /* wr=手首の位置。右手は左手を鏡写しにして使う */
+    const wr = V(0, 0.72, 0).applyMatrix4(M0);
+    if (s < 0) G.scale.x *= -1;
+    return { G, set, S: null, s, wr, k: Math.abs(G.scale.y) };
   }
   function show(rig, on) {
     const f = rig.fing;
@@ -6997,6 +7000,7 @@ const RIG = (() => {
       eyes = [];
     let slide = null,
       fing = null;
+    const hands = {};
     D.r.applyMatrix4(Y);
     D.r.updateMatrixWorld(true);
     const walk = (c, tag) => {
@@ -7029,11 +7033,13 @@ const RIG = (() => {
       }
       if (u.hand) {
         const l = [];
-        fing = mkHand(nodes[n], inv.clone().multiply(c.matrixWorld), u.hand, all);
+        const h = mkHand(nodes[n], inv.clone().multiply(c.matrixWorld), u.hand, all);
+        if (u.hand.s > 0) fing = hands.L = h;
+        else hands.R = h;
         c.traverse(o => o.isMesh && l.push([o, inv.clone().multiply(o.matrixWorld)]));
-        fing.S = new T.Group();
-        nodes[n].add(fing.S);
-        bake(fing.S, l, all);
+        h.S = new T.Group();
+        nodes[n].add(h.S);
+        bake(h.S, l, all);
         return;
       }
       c.traverse(o => {
@@ -7248,6 +7254,7 @@ const RIG = (() => {
       piv,
       nzS,
       fing,
+      hands,
       pist,
       eye,
       lens,
@@ -8619,6 +8626,7 @@ const RIG = (() => {
 
   return {
     tilt,
+    reach,
     HOLD,
     X: {
       fist,

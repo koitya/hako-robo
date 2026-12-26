@@ -34,6 +34,40 @@ function prism(ps, h, seam = () => false) {
     Z = ps.map(p => p[1]);
   return { x0: Math.min(...X), x1: Math.max(...X), z0: Math.min(...Z), z1: Math.max(...Z), h, e };
 }
+/* 機体は8m級。背丈17の機体に合わせて、本物の寸法の街を丸ごと約2.1倍にする(市街地とビル街の窓や車も同じ縮尺) */
+const M8 = 2.1;
+function mkShibuya8m(W, sol, roofs) {
+  const g = new T.Group(),
+    s = [],
+    r = [],
+    k = M8,
+    q = mkShibuya(g, s, r);
+  g.scale.setScalar(k);
+  W.add(g);
+  for (const b of s) {
+    const o = { x0: b.x0 * k, x1: b.x1 * k, z0: b.z0 * k, z1: b.z1 * k, h: b.h * k };
+    if (b.y0 !== undefined) o.y0 = b.y0 * k;
+    if (b.e) o.e = b.e.map(e => [e[0], e[1], e[2] * k, e[3]]);
+    sol.push(o);
+  }
+  for (const p of r) roofs.push(p.multiplyScalar(k));
+  /* 地面の高さの表は、広げた後の座標で作り直す */
+  const N = GN1,
+    h = new Float32Array(N * N);
+  for (let j = 0; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const u = clamp(((i * GS - 400) / k + 400) / GS, 0, N - 1.001),
+        v = clamp(((j * GS - 400) / k + 400) / GS, 0, N - 1.001),
+        a = u | 0,
+        b = v | 0,
+        n = b * N + a,
+        p = u - a,
+        w = v - b;
+      h[j * N + i] =
+        k * ((q.h[n] * (1 - p) + q.h[n + 1] * p) * (1 - w) + (q.h[n + N] * (1 - p) + q.h[n + N + 1] * p) * w);
+    }
+  return { h, top: h.reduce((a, b) => Math.max(a, b), 0) };
+}
 function mkShibuya(W, sol, roofs) {
   const D = SHIBUYA,
     un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)),

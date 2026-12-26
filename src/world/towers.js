@@ -1,10 +1,10 @@
 /* ===== ビル街: 平らな地面と広い道に、大きなビルだけ。細かい物は置かない =====
    1区画150。下の表は点対称に自動で2つずつ置かれる。
-   真ん中(0,0)は空中アリーナ、端の _ の一部は長いビルが入る。
+   真ん中(0,0)は空中アリーナ。まわりに長いビル4棟、四隅の外周に湾曲したビル4棟が入る。
    T=越えられない巨大ビル M=高いビル(飛んでもまず越えられない) L=低くて乗れる _=空き地 */
 function mkTowers(W, sol, roofs) {
   const P = 150,
-    PLAN = ['M _ _ _ M', '_ T _ M T', '_ L _ L _'].map(r => r.split(' ')),
+    PLAN = ['_ _ _ _ _', '_ T _ M _', '_ L _ L _'].map(r => r.split(' ')),
     TRIM = [],
     LIT = [],
     pick = a => a[(rnd() * a.length) | 0],
@@ -164,11 +164,107 @@ function mkTowers(W, sol, roofs) {
       }
     })
   );
-  /* 長いビル: 2区画ぶんつながった壁。端から端まで走ると約2秒 */
+  /* まっすぐな長いビル。真ん中の区画と、外周の湾曲ビルの間に立てる */
   for (const s of [1, -1]) {
-    bldg(s * -300, s * -75, 76, 250, 226, '#8a94a6', true, true);
-    bldg(s * -75, s * -300, 226, 124, 76, '#b98a68', true, true);
+    bldg(s * -235, 0, 44, 250, 226, '#8a94a6', true, true);
+    bldg(0, s * -235, 226, 124, 44, '#b98a68', true, true);
   }
+  /* 外周: 扇形に湾曲した高いビルを四隅に。内側の壁は端から端まで約3秒、途切れずに走れる */
+  const CURVE = [];
+  for (const [a, h, c] of [
+    [PI / 4, 286, '#7f93ab'],
+    [(3 * PI) / 4, 232, '#b0886c'],
+    [(5 * PI) / 4, 286, '#7f93ab'],
+    [(7 * PI) / 4, 232, '#b0886c']
+  ])
+    curved(a, 318, 360, 0.54, h, c);
+  function curved(mid, r1, r2, half, h, c) {
+    const N = 18,
+      A = (half * 2) / N,
+      k = new T.Color(c),
+      dark = '#' + k.clone().multiplyScalar(0.5).getHexString(),
+      lite = '#' + k.clone().lerp(new T.Color('#fff'), 0.3).getHexString(),
+      at = (r, i) => [Math.sin(mid - half + i * A) * r, Math.cos(mid - half + i * A) * r],
+      o = ((rnd() * 8) | 0) / 8,
+      v = Math.round(h / 9) / 8,
+      cyl = (r, H, y, col) =>
+        CURVE.push([new T.CylinderGeometry(r, r, H, N, 1, true, mid - half, half * 2).translate(0, y, 0), col]);
+    /* 窓つきの壁: 内側と外側 */
+    for (const [r, s] of [
+      [r1, -1],
+      [r2, 1]
+    ]) {
+      const u = Math.max(1, Math.round((A * r) / 8)) / 8;
+      for (let i = 0; i < N; i++) {
+        const [p, q] = s > 0 ? [i, i + 1] : [i + 1, i];
+        for (const [e, b] of [
+          [p, 0],
+          [q, 0],
+          [q, 1],
+          [p, 0],
+          [q, 1],
+          [p, 1]
+        ]) {
+          const [x, z] = at(r, e);
+          PO.push(x, b * h, z);
+          NO.push((x / r) * s, 0, (z / r) * s);
+          UV.push(o + e * u, o + b * v);
+          CO.push(k.r, k.g, k.b);
+        }
+      }
+    }
+    /* 当たり。となりとの継ぎ目へは押し出さない */
+    for (let i = 0; i < N; i++)
+      sol.push(
+        prism(
+          [at(r1, i), at(r1, i + 1), at(r2, i + 1), at(r2, i)],
+          h,
+          n => (n === 1 && i < N - 1) || (n === 3 && i > 0)
+        )
+      );
+    /* 両端の壁 */
+    for (const i of [0, N]) {
+      const [x, z] = at((r1 + r2) / 2, i);
+      CURVE.push([
+        new T.BoxGeometry(0.6, h, r2 - r1)
+          .translate(0, h / 2, 0)
+          .rotateY(Math.atan2(x, z))
+          .translate(x, 0, z),
+        dark
+      ]);
+    }
+    /* 屋上、階の帯、1階の腰壁。どれも体が引っかからない薄さ */
+    CURVE.push([
+      new T.RingGeometry(r1, r2, N, 1, 0, half * 2)
+        .rotateX(-PI / 2)
+        .rotateY(mid - half - PI / 2)
+        .translate(0, h + 0.05, 0),
+      lite
+    ]);
+    for (const [r, s] of [
+      [r1, -0.35],
+      [r2, 0.35]
+    ]) {
+      cyl(r + s, 8, 4, dark);
+      cyl(r + s, 3, h - 1.5, dark);
+      for (let y = 60; y < h - 10; y += 60) cyl(r + s, 3, y, lite);
+      /* 走る高さの目安 */
+      cyl(r + s, 1.6, 34, '#d98a3a');
+      /* 細い縦の柱 */
+      for (let i = 0; i <= N; i += 3) {
+        const [x, z] = at(r + s, i);
+        CURVE.push([
+          new T.BoxGeometry(1.6, h, 0.8)
+            .translate(0, h / 2, 0)
+            .rotateY(Math.atan2(x, z))
+            .translate(x, 0, z),
+          dark
+        ]);
+        LIT.push([1.6, 1.6, 1.6, x, h + 0.6, z, '#ff5a3c']);
+      }
+    }
+  }
+  W.add(mesh(fuse(CURVE), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
   const lifts = arena(W, sol);
   /* 外側の街並み(入れないので当たりなし)。端の壁の向こうに見える */
   for (let i = -7; i <= 7; i++)

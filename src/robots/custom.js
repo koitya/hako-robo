@@ -1124,6 +1124,7 @@ const CUS = (() => {
       ['guard', '警備ブースター', 'ガードの背中。太い筒が2本'],
       ['drone', '発進台', 'ドローン機の背中。予備の1機つき'],
       ['grunt', '箱形ブースター', '重歩兵の背中。大きな箱と太い噴射口'],
+      ['haya', '折りたたみの翼', '隼の背中。機首と翼を下げている(変形はしない)'],
       ['chief', '陣羽織', '将の背中。広がる3枚の板'],
       ['kishi', '板のマント', '騎士の背中。3枚の板と推進器'],
       ['diver', '気蓄器', '潜りの背中。空気のタンクと推進器'],
@@ -1140,6 +1141,7 @@ const CUS = (() => {
       { id: 'patrol', n: '現場番ヘッド', hp: 12, en: 2, d: '頭の上に回転灯が1つ' },
       { id: 'chief', n: '将ヘッド', hp: 15, en: -4, d: '欠けた輪の前立て' },
       { id: 'proto', n: '素骨ヘッド', hp: 6, en: 10, d: 'カメラ1つと、半分だけの装甲' },
+      { id: 'haya', n: '隼ヘッド', hp: 7, en: 8, d: '後ろへ流れる冠羽と、細い一本線の目' },
       { id: 'kishi', n: '騎士ヘッド', hp: 12, d: '面頬の付いた兜と羽根飾り' },
       { id: 'diver', n: '潜りヘッド', hp: 13, d: '丸窓から2つの目がのぞく丸い頭' },
       { id: 'belle', n: '鈴蘭ヘッド', hp: 8, en: 6, d: '花びらの帽子と、耳元の鈴' },
@@ -1164,6 +1166,7 @@ const CUS = (() => {
       { id: 'patrol', n: '現場番コア', hp: 62, sp: -0.01, en: 2, d: '大きな風防と保護枠' },
       { id: 'chief', n: '将コア', hp: 80, sp: -0.07, en: 4, d: '高い襟と、背に広がる3枚の板' },
       { id: 'proto', n: '素骨コア', hp: 46, sp: 0.02, en: 8, d: '炉がむき出し。装甲は右だけ' },
+      { id: 'haya', n: '隼コア', hp: 47, sp: 0.03, en: 2, d: '鳥の胸骨のように張り出した胸' },
       { id: 'kishi', n: '騎士コア', hp: 70, sp: -0.02, en: 2, d: '稜線の立った胸当て' },
       { id: 'diver', n: '潜りコア', hp: 78, sp: -0.06, en: 4, d: '正面に丸窓が付いた、球の胴' },
       { id: 'belle', n: '鈴蘭コア', hp: 45, sp: 0.03, en: 2, d: '編み上げの胴着。背中に大きな結び目' },
@@ -1185,6 +1188,7 @@ const CUS = (() => {
       { id: 'patrol', n: '現場番アーム', hp: 14, d: '泥よけの形の肩' },
       { id: 'chief', n: '将アーム', hp: 22, sp: -0.04, d: '4段に重なる袖' },
       { id: 'proto', n: '素骨アーム', hp: 9, sp: 0.02, d: '左肩は枠だけ' },
+      { id: 'haya', n: '隼アーム', hp: 11, sp: 0.02, d: 'しずく形の肩' },
       { id: 'kishi', n: '騎士アーム', hp: 18, sp: -0.01, d: '左右で形の違う肩当て' },
       { id: 'diver', n: '潜りアーム', hp: 19, sp: -0.03, d: '銃もつかめる4本の大爪' },
       { id: 'belle', n: '鈴蘭アーム', hp: 10, sp: 0.02, d: 'ふくらんだ袖と花の袖口' },
@@ -1206,6 +1210,7 @@ const CUS = (() => {
       { id: 'patrol', n: '現場番レッグ', hp: 25, v: 0.99, up: 1, d: '作業靴と道具箱' },
       { id: 'chief', n: '将レッグ', hp: 34, v: 0.9, up: 0.95, d: '長い草摺りつき' },
       { id: 'proto', n: '素骨レッグ', hp: 17, v: 1.08, up: 1.06, d: '太い内部フレームの脚' },
+      { id: 'haya', n: '隼レッグ', hp: 18, v: 1.08, up: 1.1, d: 'ふくらはぎに大きな推進器' },
       { id: 'kishi', n: '騎士レッグ', hp: 28, v: 0.97, up: 1, d: '翼つきの膝当てと鉄靴' },
       { id: 'diver', n: '潜りレッグ', hp: 32, v: 0.9, up: 0.96, d: '球をつないだ脚と、重い鉛の靴' },
       { id: 'belle', n: '鈴蘭レッグ', hp: 19, v: 1.06, up: 1.08, d: '花を伏せた形の裾と、小さな猫足' },
@@ -1551,7 +1556,8 @@ const CUS = (() => {
     belle: 2,
     raid: 3,
     saihyo: 4,
-    kishi: 3
+    kishi: 3,
+    haya: 3
   };
   const own = (k, id) => EXTRA[k] && EXTRA[k][id];
   function made(kind, c, eye) {
@@ -1820,7 +1826,7 @@ const CUS = (() => {
       headAt = B.head.position.clone(),
       bw = B.torso.position.z;
     /* 砕氷の船首の盾は、C の突進に使う物なので付けない */
-    if (B.drop && B.drop.S) B.drop.S.removeFromParent();
+    if (B.drop && B.drop.S && !B.drop.WL) B.drop.S.removeFromParent();
     let T0 = [...B.torso.children].filter(o => o !== B.head && o !== B.aL.u && o !== B.aR.u && (o !== B.bk || !B.bk)),
       hk = [...H.head.children];
     if (own('body', p.body)) {
@@ -2020,6 +2026,7 @@ const CUS = (() => {
               proto: 1.35,
               diver: 1.6,
               kishi: 1.5,
+              haya: 1.3,
               raid: 1.4,
               saihyo: 1.6,
               belle: 1.0
@@ -2219,6 +2226,7 @@ const CUS = (() => {
       proto: 2.4,
       diver: 3.4,
       kishi: 3.0,
+      haya: 2.6,
       raid: 2.8,
       saihyo: 3.4,
       belle: 1.7
@@ -2346,6 +2354,7 @@ const CUS = (() => {
     chief: { dash: 1.05, jump: 0.94 },
     proto: { dash: 1.1, accel: 0.85, jump: 1.06 },
     kishi: { dash: 1.1, accel: 0.9 },
+    haya: { dash: 1.14, accel: 0.8, jump: 1.08 },
     raid: { dash: 1.12, accel: 0.8, jump: 1.04 },
     saihyo: { dash: 1.14, accel: 0.85 },
     diver: { dash: 1.02, accel: 1.05, jump: 0.96 },
@@ -2385,6 +2394,7 @@ const CUS = (() => {
           grunt: 6.8,
           chief: 6.8,
           kishi: 6.6,
+          haya: 6.4,
           saihyo: 6.8,
           diver: 7,
           edge: 5.4,

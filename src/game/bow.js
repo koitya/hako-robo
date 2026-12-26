@@ -64,7 +64,7 @@ function bowDraw(dt) {
     [ri, op]
   ]) {
     const d = B.rig && B.rig.drop;
-    if (!d || !d.S) continue;
+    if (!d || !d.S || !d.A) continue;
     B.bw = damp(B.bw || 0, bowOn(m) ? 1 : 0, bowOn(m) ? 22 : 7, dt);
     const n = d.S,
       p0 = n.userData.p0 || (n.userData.p0 = n.position.clone());

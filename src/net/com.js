@@ -853,6 +853,15 @@ function comStep(dt) {
       from(p, 300, n => hiss('bandpass', 260, 2600, 0.6, 0.8 * n));
     }
   } else f.bow = null;
+  /* 隼: 遠くへ移動する間だけ変形して急ぐ */
+  if (M.haya) {
+    b.ft = Math.max(0, (b.ft || 0) - dt);
+    const go = fight && act && !b.ml && b.e > 30 && !b.over && !b.g && dist > 150 && b.v.length() > 60;
+    if (f.fm ? !act || b.ml || b.over || b.g || dist < 95 : go && !b.ft) {
+      hayaSet(f, !f.fm);
+      b.ft = 1.5;
+    }
+  } else f.fm = false;
   /* 行き先 */
   const want = b.pl === 'push' ? Math.min(CRANGE[k], 30) : k === 'drone' ? 130 : CRANGE[k];
   if (fight && !f.drn && !b.ml) comPlan(b, L, see, dist, want, dt);

@@ -248,6 +248,7 @@ function hear(m) {
     ri.wv = b & 1024 ? 1 : 0;
     ri.tb = b & 2048 ? 1 : 0;
     if (!COM.on) ri.bow = b & 4096 && MECHS[ri.mech] && MECHS[ri.mech].bow ? { t: 0.2 } : null;
+    if (!COM.on) hayaSet(ri, !!(b & 8192) && !!MECHS[ri.mech] && !!MECHS[ri.mech].haya);
     /* 壁走り: 壁の外向き */
     ri.wr = null;
     if (Array.isArray(m.n)) {
@@ -485,6 +486,8 @@ function judge(by, to, k, a, life, d, i = 0) {
     dmg *= BOW.cut;
     e.bo = 1;
   }
+  /* 隼: 飛行形態の間は打たれ弱い */
+  if (vic.fm && !env) dmg *= HAYA.df;
   /* 騎士: 正面の板金と、弱い背中 */
   const pl = (MECHS[vic.mech] || {}).plate;
   if (pl && !env) dmg *= face < -0.3 ? pl[0] : face > 0.3 ? pl[1] : 1;
@@ -774,6 +777,8 @@ function spawnMe(a) {
   raidNew(me);
   raidNew(ri);
   me.bow = ri.bow = null;
+  me.fm = ri.fm = false;
+  my.fw = op.fw = 0;
   me.dg = ri.dg = null;
   me.wcd = 0;
   me.bcd = me.xcd = 0;
@@ -1152,7 +1157,8 @@ setInterval(() => {
       (me.rage > 0 ? 512 : 0) |
       (me.wv > 0.28 ? 1024 : 0) |
       (me.tb > 0 && !me.mel ? 2048 : 0) |
-      (bowOn(me) ? 4096 : 0),
+      (bowOn(me) ? 4096 : 0) |
+      (me.fm ? 8192 : 0),
     o: me.tos ? [0, ...me.tos.p.toArray().map(f)] : 0,
     h: me.ham ? [me.ham.ph === 'spin' ? 0 : me.ham.ph === 'out' ? 1 : 2, ...me.ham.p.toArray().map(f)] : 0,
     j: MP.zero && me.pw > 0 && me.th ? [...me.th.toArray().map(f), f(me.pw)] : 0,

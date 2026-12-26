@@ -120,6 +120,8 @@ const MECHS={
 };
 /* 騎士: plate=[正面から, 背中から]受けるダメージの倍率 */
 MECHS.kishi={name:'騎士',hp:136,plate:[.7,1.25],speed:.97,dash:1.14,accel:.9,jump:1,gun:'burst',mel:'blade',info:'全身を板金で固めた騎士。正面の装甲が厚く、正面からのダメージは3割減。背中は弱い。近接は長剣'};
+/* 隼: haya=C で飛行形態へ変形する(src/game/henkei.js) */
+MECHS.haya={name:'隼',haya:1,hp:106,speed:1.08,dash:1.2,accel:.8,air:1.15,jump:1.1,tank:1.1,gun:'coil',mel:'blade',info:'Cで飛行形態へ変形する。見ている方へ飛び続け、Shiftでさらに加速。飛行中は撃てるが、急には曲がれず、少し打たれ弱い'};
 /* パージ(src/game/purge.js)で脱いだ後の姿。選ぶ画面には出ない。脱ぐ前は硬くて鈍く、脱ぐと全部逆になる。
    df=受けるダメージの倍率。本体の残りの上限とシールドも減る(PURGE の low と cut) */
 const PGK={

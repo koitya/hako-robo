@@ -40,6 +40,7 @@ function step(dt) {
   bellSkill(dt, lk);
   raidSkill(dt, lk);
   bowSkill(dt, lk);
+  hayaSkill(lk);
   purgeSkill(dt, lk);
   chipSkill(dt, lk);
   const L0 = btn.l;
@@ -108,10 +109,13 @@ function step(dt) {
   const Mair = 0.3;
   me.boost = false;
   me.jet = false;
+  if (!me.fm) me.fcd = Math.max(0, (me.fcd || 0) - dt);
   const dgU = dangoMove(dt, v, mv ? fx : 0, mv ? fz : 0, mv, shift, !lk && !root0 && !spinning && !me.over);
   if (dgU >= 0) {
     use = dgU;
     if (atkQ && !dgShut(me) && W0().type === 'melee' && me.melCool <= 0 && me.sw <= 0) melee();
+  } else if (me.fm && (use = hayaMove(dt, v, shift, !!key.KeyS)) >= 0) {
+    /* 飛行形態の間は、ほかの移動をしない */
   } else if (bowMove(dt, v)) {
     /* 突進中は、ほかの移動をしない */
   } else if (MP.zero && !me.mel) {

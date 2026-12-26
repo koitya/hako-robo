@@ -324,7 +324,10 @@ function camera(dt) {
       ghost(gh);
     }
   }
-  if (me.started) FPV.view(dt);
+  if (me.started) {
+    FPV.view(dt);
+    wallCam(dt);
+  }
   if (photo) {
     const q = V(Math.sin(PH.y) * Math.cos(PH.p), Math.sin(PH.p), Math.cos(PH.y) * Math.cos(PH.p)),
       c = me.pos.clone();

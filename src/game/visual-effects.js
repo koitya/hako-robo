@@ -324,7 +324,7 @@ function camera(dt) {
       ghost(gh);
     }
   }
-  document.body.classList.toggle('fpv', !!me.started && COCKPIT.view(dt));
+  if (me.started) FPV.view(dt);
   if (photo) {
     const q = V(Math.sin(PH.y) * Math.cos(PH.p), Math.sin(PH.p), Math.cos(PH.y) * Math.cos(PH.p)),
       c = me.pos.clone();

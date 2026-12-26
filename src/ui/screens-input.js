@@ -326,7 +326,7 @@ addEventListener('keydown', e => {
   }
   key[e.code] = 1;
   if (e.code.startsWith('Shift')) dashQ = true;
-  if (e.code === 'KeyT') COCKPIT.toggle();
+  if (e.code === 'KeyT') FPV.toggle();
   if (e.code === 'KeyP' && !net.on) {
     photo = !photo;
     PH.y = me.yaw + 0.7;

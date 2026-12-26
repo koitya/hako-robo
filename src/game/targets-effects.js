@@ -15,6 +15,11 @@ function rival(dt) {
   f.o.visible = true;
   const age = Math.min((performance.now() - f.nt) / 1000 + 0.03, 0.25);
   tmp.copy(f.np).addScaledVector(f.nv, age);
+  /* しばらく何も届かない時は、その場で止める */
+  if (performance.now() - f.nt > 400 && f.nv.lengthSq() > 0) {
+    f.np.copy(tmp);
+    f.nv.set(0, 0, 0);
+  }
   tmp.y = Math.max(-90, tmp.y);
   unstick(tmp, 3.9, 17);
   if (tmp.distanceTo(f.pos) > 70) f.pos.copy(tmp);

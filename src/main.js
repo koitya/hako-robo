@@ -72,11 +72,41 @@ function sceneDraw() {
   ren.shadowMap.autoUpdate = true;
   scene.background = bg;
 }
+/* 遅いPCでは、描く細かさを少しずつ下げる(1.5秒の平均が毎秒51枚を切ったら)。
+   下げても速くならなければ、原因は描く量ではないので元に戻してやめる。マップが変わったら最初から */
+const FINE = { top: Math.min(devicePixelRatio, 1.5), k: 1, t: 0, n: 0, was: 0, off: false };
+const fineSet = k => {
+  FINE.k = k;
+  ren.setPixelRatio(FINE.top * k);
+};
+function fine(ms) {
+  if (FINE.off || document.hidden || !playing || LAUNCH.on || ms > 200) return;
+  FINE.t += ms;
+  FINE.n++;
+  if (FINE.t < 1500) return;
+  const a = FINE.t / FINE.n;
+  FINE.t = FINE.n = 0;
+  if (FINE.was && a > FINE.was * 0.94) {
+    FINE.off = true;
+    fineSet(Math.min(1, FINE.k / 0.85));
+    return;
+  }
+  FINE.was = 0;
+  if (a > 19.6 && FINE.k > 0.62) {
+    FINE.was = a;
+    fineSet(FINE.k * 0.85);
+  }
+}
+onMap.push(() => {
+  Object.assign(FINE, { t: 0, n: 0, was: 0, off: false });
+  if (FINE.k !== 1) fineSet(1);
+});
 let last = performance.now(),
   auto = true;
 const loop = t => {
   if (!auto) return;
   requestAnimationFrame(loop);
+  fine(t - last);
   const dt = clamp((t - last) / 1000, 0, 0.05);
   last = t;
   if (playing || net.on || !me.started || hangar()) {

@@ -3,6 +3,41 @@
 const GQ = new T.Quaternion().setFromRotationMatrix(
   new T.Matrix4().makeBasis(V(0, 0, 1), V(-0.62, -0.785, 0), V(0.785, -0.62, 0))
 );
+/* 可変スラスター: 噴射が進む向きの真後ろへ向くよう、4枚の羽を首振りモーターのように正確に回す。
+   加速 → 一定の速さ → 減速して、ぴたっと止まる。揺れや行き過ぎは付けない */
+const FIN = { v: 9, a: 70, dead: 0.035, dn: V(0, -1, 0), d: V(), l: V(), q: new T.Quaternion(), m: new T.Matrix4() };
+function finServo(n, m, dt, busy) {
+  const v = m.vel,
+    fly = !busy && (m.boost || m.jet || m.tb > 0 || !m.ground),
+    push = m.boost || m.jet || m.tb > 0 || m.zj,
+    d = FIN.d.set(v.x, push ? v.y : 0, v.z),
+    l = d.length(),
+    w = clamp(l / 40, 0, 1);
+  if (l > 0.01) d.multiplyScalar(-w / l);
+  /* 遅い時と、真上へ噴かす時は下向きに支える */
+  d.y -= 1 - w + (m.jet ? 0.5 : 0);
+  d.normalize();
+  for (const o of n.fins) {
+    const [sd, i] = o.userData.fin,
+      S = o.userData.sv || (o.userData.sv = { r: o.quaternion.clone(), t: o.quaternion.clone(), w: 0 });
+    let to = S.r;
+    if (fly) {
+      const a = FIN.l
+        .copy(d)
+        .applyQuaternion(FIN.q.setFromRotationMatrix(FIN.m.extractRotation(o.parent.matrixWorld)).invert());
+      /* 前へ噴く時は、体の外側をよけて通す。4枚は決まった角度だけ開いて並ぶ */
+      a.x += sd * (0.16 + Math.max(0, -a.z) * 0.55);
+      a.y += i ? -0.13 : 0.13;
+      a.z += 0.12;
+      to = FIN.q.setFromUnitVectors(FIN.dn, a.normalize());
+    }
+    if (S.t.angleTo(to) > FIN.dead || !fly) S.t.copy(to);
+    const e = o.quaternion.angleTo(S.t);
+    S.w = Math.min(FIN.v, S.w + FIN.a * dt, Math.sqrt(2 * FIN.a * e));
+    if (e > 0.0005) o.quaternion.rotateTowards(S.t, S.w * dt);
+    else S.w = 0;
+  }
+}
 function poseC(B, me, dt, mv, fx, fz) {
   const mine = B === my,
     bd = me.mech === 'cus' ? CUS.mine() : theirs.b || CUS.PRESET[0];
@@ -327,44 +362,7 @@ function poseC(B, me, dt, mv, fx, fz) {
     o.rotation[ax] += q * dt * (q > 10 ? (dr ? 1.8 : 0.06) : 1);
   }
   if (n.fins.length) {
-    /* 可変スラスター: 4枚の羽を1枚ずつバネで動かす。加速で後ろへ畳み、ブレーキで前へ開き、横移動では外側が大きく開く */
-    const q = me.tb > 0 && !ml ? 1 : me.boost ? 0.85 : me.jet ? 0.6 : me.ground ? 0 : 0.3,
-      a = (n.fa = n.fa || { v: v.clone(), f: 0, r: 0, u: 0 });
-    if (dt > 0) {
-      const ax = (v.x - a.v.x) / dt,
-        ay = (v.y - a.v.y) / dt,
-        az = (v.z - a.v.z) / dt,
-        k = 1 - Math.exp(-13 * dt);
-      a.f += (clamp(-(ax * s + az * c) / 190, -1.4, 1.4) - a.f) * k;
-      a.r += (clamp((ax * c - az * s) / 170 + lr / 170, -1.3, 1.3) - a.r) * k;
-      a.u += (clamp(ay / 170, -1, 1) - a.u) * k;
-      a.v.copy(v);
-    }
-    const h = Math.min(dt, 0.034) / 2;
-    n.fins.forEach((o, j) => {
-      const [sd, i] = o.userData.fin,
-        S = o.userData.sp || (o.userData.sp = { x: o.rotation.x, z: o.rotation.z * sd, y: 0, vx: 0, vz: 0, vy: 0 }),
-        on = me.ground && !me.boost ? 0 : 1,
-        tx =
-          lerp(-0.32, -0.62, q) - a.f * 0.62 + (i ? -0.2 : 0.12) * a.u * on + Math.sin(time * 5.3 + j * 1.9) * 0.1 * on,
-        tz =
-          (i ? lerp(0.3, 1.1, q) : lerp(0.62, 2.15, q)) -
-          a.r * sd * 0.55 -
-          a.u * 0.3 * on +
-          Math.sin(time * 6.7 + j * 2.4) * 0.1 * on,
-        ty = clamp(a.r * 0.5, -0.6, 0.6),
-        K = 150 + j * 22;
-      for (let e = 0; e < 2; e++) {
-        const d = Math.exp(-8 * h);
-        S.vx = (S.vx + (tx - S.x) * K * h) * d;
-        S.vz = (S.vz + (tz - S.z) * K * h) * d;
-        S.vy = (S.vy + (ty - S.y) * K * h) * d;
-        S.x += S.vx * h;
-        S.z += S.vz * h;
-        S.y += S.vy * h;
-      }
-      o.rotation.set(clamp(S.x, -1.7, 1.1), S.y, sd * clamp(S.z, 0.1, 2.7));
-    });
+    finServo(n, me, dt, !!ml);
   }
   for (const o of n.beams) {
     const q = 0.94 + Math.sin(time * 53) * 0.05 + R() * 0.05,

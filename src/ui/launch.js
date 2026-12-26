@@ -15,6 +15,27 @@ const LAUNCH = (() => {
     [mid, mg] = mk(),
     [low, lg] = mk(),
     [bl, bg] = mk();
+  /* 射出の後半は、この重ね描きを3Dの画面へ写し、その手前に自分の腕と銃を出す */
+  const tex = new T.CanvasTexture(c);
+  tex.generateMipmaps = false;
+  tex.minFilter = T.LinearFilter;
+  tex.premultiplyAlpha = true;
+  const flat = new T.Scene(),
+    fcam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    fq = new T.Mesh(
+      new T.PlaneGeometry(2, 2),
+      new T.ShaderMaterial({
+        uniforms: { t: { value: tex } },
+        vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader: 'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=texture2D(t,u);}',
+        transparent: true,
+        premultipliedAlpha: true,
+        depthTest: false,
+        depthWrite: false
+      })
+    );
+  fq.frustumCulled = false;
+  flat.add(fq);
   let g = main,
     W = 0,
     H = 0,
@@ -35,6 +56,7 @@ const LAUNCH = (() => {
     roll = 0,
     home = null,
     fly = null,
+    rdy = false,
     HX = 0;
   /* 場面の切り替わり(秒)。CUT=操縦席へ、LAY=タイルが敷き終わる、SY=同期、LS0=射出の基準、GATE=隔壁、BX=街が見え始める、END=戦闘開始 */
   const CUT = 9.6,
@@ -45,6 +67,7 @@ const LAUNCH = (() => {
     LS0 = 3.5,
     BX = 8.25,
     END = 10.4,
+    /* ARM=色が付いて、自分の腕と銃が上がってくる */ ARM = 5.9,
     FULL = CUT + END,
     SHORT = (END - 0.1) / 1.25;
   const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
@@ -846,7 +869,8 @@ const LAUNCH = (() => {
   function size() {
     W = innerWidth;
     H = innerHeight;
-    D = Math.min(1.5, devicePixelRatio || 1);
+    D = Math.min(1.5, devicePixelRatio || 1, Math.max(1, 1920 / W));
+    tex.dispose();
     U = Math.min(W / 640, H / 360);
     for (const q of [c, off, mid]) {
       q.width = W * D;
@@ -1342,31 +1366,6 @@ const LAUNCH = (() => {
       g.globalAlpha = 1;
     }
   }
-  function frame() {
-    g.fillStyle = '#1a222b';
-    for (const q of [-1, 1]) {
-      g.save();
-      g.translate(W / 2, 0);
-      g.scale(q, 1);
-      poly([
-        [W * 0.5, 0],
-        [W * 0.38, 0],
-        [W * 0.475, H * 0.12],
-        [W * 0.475, H * 0.8],
-        [W * 0.36, H * 1.01],
-        [W * 0.5, H * 1.01]
-      ]);
-      g.fill();
-      g.restore();
-    }
-    poly([
-      [W * 0.2, H * 1.01],
-      [W * 0.27, H * 0.95],
-      [W * 0.73, H * 0.95],
-      [W * 0.8, H * 1.01]
-    ]);
-    g.fill();
-  }
   function outside(t, q, b) {
     const ex = sp(b, BX, BX + 0.6);
     tunnel(t, t < 4.35 ? 0 : (t - 4.35) ** 2 * 14, q, b);
@@ -1384,7 +1383,7 @@ const LAUNCH = (() => {
       ex = b > BX,
       gk = GATE.reduce((a, x) => a + (b > x && b < x + 0.3 ? 1 - (b - x) / 0.3 : 0), 0),
       sh = q * (1 - sp(L, 5.3, 6)) * 6 * U + gk * 2.4 * U,
-      fo = 1 - sp(b, BX + 1, BX + 1.55);
+      fo = 1 - sp(b, BX + 0.45, BX + 1);
     g = main;
     g.clearRect(0, 0, W, H);
     if (!ex) {
@@ -1419,11 +1418,6 @@ const LAUNCH = (() => {
     }
     if (fo > 0) {
       hud(b, m, fo);
-      if (b > 2) {
-        g.globalAlpha = sp(b, 2.2, 3) * fo;
-        frame();
-        g.globalAlpha = 1;
-      }
     }
     mark(b, m);
     const f = sp(b, 1.18, 1.22) * (1 - sp(b, 1.22, 1.5));
@@ -1586,20 +1580,23 @@ const LAUNCH = (() => {
     if (MP.zero) return h.addScaledVector(V(Math.sin(home.yaw), 0, Math.cos(home.yaw)), 20);
     return h.setY(h.y + cl(ceilAt(h, h.y, 4, 17) - h.y - 18, 0, 60));
   }
-  function out3(b, dt) {
-    if (!fly) {
-      fly = route();
-      if (sv) {
-        for (const [o, x] of sv) o.rotation.copy(x);
-        sv = null;
-      }
-      for (const r of parts().rigs) RIG.show(r, false);
-      my.jets.forEach(o => (o.visible = true));
-      scene.add(my.root, my.ham);
-      skin(my, null);
-      hm.side = 0;
-      hm.guard = false;
+  /* 格納庫の姿勢から、自分の操作する姿勢へ戻す。腕と銃を見せ始める前に1度だけ */
+  function ready() {
+    rdy = true;
+    if (sv) {
+      for (const [o, x] of sv) o.rotation.copy(x);
+      sv = null;
     }
+    for (const r of parts().rigs) RIG.show(r, false);
+    my.jets.forEach(o => (o.visible = true));
+    scene.add(my.root, my.ham);
+    skin(my, null);
+    hm.side = 0;
+    hm.guard = false;
+  }
+  function out3(b, dt) {
+    if (!rdy) ready();
+    if (!fly) fly = route();
     const k = sp(b, BX - 0.05, END - 0.12),
       z = k * (2 - k),
       o = me.pos.clone();
@@ -1619,14 +1616,14 @@ const LAUNCH = (() => {
       BURN(my, me, dt);
     }
     camera(dt);
-    /* 操縦席の目線から、いつもの後ろの視点へ */
+    /* 一人称ならそのまま。後ろからの視点なら、腕を下げてから機体の後ろへ引く */
     const w = 1 - sm(sp(b, BX + 0.75, BX + 1.5));
-    if (w > 0) {
+    if (w > 0 && !FPV.live()) {
       tmp.set(me.pos.x, me.pos.y + 15, me.pos.z).addScaledVector(camDir, 3);
       cam.position.lerp(tmp, w);
       my.root.visible = w < 0.55;
     }
-    cam.fov = lerp(cam.fov, 96, w * 0.8);
+    cam.fov = lerp(cam.fov, 96, w * (FPV.live() ? 0.5 : 0.8));
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
@@ -1640,6 +1637,7 @@ const LAUNCH = (() => {
     ei = 0;
     roll = null;
     fly = null;
+    rdy = false;
     me.zj = false;
     quick2 = sec < FULL - 2;
     home = { p: me.pos.clone(), yaw: me.yaw };
@@ -1704,7 +1702,13 @@ const LAUNCH = (() => {
     if (t - CUT >= BX) {
       out3(t - CUT, dt);
       document.body.classList.toggle('launch', t - CUT < END - 0.5);
-    } else time += dt;
+    } else {
+      time += dt;
+      if (t - CUT >= ARM) {
+        if (!rdy) ready();
+        pose(my, me, dt, false, 0, 0);
+      }
+    }
     return true;
   }
   function draw() {
@@ -1716,7 +1720,26 @@ const LAUNCH = (() => {
       return true;
     }
     cock(t - CUT);
-    return t - CUT < BX;
+    c.style.display = t - CUT < ARM ? 'block' : 'none';
+    if (t - CUT >= BX) return false;
+    if (t - CUT >= ARM) {
+      over();
+      FPV.draw(rise());
+    }
+    return true;
+  }
+  /* 腕の構え上げ。後ろからの視点の人は、街に出たら下げる */
+  const rise = () => {
+    const b = at() - CUT;
+    return sm(sp(b, ARM + 0.1, ARM + 0.75)) * (FPV.on ? 1 : 1 - sm(sp(b, BX + 0.45, BX + 0.75)));
+  };
+  function over() {
+    const b = at() - CUT;
+    if (!on || b < ARM || b > END - 0.3) return;
+    tex.needsUpdate = true;
+    ren.autoClear = b < BX;
+    ren.render(flat, fcam);
+    ren.autoClear = true;
   }
   addEventListener('resize', () => on && size());
   return {
@@ -1726,8 +1749,13 @@ const LAUNCH = (() => {
     stop,
     tick,
     draw,
+    over,
+    rise,
     get on() {
       return on;
+    },
+    get out() {
+      return !!fly;
     },
     get t() {
       return at();

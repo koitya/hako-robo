@@ -46,7 +46,11 @@ let ref = freshRef(),
 function ringNow() {
   if (!net.on || !['count', 'fight', 'end'].includes(ref.phase)) return 0;
   const t = ref.phase === 'count' ? 0 : (performance.now() - fightAt) / 1000 - TUNE.ringWait;
-  return t < 0 ? TUNE.ringR : t < 90 ? lerp(TUNE.ringR, 75, t / 90) : Math.max(1, lerp(75, 0, (t - 90) / 60));
+  return t < 0
+    ? MP.ring || TUNE.ringR
+    : t < 90
+      ? lerp(MP.ring || TUNE.ringR, 75, t / 90)
+      : Math.max(1, lerp(75, 0, (t - 90) / 60));
 }
 const outside = p => Math.hypot(p.x - ref.ring[0], p.z - ref.ring[1]) > ringNow();
 const send = m => {
@@ -598,7 +602,9 @@ function pickSpawns() {
       z = r(),
       X = r(),
       Z = r();
-    if (Math.hypot(x - X, z - Z) < 380 || Math.hypot(x, z) < 150 || Math.hypot(X, Z) < 150) continue;
+    const far = Math.hypot(x - X, z - Z);
+    /* 広いマップで、離れすぎて出会えないのも避ける */
+    if (far < 380 || far > 720 || Math.hypot(x, z) < 150 || Math.hypot(X, Z) < 150) continue;
     if (lastAt.some(q => Math.hypot(q[0] - x, q[2] - z) < 110 || Math.hypot(q[0] - X, q[2] - Z) < 110) && i < 900)
       continue;
     const a = seat(x, z, X, Z),

@@ -2580,13 +2580,23 @@ const isC = k => k === 'cus' || k === 'cuo';
 function cusWrap(api, root, mz, ball, rigs, set0) {
   const guns0 = api.guns,
     spike0 = api.spike;
-  let fade0 = null;
+  let fade0 = null,
+    /* 倉庫で組んだカスタム機。設計が同じ間は、組み直さずに使い回す */
+    kept = null;
   return (k, bd) => {
+    const key = isC(k) && JSON.stringify(bd);
     if (api.cu) {
       root.add(mz);
       if (ball.parent) ball.removeFromParent();
       root.remove(api.cu.root);
-      CUS.free(api.cu.root);
+      if (kept && kept.n !== api.cu) {
+        CUS.free(kept.n.root);
+        kept = null;
+      }
+      if (playing || api !== my) {
+        CUS.free(api.cu.root);
+        kept = null;
+      } else kept = { n: api.cu, key: api.cuKey };
       api.cu = null;
       api.guns = guns0;
       api.spike = spike0;
@@ -2601,7 +2611,9 @@ function cusWrap(api, root, mz, ball, rigs, set0) {
     fade0 = api.fade;
     api.rig.hips.visible = false;
     for (const b of [api.blade, ...api.dag]) b.visible = false;
-    const n = CUS.mount(bd || CUS.PRESET[0]);
+    const old = kept && kept.key === key && !playing,
+      n = old ? kept.n : CUS.mount(bd || CUS.PRESET[0]);
+    api.cuKey = key;
     api.cu = n;
     api.bo = bd;
     root.add(n.root);

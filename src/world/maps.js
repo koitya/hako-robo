@@ -25,27 +25,29 @@ const MAPS = {
     dir: [-0.42, 0.72, 0.6],
     rail: p => p.y < 6
   },
-  /* 平らな地面と広い道。ビルの大半は飛んでも越えられない高さで、空中の射線も切る */
+  /* 平らな地面と広い道。lim=広さ、ring=リングの最初の半径(隅まで届く大きさ) */
   towers: {
     name: 'ビル街',
     in: 2,
     make: mkTowers,
+    lim: 560,
+    ring: 860,
     g: 1,
     cap: 260,
     nav: 1,
-    start: [60, 0, 292],
+    start: [100, 0, 300],
     heals: [
       [0, 0, 27],
-      [0, -290, 1],
-      [0, 290, 1]
+      [0, -310, 1],
+      [0, 310, 1]
     ],
     spots: [
-      [-62, -292, 62, 292],
-      [292, -62, -292, 62],
-      [-205, -217, 205, 217]
+      [-300, -300, 300, 300],
+      [300, -330, -300, 330],
+      [-300, 0, 300, 0]
     ],
     sky: 2,
-    fog: ['#d8c3a4', 420, 1900],
+    fog: ['#d8c3a4', 560, 2300],
     hemi: ['#e6ecf2', '#8b7f72', 1.7],
     sun: ['#ffe2b4', 3.0],
     dir: [-0.55, 0.6, 0.58],
@@ -179,6 +181,7 @@ function setMap(id) {
   const w = buildMap(id);
   mapId = id;
   MP = MAPS[id];
+  LIM = MP.lim || 374;
   for (const k in WORLD) WORLD[k].g.visible = k === id;
   solids.length = roofs.length = 0;
   for (const b of w.solids) solids.push(b);
@@ -253,6 +256,13 @@ const HEALS = MP.heals.map(([x, z]) => {
   o.position.set(x, 0, z);
   scene.add(o);
   return { x, z, y: 0, c, g, o };
+});
+onMap.push(() => {
+  for (const o of EDGE) {
+    const { q, v } = o.userData;
+    o.position.set(v ? q * (LIM + 7) : 0, 120, v ? 0 : q * (LIM + 7));
+    o.scale.x = LIM / 374;
+  }
 });
 const setHeals = () =>
   HEALS.forEach((h, i) => {

@@ -22,7 +22,14 @@ const FPV = (() => {
     bob = 0,
     kick = 0,
     dash = 0,
-    drawn = 0;
+    drawn = 0,
+    /* 光学迷彩で消えていく量(1=何も見えない)と、消える途中の見た目かどうか */
+    fade = 0,
+    glass = false,
+    /* 壁走り: 壁についている手(0=なし、1=左、2=右)、出す量、持ち替えで下げる量 */
+    wS = 0,
+    wv = 0,
+    wd = 0;
   const TB = Math.tan((29 * PI) / 180),
     I1 = V(1, 1, 1),
     inv = new T.Matrix4(),
@@ -68,7 +75,7 @@ const FPV = (() => {
       let t = 0.5;
       const v = V();
       for (const [c, o] of this.list) {
-        if (!c.visible || o.material.transparent) continue;
+        if (!c.visible || ((o.userData && o.userData.m0) || o.material).transparent) continue;
         const p = o.geometry.attributes.position;
         for (let i = 0; i < p.count; i++) t = Math.max(t, -v.fromBufferAttribute(p, i).applyMatrix4(c.matrix).z);
       }
@@ -80,7 +87,9 @@ const FPV = (() => {
       for (const [c, o] of this.list) {
         c.visible = true;
         for (let q = o; q && q !== this.src; q = q.parent) if (!q.visible) c.visible = false;
-        c.material = (o.userData && o.userData.m0) || o.material;
+        const m = (o.userData && o.userData.m0) || o.material;
+        c.material = glass ? CLOAK : m;
+        if (glass && m.blending === T.AdditiveBlending) c.visible = false;
         c.matrix.multiplyMatrices(inv, o.matrixWorld);
       }
     }
@@ -205,6 +214,11 @@ const FPV = (() => {
       ly = damp(ly + clamp(dp, -0.2, 0.2) * 0.3, 0, 9, dt);
       /* スコープを覗いている間は、照準器の画面だけにする */
       if (W0().scope && me.ads > 0.45) return;
+      /* 光学迷彩: ガラスのように透けてから、手も武器もすっかり消える */
+      const hid = my.sk === CLOAK;
+      fade = damp(fade, hid ? 1 : 0, hid ? 5 : 16, dt);
+      glass = hid || fade > 0.3;
+      if (hid && fade > 0.96) return;
       C.aspect = innerWidth / innerHeight;
       C.updateProjectionMatrix();
       const P = body(),
@@ -216,7 +230,43 @@ const FPV = (() => {
         rl = me.rel > 0 ? 1 : 0,
         s0 = calm ? 0 : shake,
         /* 持ち替え: 下から構え上げる */
-        up = 1 - clamp(me.sw * 4, 0, 1);
+        up = 1 - clamp(me.sw * 4, 0, 1),
+        /* 壁の向きを画面から見た向きに直す */
+        wn = me.wr ? me.wr.n.clone().applyQuaternion(cam.quaternion.clone().invert()) : null,
+        /* 手をつく先(少し前)に壁がなければ、手は出さない */
+        ahead =
+          wn &&
+          cast(
+            cam.position
+              .clone()
+              .addScaledVector(
+                V(-Math.sin(me.yaw), 0, -Math.cos(me.yaw)).addScaledVector(
+                  me.wr.n,
+                  me.wr.n.x * Math.sin(me.yaw) + me.wr.n.z * Math.cos(me.yaw)
+                ),
+                6
+              ),
+            me.wr.n.clone().negate(),
+            9
+          ) < 8,
+        side = !ahead || ml || me.guard || !P.arms.length || Math.abs(wn.x) < 0.45 ? 0 : wn.x < 0 ? 2 : 1,
+        want = me.thr > 0 && side === 1 ? 0 : side;
+      if (want !== wS && (want === 2 || wS === 2)) {
+        /* 銃を反対の手へ持ち替える: 一度下げて、上げ直す */
+        wd = damp(wd, 1, 30, dt);
+        if (wd > 0.75) wS = want;
+      } else {
+        if (want || wv < 0.05) wS = want;
+        wd = damp(wd, 0, 14, dt);
+      }
+      wv = damp(wv, want && want === wS ? 1 : 0, 15, dt);
+      if (wS === 2) {
+        out[0] = out[1] || out[0];
+        out[1] = null;
+      } else if (wS === 1 && out[0]) {
+        out[1] = out[1] || out[0];
+        out[0] = null;
+      }
       bob += dt * (4 + go * 5);
       kick = damp(kick, me.recoil, 30, dt);
       dash = damp(dash, me.boost && !h && me.recoil < 0.1 ? 1 : 0, 9, dt);
@@ -243,61 +293,72 @@ const FPV = (() => {
       };
       const limb = (i, yes) => {
         const A = arm[i],
-          a = yes ? P.arms[i] : null;
-        A.fo.of(a && a.f, a ? key + a.f.uuid : '-', skip);
-        A.up.of(a && a.u, a ? key + a.u.uuid : '-', a ? new Set([a.f]) : null);
-        return !!a;
+          a = P.arms[i];
+        if (!yes || !a) {
+          A.fo.g.visible = A.up.g.visible = false;
+          return false;
+        }
+        A.fo.of(a.f, key + a.f.uuid, skip);
+        A.up.of(a.u, key + a.u.uuid, new Set([a.f]));
+        return true;
       };
       fl.visible = false;
       const flash = (A, w) => {
         const g = my.guns[w],
-          m = g && g.m && g.m[A === arm[0] ? 1 : 0];
-        if (!m || me.recoil < 0.75 || me.wep !== w) return;
+          m = g && g.m && g.m[A.it.src === g.o[1] ? 1 : 0];
+        if (!m || glass || me.recoil < 0.75 || me.wep !== w) return;
         fl.visible = true;
         m.getWorldPosition(fl.position).applyMatrix4(M.copy(A.it.src.matrixWorld).invert()).applyMatrix4(A.it.g.matrix);
         fl.material.rotation = R() * 6;
       };
       for (const i of [0, 1]) show(i);
-      if (H && out[1] && !(ml && out[0])) {
+      /* 銃を持つ手。右の壁に手をついている間は左 */
+      const hi = wS === 2 ? 0 : 1,
+        mx = hi ? 1 : -1;
+      if (H && out[hi] && !(ml && out[0])) {
         /* 銃: まっすぐ前へ向け、右手で握り、左手を前に添える */
-        arm[1].it.sync();
-        const o = out[1],
+        arm[hi].it.sync();
+        const o = out[hi],
           sc = o.scale.x || 1,
           s = 0.115,
-          two = H.l && !out[0] && !(me.mech === 'guard' && ['pistol', 'uzi'].includes(id)),
+          two = H.l && !wS && !out[0] && !(me.mech === 'guard' && ['pistol', 'uzi'].includes(id)),
           big = H.b || 0,
           /* 2丁持ちの左の銃 */
-          o2 = !!out[0] && out[0] === (my.guns[id] && my.guns[id].o[1]),
-          px = lerp(id === 'bazooka' ? 0.38 : 0.31, o2 ? 0.2 : 0, h),
-          py = lerp(id === 'bazooka' ? -0.33 : -0.29, -0.025 - arm[1].it.high() * s * sc, h) - dash * 0.05,
+          o2 = !wS && !!out[0] && out[0] === (my.guns[id] && my.guns[id].o[1]),
+          px = lerp(id === 'bazooka' ? 0.38 : 0.31, o2 ? 0.2 : 0, h) * mx,
+          py = lerp(id === 'bazooka' ? -0.33 : -0.29, -0.025 - arm[hi].it.high() * s * sc, h) - dash * 0.05 - wd * 0.5,
           pz = lerp(big ? -0.72 : -0.8, -0.66, h) + kick * 0.05,
           q = new T.Quaternion().setFromEuler(
-            new T.Euler(kick * 0.05 - rl * 0.3 - dash * 0.1, lerp(0.05, 0, h) + dash * 0.16, rl * 0.3 + dash * 0.1)
+            new T.Euler(
+              kick * 0.05 - rl * 0.3 - dash * 0.1,
+              (lerp(0.05, 0, h) + dash * 0.16) * mx,
+              (rl * 0.3 + dash * 0.1) * mx
+            )
           ),
           at = v =>
-            V(...v)
+            V(v[0] * mx, v[1], v[2])
               .multiplyScalar(s * sc)
               .applyQuaternion(q)
               .add(V(px, py, pz));
         for (const i of [0, 1]) {
           const A = arm[i],
-            pair = i === 0 && out[0] === (my.guns[id] && my.guns[id].o[1]) && !!out[0];
-          if (i === 1 || pair) {
+            pair = !wS && i === 0 && out[0] === (my.guns[id] && my.guns[id].o[1]) && !!out[0];
+          if (i === hi || pair) {
             const p = V(pair ? -px : px, py, pz);
             A.it.g.matrix.compose(p, q.clone().multiply(Qx), I1.clone().multiplyScalar(s * sc));
             A.it.sync();
             const r = at(H.r);
             if (pair) r.x -= px * 2;
-            if (limb(i, true)) reach(A, P, i, r, V(pair ? -0.62 : 0.62, -0.95, 0.1), s);
+            if (limb(i, true)) reach(A, P, i, r, V(pair ? -0.62 : 0.62 * mx, -0.95, 0.1), s);
             flash(A, id);
           } else if (two) {
             /* リロード中は、左手だけ下へ弾倉を取りに行く */
             const t = at(H.l);
             if (rl) t.add(V(-0.05, -0.32 * Math.abs(Math.sin(me.rel * 3.2)), 0.12));
             if (limb(0, true)) reach(A, P, 0, t, V(-0.62, -0.95, 0), s);
-          } else if (!out[0]) limb(0, false);
+          } else if (!out[i]) limb(i, false);
         }
-        if (out[0] && out[0] !== (my.guns[id] && my.guns[id].o[1])) hand(0);
+        if (!wS && out[0] && out[0] !== (my.guns[id] && my.guns[id].o[1])) hand(0);
       } else for (const i of [0, 1]) hand(i);
       /* 手や前腕に付いている物: 刃、ダガー、盾、グレネード、ミニガンなど。腕ごと動かす */
       function hand(i) {
@@ -343,6 +404,7 @@ const FPV = (() => {
           p.set(0.36 * m, -0.36 - rl * 0.1, -0.78 + kick * 0.05);
           a.set(0.42 * m, -0.52, 0.2);
         }
+        p.y -= wd * 0.5;
         const has = limb(i, true);
         if (!has) {
           /* 腕のない機体(四脚など)は、台座の銃だけを低く出す */
@@ -356,7 +418,7 @@ const FPV = (() => {
         if (o === my.ball && !my.ball.visible) A.it.g.visible = false;
         /* 前腕から見た持ち物の位置。刃の向きは、本物の姿勢に合わせた回転を外して使う */
         M.identity();
-        for (let q = o; q && q !== P.arms[i].f; q = q.parent)
+        for (let q = o; q && q !== P.arms[0].f && q !== P.arms[1].f; q = q.parent)
           M.premultiply(
             M2.compose(q.userData.p0 || q.position, q === my.blade || q.userData.p0 ? Q0 : q.quaternion, q.scale)
           );
@@ -364,9 +426,45 @@ const FPV = (() => {
         A.it.sync();
         flash(A, id);
       }
+      /* 壁についた手。画面の中の壁とぴったり合うように、本物の壁の位置から置き場所を出す */
+      let undo = null;
+      if (wS && wn && wv > 0.02) {
+        const i = wS - 1,
+          m = i ? 1 : -1,
+          s = 0.115,
+          g = P.c ? P.c.hold.rig : my.rig,
+          hd = g.hands && g.hands[i ? 'R' : 'L'];
+        if (hd && limb(i, true)) {
+          const n = me.wr.n,
+            l = Math.max(1.6, cam.position.clone().sub(me.pos).dot(n) + 4 + (me.wr.g || 0)),
+            f = V(0, 0, -1).addScaledVector(wn, wn.z).normalize(),
+            u = V(0, 1, 0).applyQuaternion(cam.quaternion.clone().invert()),
+            fd = u.clone().addScaledVector(f, 0.55).normalize(),
+            p = wn
+              .clone()
+              .multiplyScalar(-(l - 0.42 * hd.k) * s)
+              .addScaledVector(f, 0.62 + Math.sin(time * 11) * 0.012)
+              .addScaledVector(u, -0.1 - (1 - wv) * 0.7)
+              .addScaledVector(fd, -0.72 * hd.k * s);
+          reach(arm[i], { arms: P.arms, hv: [hd.wr, hd.wr] }, i, p, V(0.2 * m, -0.9, 0.1), s);
+          undo = handUndo(hd);
+          openHand(
+            hd,
+            new T.Quaternion().setFromRotationMatrix(M2.extractRotation(arm[i].fo.g.matrix)),
+            wn.clone().negate(),
+            fd
+          );
+          hd.G.parent.updateMatrixWorld(true);
+        }
+      }
       for (const A of arm) {
         A.fo.sync();
         A.up.sync();
+      }
+      if (undo) undo();
+      if (glass) {
+        grabScreen();
+        CLOAK.uniforms.k.value = hid ? 1 - fade : 1;
       }
       amb.color.copy(hemi.color);
       amb.intensity = 0.7 + hemi.intensity * 0.5;
@@ -377,6 +475,7 @@ const FPV = (() => {
       const u = ren.shadowMap.autoUpdate;
       ren.shadowMap.autoUpdate = false;
       ren.render(S, C);
+      CLOAK.uniforms.k.value = 1;
       ren.shadowMap.autoUpdate = u;
       ren.autoClear = true;
     }

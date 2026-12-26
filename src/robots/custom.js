@@ -1714,6 +1714,7 @@ const CUS = (() => {
             hv: { L: Z.hv.L, R: A0.hv.R },
             hand: Z.hand,
             fing: Z.fing,
+            hands: { L: Z.hands.L, R: A0.hands.R },
             pist: [...A0.pist.filter(q => ofArm(q, A0.aR)), ...Z.pist.filter(q => ofArm(q, Z.aL))]
           }
         : A0;
@@ -2129,7 +2130,8 @@ const CUS = (() => {
       hips,
       aL: A.aL,
       aR: A.aR,
-      hv: A.hv
+      hv: A.hv,
+      hands: A.hands
     };
     root.add(hips);
     LOOKS.dress(x, cs, {

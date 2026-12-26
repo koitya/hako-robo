@@ -18,7 +18,7 @@ const freshRef = () => ({
   win: -1,
   mech: ['std', 'std'],
   max: [125, 125],
-  /* バリアの残りと最大 */
+  /* シールドの残りと最大 */
   bar: [0, 0],
   bmax: [0, 0],
   log: [{}, {}],
@@ -510,7 +510,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     const g = ref.log[by];
     g[k] = Math.round(((g[k] || 0) + Math.min(dmg, ref.hp[to] + ref.bar[to])) * 10) / 10;
   }
-  /* 先にバリアが減り、足りない分が本体へ通る */
+  /* 先にシールドが減り、足りない分が本体へ通る */
   if (dmg > 0) {
     barAt[to] = n;
     const q = Math.min(ref.bar[to], dmg);
@@ -685,7 +685,9 @@ setInterval(() => {
       if (ref.sh[j] >= 40) ref.brk[j] = 0;
       ch = true;
     }
-  /* バリア: しばらく撃たれなければ戻る */
+  /* パージした側は、シールドの上限が下がる */
+  for (const j of [0, 1]) if (purgeRef(j, P[j])) ch = true;
+  /* シールド: しばらく撃たれなければ戻る */
   for (const j of [0, 1])
     if (ref.alive[j] && ref.bar[j] < ref.bmax[j] && n - barAt[j] > BAR.wait * 1000) {
       ref.bar[j] = Math.min(ref.bmax[j], ref.bar[j] + (ref.bmax[j] / BAR.fill) * dt);

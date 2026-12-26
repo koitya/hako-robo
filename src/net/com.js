@@ -115,9 +115,10 @@ function comHear(m) {
     key = p + r.round + '/' + r.score;
   if ((p === 'mech' || p === 'arm') && !r.ready[1] && COM.key !== key) {
     COM.key = key;
+    comWear();
     if (p === 'mech') {
       const o = COM.mech;
-      do COM.mech = pickOne([...Object.keys(MECHS).filter(k => k !== 'cus'), 'cuo']);
+      do COM.mech = pickOne([...Object.keys(MECHS).filter(k => k !== 'cus' && !MECHS[k].pn), 'cuo']);
       while (COM.mech === o && o !== 'cuo');
       if (COM.mech === 'cuo') {
         theirs.b = CUS.forCom();
@@ -607,6 +608,11 @@ function comPlan(b, L, see, dist, want, dt) {
   }
   set('fight', 1.4 + R() * 2.2);
 }
+/* パージした COM を、着ている姿に戻す */
+const comWear = () => {
+  const M = MECHS[COM.mech];
+  if (M && M.pn) COM.mech = M.pn;
+};
 function comStep(dt) {
   const b = COM,
     f = ri,
@@ -614,6 +620,7 @@ function comStep(dt) {
   net.last = performance.now();
   if (ref.life[1] !== b.life) {
     b.life = ref.life[1];
+    comWear();
     const a = ref.at[1],
       M = MECHS[b.mech];
     b.p.set(num(a[0]), num(a[1]), num(a[2]));
@@ -805,6 +812,23 @@ function comStep(dt) {
       b.bcd = BELL.cool;
     }
   } else f.bell = null;
+  /* パージ: シールドが割れて傷ついたら脱ぐ。詰め寄られた時も、吹き飛ばすついでに使う */
+  if (
+    M.pg &&
+    act &&
+    see &&
+    !b.ml &&
+    ((ref.bar[1] <= 0 && ref.hp[1] < ref.max[1] * 0.7 && R() < dt * 1.5) || (dist < 34 && R() < dt * 0.5))
+  ) {
+    b.mech += 'N';
+    const g = MECHS[b.mech].gun;
+    if (g !== M.gun) {
+      if (!(b.mag[g] > 0)) b.mag[g] = WEAPONS[g].mag;
+      if (b.wep === M.gun) b.wep = g;
+    }
+    v.addScaledVector(tmp.copy(to).setY(0).normalize(), PURGE.go);
+    if (dist < PURGE.r) judge(1, 0, 'purge', 1 - (dist / PURGE.r) * 0.5, ref.life[0], to.clone());
+  }
   /* 急襲型: 加速器は飛ばした分だけ減る。砲は撃つ所(下)で使う */
   if (M.raid) {
     if (!f.rd) raidNew(f);

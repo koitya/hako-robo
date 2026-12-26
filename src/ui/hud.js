@@ -175,7 +175,7 @@ function hud() {
         o.dataset.k = t;
         o.style.display = hide ? 'none' : '';
         o.dataset.n = i === 2 ? 'C' : i + 1;
-        o.innerHTML = `${sh ? ICON.shield : ICON[k]}<span>${sh ? 'シールド' : k === 'none' ? '' : k === 'nade' ? NADES[me.nk].name : WEAPONS[k].name} ${q}</span>`;
+        o.innerHTML = `${sh ? ICON.shield : ICON[k]}<span>${sh ? '盾' : k === 'none' ? '' : k === 'nade' ? NADES[me.nk].name : WEAPONS[k].name} ${q}</span>`;
       }
       const z = (i === me.slot || (S && me.slot === 0) ? 'on ' : '') + (k === 'nade' && !me.nn ? 'no' : '');
       if (o.className !== z) o.className = z;
@@ -209,7 +209,7 @@ function hud() {
     const o = $('ckg'),
       M = MECHS[me.mech],
       ch = me.cs && me.chip,
-      on = !me.dead && !!(M.cloak || M.bell || M.raid || M.bow || M.dango || ch);
+      on = !me.dead && !!(M.cloak || M.bell || M.raid || M.bow || M.dango || M.pg || M.pn || ch);
     o.hidden = !on;
     if (on) {
       let e, c, t;
@@ -236,6 +236,10 @@ function hud() {
           g.c > 0
             ? '体当たり!'
             : (g.n ? 'スペースで降りる / ' : '') + (g.cd > 0 ? '体当たり ' + Math.ceil(g.cd) + '秒' : 'C 体当たり');
+      } else if (M.pg || M.pn) {
+        e = M.pg ? 1 : 0;
+        c = M.pg ? 'f' : 'no f';
+        t = M.pg ? 'C 装甲パージ 1回だけ' : net.on ? 'パージ済み! 身軽' : 'パージ済み! Cで着直す(練習だけ)';
       } else if (M.raid) {
         const d = me.rd || { c: 2, b: 1 };
         e = d.b;

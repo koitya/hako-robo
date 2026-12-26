@@ -1,4 +1,4 @@
-/* ===== バリアの見た目と音 =====
+/* ===== シールドの見た目と音 =====
    残りの計算は部屋主がする(online.js の judge と、250ミリ秒ごとの回復)。数値は config.js の BAR */
 const BARM = [0, 1].map(
     () =>
@@ -30,16 +30,13 @@ const BARM = [0, 1].map(
   });
 /* own=自分の物か br=割れたか */
 function barFx(m, own, br) {
+  /* 光るのは割れた時だけ。当たるたびの光は、うるさいので出さない */
+  if (!br) return;
   const q = BARO[own ? 0 : 1];
-  q.br = br ? 1 : q.br > 0 && q.t > 0 ? q.br : 0;
-  q.t = br ? 0.55 : Math.max(q.t, 0.24);
-  if (!br) {
-    if (own) tone('sine', 1500, 900, 0.05, 0.09);
-    else tone('triangle', 1900, 2500, 0.05, 0.07);
-    return;
-  }
+  q.br = 1;
+  q.t = 0.55;
   const c = m.pos.clone().setY(m.pos.y + 9);
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 22; i++) {
     const d = rv(1).normalize();
     emit(
       bits,
@@ -72,10 +69,10 @@ function barFx(m, own, br) {
   z(own ? 1 : 0.85);
   if (own) {
     bump(0.9);
-    flashMsg = 'バリアが割れた!';
+    flashMsg = 'シールドが割れた!';
   } else {
     hitT = 0.4;
-    flashMsg = 'バリア破壊!';
+    flashMsg = 'シールド破壊!';
   }
   flashT = performance.now();
 }
@@ -86,31 +83,27 @@ function barDraw(dt) {
     q.t -= dt;
     q.o.visible = on;
     if (!on) return;
-    const k = q.br ? clamp(q.t / 0.55, 0, 1) : clamp(q.t / 0.24, 0, 1),
-      s = q.br ? 1 + (1 - k) * 0.35 : 1;
+    const k = clamp(q.t / 0.55, 0, 1),
+      s = 1 + (1 - k) * 0.35;
     q.o.position.copy(m.pos);
     q.o.position.y += 9;
     q.o.scale.set(8.6 * s, 11 * s, 8.6 * s);
-    BARM[i].uniforms.a.value = q.br ? 0.95 : k * 0.55 * (i ? 1 : 0.4);
-    BARM[i].uniforms.b.value = q.br ? 1.02 - k : 0;
+    BARM[i].uniforms.a.value = 0.8;
+    BARM[i].uniforms.b.value = 1.02 - k;
   });
 }
 let barWas = 0;
-/* 自分のバリアの棒。戻り始めた時と、満タンになった時は音で知らせる */
+/* 自分のシールドの棒。戻り始めた時と、満タンになった時は音で知らせる */
 function barHud(r, a) {
   const v = num(r.bar && r.bar[a], 500),
     m = num(r.bmax && r.bmax[a], 500);
   $('bau').style.width = (m ? clamp((v / m) * 100, 0, 100) : 0) + '%';
   $('bat').textContent =
-    v > 0 || r.phase !== 'fight' ? 'バリア ' + Math.ceil(v) + ' / ' + m : 'バリアなし! 4秒隠れると戻る';
+    v > 0 || r.phase !== 'fight' ? 'シールド ' + Math.ceil(v) + ' / ' + m : 'シールドなし! 隠れると戻り始める';
   $('hp').classList.toggle('bare', r.phase === 'fight' && !(v > 0) && !!r.alive[a]);
   if (r.phase === 'fight' && v > barWas + 0.5) {
     if (barWas <= 0.01) tone('sine', 380, 900, 0.4, 0.16);
-    else if (v >= m) {
-      tone('sine', 900, 1350, 0.18, 0.16);
-      BARO[0].br = 0;
-      BARO[0].t = 0.24;
-    }
+    else if (v >= m) tone('sine', 900, 1350, 0.18, 0.12);
   }
   barWas = v;
 }

@@ -45,7 +45,7 @@ const svg = d => `<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,
 const kit = { mech: 'std', far: 'smg', near: 'shotgun', mel: 'own', nade: 'frag' };
 try {
   const k = JSON.parse(localStorage.getItem('hako-kit') || '{}');
-  if (Object.hasOwn(MECHS, k.mech) && k.mech !== 'cuo') kit.mech = k.mech;
+  if (Object.hasOwn(MECHS, k.mech) && k.mech !== 'cuo' && !MECHS[k.mech].pn) kit.mech = k.mech;
   for (const q in SL) if (SL[q].includes(k[q])) kit[q] = k[q];
   if (Object.hasOwn(NADES, k.nade)) kit.nade = k.nade;
 } catch {}
@@ -92,7 +92,7 @@ const saveKit = () => {
       localStorage.setItem('hako-kit', JSON.stringify(kit));
     } catch {}
   },
-  MK = Object.keys(MECHS).filter(k => k !== 'cuo');
+  MK = Object.keys(MECHS).filter(k => k !== 'cuo' && !MECHS[k].pn);
 const bar = (t, v, q) => `<span>${t}</span><i><u style="width:${v}%"></u></i><span>${q}</span>`,
   wline = (k, t) => `<div>${ICON[k]}<span><b>${t}: ${WEAPONS[k].name}</b>${WEAPONS[k].info}</span></div>`;
 $('mt').innerHTML = MK.map(k => `<button data-v="${k}">${k === 'cus' ? 'カスタム' : MECHS[k].name}</button>`).join('');
@@ -334,7 +334,7 @@ function drawPick() {
   $('mi').textContent = M.info;
   $('ms').innerHTML =
     bar('本体', (M.hp - Math.round(M.hp * BAR.part)) / 1.88, M.hp - Math.round(M.hp * BAR.part)) +
-    bar('バリア', (M.hp * BAR.part) / 1.88, Math.round(M.hp * BAR.part)) +
+    bar('シールド', (M.hp * BAR.part) / 1.88, Math.round(M.hp * BAR.part)) +
     bar('速さ', (M.speed / 1.25) * 100, '×' + M.speed) +
     bar('ジャンプ', Math.min(100, M.jump * 49), '×' + M.jump) +
     bar('エネルギー', (M.tank || 1) * 80, Math.round((M.tank || 1) * 100) + '%');
@@ -345,7 +345,7 @@ function drawPick() {
         (w.c
           ? wline(w.c, 'サブ(前回)')
           : w.sh
-            ? '<div>' + ICON.shield + '<span><b>サブ: シールド</b>右クリックで構えたまま撃てる</span></div>'
+            ? '<div>' + ICON.shield + '<span><b>サブ: 盾</b>右クリックで構えたまま撃てる</span></div>'
             : '') +
         (w.s ? wline(w.s, '肩') : '')
       : wline(M.gun, '銃') + wline(M.mel, '近接');

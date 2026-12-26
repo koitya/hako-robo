@@ -244,7 +244,7 @@ function hear(m) {
       const n = V(num(m.n[0], 1), 0, num(m.n[1], 1));
       if (n.lengthSq() > 0.3) ri.wr = { n: n.normalize() };
     }
-    raidIn(ri, m.y);
+    raidIn(ri, m.rd);
     ri.wire = Array.isArray(m.u) ? { p: vec(V(), m.u) } : null;
     if (Array.isArray(m.l)) {
       if (!ri.bell) ri.bell = { p: V() };
@@ -1072,7 +1072,8 @@ setInterval(() => {
     t: 's',
     q: ++net.seq,
     p: me.pos.toArray().map(f),
-    v: me.vel.toArray().map(f),
+    /* タブを離れるなどで時間が止まっている間は、速さ0で送る(相手の画面で走り続けて見えないように) */
+    v: performance.now() - (net.tk || 0) > 250 ? [0, 0, 0] : me.vel.toArray().map(f),
     y: f(me.yaw),
     x: f(me.pitch),
     b:
@@ -1094,7 +1095,7 @@ setInterval(() => {
     j: MP.zero && me.pw > 0 && me.th ? [...me.th.toArray().map(f), f(me.pw)] : 0,
     n: me.wr ? [f(me.wr.n.x), f(me.wr.n.z)] : 0,
     u: me.wire ? me.wire.p.toArray().map(f) : 0,
-    y: raidOut(me),
+    rd: raidOut(me),
     l: me.bell ? me.bell.p.toArray().map(f) : 0,
     d: me.drn ? [...me.drn.p.toArray().map(f), f(me.drn.yaw), f(me.drn.pitch)] : 0,
     e: [WK.indexOf(kit.far), WK.indexOf(kit.near), WK.indexOf(kit.mel), NK.indexOf(me.nk)],

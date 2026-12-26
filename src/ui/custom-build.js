@@ -24,7 +24,7 @@ function drawArmsC() {
     }
   )}</div>`;
   $('awc').innerHTML =
-    `<span>速さ <b>×${t.sp.toFixed(2)}</b></span><span>エネルギー <b>${t.en}%</b></span><span>火力 <b>${t.fp}</b></span><span>${w.disc && w.c ? '左クリックでメイン、右クリックでサブ' : 'ホイールで持ち替え'}${w.s ? '、Cで肩の' + WEAPONS[w.s].name : ''}</span><span class="chp">チップ(X) ${Object.keys(
+    `<span>速さ <b>×${t.sp.toFixed(2)}</b></span><span>エネルギー <b>${t.en}%</b></span><span>火力 <b>${t.fp}</b></span><span>${w.disc && w.c ? '左クリックでメイン、右クリックでサブ' : 'ホイールで持ち替え'}${w.s ? '、Cで肩の' + WEAPONS[w.s].name : ''}</span><span class="chp">チップ(E) ${Object.keys(
       CHIPS
     )
       .map(k => `<button data-chip="${k}" aria-pressed="${(b.chip || 'wire') === k}">${CHIPS[k].name}</button>`)

@@ -276,8 +276,15 @@ addEventListener(
     if (Math.abs(e.deltaY) < 4 || n - wheelAt < 130) return;
     wheelAt = n;
     if (photo) PH.r = clamp(PH.r + Math.sign(e.deltaY) * 4, 16, 90);
-    else if (me.cs) pick(me.slot > 1 ? me.hd : me.disc ? 2 : 1 - me.slot);
-    else pick(me.slot > 3 ? me.gun : (me.slot + (e.deltaY > 0 ? 1 : 3)) % 4);
+    else {
+      /* 銃・近接・グレネードを順に回す。残り0個のグレネードは飛ばす */
+      const L = (me.cs ? (me.disc ? [0, 2, 4] : [0, 1, 4]) : [0, 1, 2, 3, 4]).filter(
+          i => i === me.slot || (me.slots[i] !== 'none' && !(i === 1 && me.cs && me.s2) && (i < 4 || me.nn > 0))
+        ),
+        i = L.indexOf(me.slot),
+        q = i < 0 ? me.hd : L[(i + (e.deltaY > 0 ? 1 : L.length - 1)) % L.length];
+      if (q !== me.slot) pick(q);
+    }
   },
   { passive: true }
 );
@@ -337,7 +344,7 @@ addEventListener('keydown', e => {
     btn.l = btn.r = 0;
   }
   if (photo) return;
-  if (e.code === 'KeyE' || e.code === 'KeyR') reload();
+  if (e.code === 'KeyR') reload();
   if (e.code === 'KeyF' || (e.code === 'KeyV' && !MP.zero)) quick();
   if (/^Digit[1-5]$/.test(e.code)) pick(+e.code[5] - 1);
   if (e.code === 'KeyC' && me.cs) pick(me.slot === 2 ? me.hd : 2);

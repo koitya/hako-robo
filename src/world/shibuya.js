@@ -36,12 +36,61 @@ function prism(ps, h, seam = () => false) {
 }
 /* 機体は8m級。背丈17の機体に合わせて、本物の寸法の街を丸ごと約2.1倍にする(市街地とビル街の窓や車も同じ縮尺) */
 const M8 = 2.1;
+/* 大きなメッシュを、歩ける範囲と、その外の東西南北4つに分ける。後ろの区画を描かずに済み、外側は影の計算もしない。
+   これより細かく分けると、描く回数が増えて逆に重い */
+function tiles(g, size) {
+  const out = [];
+  for (const o of [...g.children]) {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) continue;
+    const G = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry,
+      A = G.attributes,
+      p = A.position;
+    if (p.count < 6000) continue;
+    o.updateMatrix();
+    const cell = new Map();
+    for (let i = 0; i < p.count; i += 3) {
+      const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3,
+        z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3,
+        far = Math.max(Math.abs(x), Math.abs(z)) > size,
+        k = far ? 'far' + (Math.abs(x) > Math.abs(z) ? (x > 0 ? 0 : 1) : z > 0 ? 2 : 3) : 'in';
+      if (!cell.has(k)) cell.set(k, []);
+      cell.get(k).push(i);
+    }
+    for (const [k, L] of cell) {
+      const q = new T.BufferGeometry();
+      for (const n in A) {
+        const s = A[n].itemSize,
+          a = new A[n].array.constructor(L.length * 3 * s);
+        L.forEach((i, j) => a.set(A[n].array.subarray(i * s, (i + 3) * s), j * 3 * s));
+        q.setAttribute(n, new T.BufferAttribute(a, s, A[n].normalized));
+      }
+      q.computeBoundingSphere();
+      const m = new T.Mesh(q, o.material);
+      m.position.copy(o.position);
+      m.quaternion.copy(o.quaternion);
+      m.scale.copy(o.scale);
+      m.castShadow = o.castShadow && k.slice(0, 3) !== 'far';
+      m.receiveShadow = o.receiveShadow;
+      m.renderOrder = o.renderOrder;
+      g.add(m);
+      out.push(m);
+    }
+    g.remove(o);
+    o.geometry.dispose();
+  }
+  return out;
+}
 function mkShibuya8m(W, sol, roofs) {
   const g = new T.Group(),
     s = [],
     r = [],
     k = M8,
     q = mkShibuya(g, s, r);
+  tiles(g, 280);
+  /* 絵が大きい街なので、読み方を軽くする */
+  g.traverse(o => {
+    for (const n of ['map', 'emissiveMap']) if (o.material && o.material[n]) o.material[n].anisotropy = 2;
+  });
   g.scale.setScalar(k);
   W.add(g);
   for (const b of s) {

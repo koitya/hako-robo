@@ -5,6 +5,7 @@ let camDist = 32,
 const camPos = V(109, 44, 35);
 function step(dt) {
   time += dt;
+  net.tk = performance.now();
   stepLifts(dt);
   const p = me.pos,
     v = me.vel;

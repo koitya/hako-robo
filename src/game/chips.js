@@ -1,4 +1,4 @@
-/* ===== カスタム機の特殊能力チップ(X) =====
+/* ===== カスタム機の特殊能力チップ(E) =====
    wire=壁に撃ち込んで振り子で飛ぶ / decoy=自分そっくりの残像を走らせる / pull=相手を手前へ引き寄せる */
 const CH = {
   wire: { reach: 230, reel: 52, max: 4, cool: 1.2 },
@@ -8,7 +8,7 @@ const CH = {
 const nope = () => tone('square', 200, 150, 0.1, 0.12);
 function chipSkill(dt, lk) {
   me.xcd = Math.max(0, (me.xcd || 0) - dt);
-  const x = !!key.KeyX && !lk,
+  const x = !!key.KeyE && !lk,
     hit = x && !me.kx;
   me.kx = x;
   const c = me.cs ? me.chip : null;

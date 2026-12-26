@@ -97,7 +97,8 @@ const MECHS={
  grunt:{name:'重歩兵',hp:160,speed:.89,dash:1.02,accel:1.05,jump:.95,gun:'auto',mel:'tackle',info:'撃ち続けるほど速くなる散弾で押し込む。硬いが足は遅い'},
  chief:{name:'将',hp:166,speed:.9,dash:1.04,accel:1.05,jump:.94,air:.9,pw:1.1,gun:'lmg',mel:'blade',info:'全部の攻撃が1割強い。どっしり構えて、軽機関銃で制圧する'},
  diver:{name:'潜り',hp:172,speed:.86,dash:1.1,jump:.92,tank:1.25,gun:'bazooka',mel:'tackle',info:'深海用の分厚い殻。最初からバズーカを持つ。遅いが、燃料は多い'},
- belle:{name:'鈴蘭',hp:104,speed:1.06,dash:1.14,accel:.85,jump:1.1,gun:'dmr',mel:'dagger',bell:1,info:'回復型。Cで足元に鈴の花を置き、輪の中にいる間だけ毎秒9回復する(7秒、再使用20秒)'}
+ belle:{name:'鈴蘭',hp:104,speed:1.06,dash:1.14,accel:.85,jump:1.1,gun:'dmr',mel:'dagger',bell:1,info:'回復型。Cで足元に鈴の花を置き、輪の中にいる間だけ毎秒9回復する(7秒、再使用20秒)'},
+ raid:{name:'急襲',hp:112,speed:1,dash:1.12,accel:.75,jump:1.04,gun:'shotgun',mel:'blade',raid:1,info:'使い捨ての装備で一気に攻める。Cで腕の砲を2発撃つ。背中の加速器はダッシュで減っていく。使い切った物から捨てて、どんどん速くなる'}
 };
 const SHIELD=80;
 /* カスタム機に1枚だけ挿せる特殊能力チップ。X で使う。動きは src/game/chips.js */

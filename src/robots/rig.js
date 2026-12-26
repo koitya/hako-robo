@@ -6668,6 +6668,79 @@ const RIG = (() => {
     return g;
   }
   /* 急襲型の手直し。e={k:大きさ l:長さ w:横 h:もう一方の太さ r:丸さ x,y,z:位置 d:輪切りごとの差} */
+  /* 急襲型の形。機体エディタで決めた物 */
+  const RAID_SHAPE = {
+    e: {
+      head: { y: -0.37 },
+      foot: { d: { 3: [-0.153, -0.076, 0.044, -0.076, 0.044], 4: [-0.234, 0, -0.082, 0, -0.082] } },
+      thigh: {
+        d: {
+          0: [0.407, -0.546, 0, 0.207, 0],
+          1: [0.158, -0.437, -0.312, 0.17, 0.312],
+          2: [-0.362, -0.283, -0.103, -0.018, 0.103],
+          3: [0.049, -0.323, 0.018, -0.054, 0.018]
+        }
+      },
+      shin: {
+        d: {
+          0: [0.231, -0.27, 0.004, 0, 0],
+          1: [0.146, -0.103, -0.006, 0.103, -0.006],
+          2: [0.218, -0.003, 0, -0.003, 0]
+        }
+      },
+      chest: {
+        d: {
+          0: [-0.346, 0, 0.148, 0, 0],
+          1: [-1.024, 0, -0.43, 0.491, 0.722],
+          2: [-1.536, 0, -0.809, -0.394, 0.809],
+          3: [-0.191, 0, 0, -0.251, 0]
+        }
+      },
+      shoulder: {
+        d: {
+          0: [-0.891, 0.339, 0.067, 0, 0],
+          2: [-0.219, -0.16, 0, 0.16, 0],
+          3: [-0.043, -0.145, 0, 0.145, 0],
+          5: [1.397, 0.713, -0.43, 0, 0]
+        }
+      },
+      waistF: {
+        d: {
+          0: [0.219, 0, 0.018, 0.479, 0.018],
+          1: [-0.052, 0, 0, -0.136, 0],
+          2: [0.15, 0, 0, -0.064, 0],
+          3: [0.028, 0, 0.306, 0, 0]
+        }
+      },
+      cannon: { x: -0.57 },
+      waistS: {
+        d: {
+          0: [2.218, -1.173, -0.115, 0, 0],
+          1: [0.644, 0, -0.132, 0, 0.132],
+          2: [-0.315, 0, -0.104, 0, 0.527],
+          3: [-0.669, 0.029, -0.501, 0.029, 0.097],
+          4: [-1.228, -0.309, -0.35, 0, 0]
+        },
+        x: 0.04
+      },
+      crest: { d: { 3: [0.149, 0, -0.249, 0, 0] } },
+      ridge: {
+        d: { 0: [-1.03, 0, 0.507, 0, 0], 2: [-0.161, 0, 0.097, 0.429, 0.097], 3: [-0.031, 0, 0, 0.389, 0] },
+        y: -0.59
+      },
+      uparm: { d: { 0: [0.687, 0.132, 0, -0.132, 0] } },
+      forearm: { d: { 2: [0.671, -0.163, 0, -0.163, 0] } },
+      knee: {
+        d: {
+          0: [0.761, 0.021, -0.464, 0, 0],
+          1: [0.624, 0.055, 0, 0.317, 0],
+          2: [0.608, 0.053, 0.085, 0.172, 0.085],
+          3: [0.388, 0, 0.005, 0, 0.005]
+        }
+      }
+    },
+    c: ['#59302c', '#e2d6bb', '#7f8a8c', '#ffb84a']
+  };
   const raidE = (rd, id, s) => (rd.e && (rd.e[id + (s > 0 ? '+' : '-')] || rd.e[id])) || {},
     raidC = S => [(S[0][0] + S[S.length - 1][0]) / 2, ...[1, 2].map(c => S.reduce((a, q) => a + q[c], 0) / S.length)],
     raidK = e => [(e.k || 1) * (e.l || 1), (e.k || 1) * (e.w || 1), (e.k || 1) * (e.h || 1)],
@@ -6709,14 +6782,14 @@ const RIG = (() => {
     const full = !window.RAID_BARE;
     const r = (CUR = new T.Group()),
       cv = c => ({ k: 'curve', c }),
-      CC = (RIGX.raid && RIGX.raid.c) || [P[0], P[1], '#7f8a8c'],
+      CC = (RIGX.raid && RIGX.raid.c) || [P[0], P[1], P[2]],
       W = ((TG = []), cv(CC[0])),
       K = cv(CC[1]),
       Q = cv(CC[2]),
       D = cv('#2a2b30'),
       O = lite('#b9bec2'),
       LT = lit((RIGX.raid && RIGX.raid.c && RIGX.raid.c[3]) || '#ffb84a'),
-      rd = RIGX.raid || {},
+      rd = RIGX.raid || RAID_SHAPE,
       reg = [],
       /* 曲面の部品。S は右左共通(s=1)で書き、横のずれだけ s を掛ける。
          rd.e に入れた手直し(raidS)を重ねるので、エディタで直した形をそのまま持ち込める */
@@ -7064,6 +7137,7 @@ const RIG = (() => {
       if (!full) continue;
       /* 使い捨ての加速器: 魚雷のような細長い胴 */
       const g = new T.Group();
+      g.userData.drop = 'B';
       g.position.set(s * 1.75, 13.6, -3.3);
       g.rotation.set(0.5, 0, s * 0.14);
       r.add(g);
@@ -7098,7 +7172,7 @@ const RIG = (() => {
         ]);
       }
       nozzle(fol(g, 'booster', s), [0, -3.4, 0], 0.68, 1.2);
-      q(r, blob(0.5, 0.7, 1.6, { b: 0.1 }), dk, s * 1.3, 14.6, -2.1);
+      q(r, blob(0.5, 0.7, 1.6, { b: 0.1 }), dk, s * 1.3, 14.6, -2.1).userData.drop = 'B';
     }
     bkOut(r, r);
     tag('arm');
@@ -7164,6 +7238,10 @@ const RIG = (() => {
         );
         q(fol(g, 'cannon', s), cyl(0.4, 0.4, 0.1, 'y', 20), rb, 0, -3.02);
         q(g, blob(0.7, 1.2, 0.6, { b: 0.1 }), dk, -s * 0.55, 0.1);
+        /* 切り離せるように、腕とは別の部品にする */
+        r.updateMatrixWorld(true);
+        r.attach(g);
+        g.userData.drop = 'C';
       }
       fist(r, s, E, W2, 1.08);
     }
@@ -7182,8 +7260,8 @@ const RIG = (() => {
   };
   const PAL = (RIGX.PAL = {
     raid: [
-      ['#8a4038', '#e2d6bb'],
-      ['#8a4038', '#e2d6bb']
+      ['#59302c', '#e2d6bb', '#7f8a8c'],
+      ['#39464e', '#e0863a', '#b5a88e']
     ],
     std: [
       ['#d8cfba', '#2f807a'],
@@ -7744,7 +7822,13 @@ const RIG = (() => {
         return;
       }
       const bx = new T.Box3().setFromObject(c, true).getCenter(V());
-      const n = u.bk ? 'back' : u.noz ? pick(V().setFromMatrixPosition(c.matrixWorld), tag) : pick(bx, tag),
+      /* 使い捨ての装備: 消したり落としたりできるように、専用の節へ入れる */
+      let dn = '';
+      if (u.drop === 'B') dn = 'drB';
+      if (u.drop === 'C') dn = 'dr' + (bx.x < 0 ? 'L' : 'R');
+      if (dn && !nodes[dn])
+        mk(dn, dn === 'drB' ? 'back' : 'f' + dn[2], rest[dn === 'drB' ? 'back' : 'f' + dn[2]].clone());
+      const n = dn || (u.bk ? 'back' : u.noz ? pick(V().setFromMatrixPosition(c.matrixWorld), tag) : pick(bx, tag)),
         inv = rest[n].clone().invert();
       if (u.slide) {
         slide = { n, c, inv };
@@ -7848,13 +7932,13 @@ const RIG = (() => {
       bake(nodes[n], nz[n], out);
       nzS.push(...out);
       all.push(...out);
-      if (n === 'torso' || n === 'back') fade.push(...out);
+      if (n === 'torso' || n === 'back' || n === 'drB') fade.push(...out);
     }
     for (const n in seg) {
       const out = [];
       bake(nodes[n], seg[n], out);
       all.push(...out);
-      if (n === 'torso' || n === 'back' || n === 'uL' || n === 'uR' || n === 'head') fade.push(...out);
+      if (n === 'torso' || n === 'back' || n === 'drB' || n === 'uL' || n === 'uR' || n === 'head') fade.push(...out);
     }
     /* 関節をまたぐシリンダー: 筒は上側、棒は下側に付き、互いの方を向く */
     for (const q of pist) {
@@ -7971,6 +8055,7 @@ const RIG = (() => {
       torso: nodes.torso,
       head: nodes.head,
       bk: nodes.back,
+      drop: nodes.drB && { B: nodes.drB, L: nodes.drL, R: nodes.drR },
       aL: arm.L,
       aR: arm.R,
       flames,

@@ -344,12 +344,12 @@ function fire() {
   }
   if (!me.mags[k]) reload();
 }
-function shoot(b, k, aim, enemy, mul, flat, home = null) {
+function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
   const wp = WEAPONS[k];
   b.root.updateMatrixWorld(true);
   const ms = b.cu ? cuM(b, k) : b.guns[k].m,
     mo = ms[(b.alt = (b === my ? me : ri).guard ? 0 : (b.alt + 1) % ms.length)] || ms[0],
-    m = mo.getWorldPosition(V()),
+    m = muz0 ? muz0.clone() : mo.getWorldPosition(V()),
     s = shots.find(s => !s.on) || shots[0];
   /* 銃口が壁の向こうに出ていたら手前から撃つ */
   const c = V(0, 12, 0).applyQuaternion(b.root.quaternion).add(b.root.position),
@@ -424,8 +424,10 @@ function shoot(b, k, aim, enemy, mul, flat, home = null) {
     }
     s.o.scale.set(1.7, 1.7, 0.42);
   }
-  mo.add(b.mz);
-  b.mzT = 0.05;
+  if (!muz0) {
+    mo.add(b.mz);
+    b.mzT = 0.05;
+  }
   b.mz.scale.setScalar(k === 'uzi' ? 6 : k === 'flamer' ? 5 : wp.rate < 0.2 ? 9 : 15);
   b.mz.material.rotation = R() * 6;
   flash.color.set(enemy ? '#fa6' : '#6ff');

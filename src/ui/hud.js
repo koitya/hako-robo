@@ -209,7 +209,7 @@ function hud() {
     const o = $('ckg'),
       M = MECHS[me.mech],
       ch = me.cs && me.chip,
-      on = !me.dead && !!(M.cloak || M.bell || ch);
+      on = !me.dead && !!(M.cloak || M.bell || M.raid || ch);
     o.hidden = !on;
     if (on) {
       let e, c, t;
@@ -223,6 +223,16 @@ function hud() {
             : e > 0.25
               ? 'C 光学迷彩 使える ' + Math.round(e * 100) + '%'
               : '光学迷彩 充電中 ' + Math.round(e * 100) + '%';
+      } else if (M.raid) {
+        const d = me.rd || { c: 2, b: 1 };
+        e = d.b;
+        c = d.b > 0 ? 'f' : 'no f';
+        t =
+          d.c > 0
+            ? 'C 腕の砲 あと' + d.c + '発' + (d.b > 0 ? ' / 加速器' : '')
+            : d.b > 0
+              ? 'C 加速器を切り離す'
+              : '全部捨てた! 身軽';
       } else if (M.bell) {
         const q = me.bcd || 0;
         e = me.bell ? me.bell.t / BELL.time : 1 - q / BELL.cool;

@@ -340,6 +340,15 @@ function dangoBounce() {
     v.z = a.z - nz * e * (1 + DG.bounce);
     const k = clamp(-e / 150, 0.2, 1);
     bump(0.7 * k);
+    if (k > 0.45)
+      wreckBy(
+        'dango',
+        tmp
+          .copy(me.pos)
+          .setY(me.pos.y + 7)
+          .add(V(-nx * 8, 0, -nz * 8))
+          .clone()
+      );
     tone('sine', 150, 48, 0.2, 0.7 * k);
     hiss('lowpass', 1400, 200, 0.2, 0.6 * k);
     for (let i = 0; i < 10; i++)

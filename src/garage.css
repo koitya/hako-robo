@@ -1,0 +1,637 @@
+/* ===== 倉庫(機体選び)と武器選び =====
+   --ac=選んでいる機体の色(LAUNCH.MK)。動きは transform と opacity だけにして軽く保つ */
+.hang #menu:has(.gar:not([hidden])) {
+  background: none;
+  overflow: hidden;
+  padding: 22px 30px 20px;
+}
+.hang #menu:has(.gar:not([hidden])) #msg:not(:empty) {
+  position: absolute;
+  left: 30px;
+  bottom: 2px;
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.6;
+}
+.gar {
+  --ln: #ffffff26;
+  --pn: #0c121dc4;
+  min-height: 0;
+}
+/* 脇の機体に文字が重なっても読めるように、左右だけ暗くする */
+.gar::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #0a0f18f0, #0a0f18a8 22%, #0a0f1800 38%, #0a0f1800 66%, #0a0f1890 82%, #0a0f18d8),
+    linear-gradient(0deg, #0a0f18d0, #0a0f1800 26%);
+}
+#arm::before {
+  background: linear-gradient(90deg, #0a0f18f0, #0a0f18b8 40%, #0a0f1800 56%, #0a0f1800 74%, #0a0f1899);
+}
+.gar .top {
+  align-items: center;
+  min-height: 44px;
+}
+.gar .top h2 {
+  font:
+    700 17px/1 'Zen Kaku Gothic New',
+    sans-serif;
+  letter-spacing: 0.12em;
+  padding-left: 14px;
+  border-left: 4px solid var(--ac);
+}
+.gar .mid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 18px;
+}
+.gar .free {
+  flex: 1;
+  cursor: grab;
+}
+.gar .free:active {
+  cursor: grabbing;
+}
+/* 右下の決定 */
+.gar .act {
+  position: absolute;
+  right: 30px;
+  bottom: 24px;
+  display: flex;
+  gap: 10px;
+}
+.gar .act button {
+  min-height: 56px;
+  padding: 6px 26px;
+  font:
+    700 16px 'Zen Kaku Gothic New',
+    sans-serif;
+  background: var(--pn);
+  color: var(--ink);
+  border: 1px solid var(--ln);
+}
+.gar .act button:last-child {
+  padding: 6px 44px 6px 34px;
+  font:
+    400 20px 'Dela Gothic One',
+    sans-serif;
+  color: #10161f;
+  background: var(--ac);
+  border: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+}
+.gar .act button:hover {
+  background: #fff;
+  color: #10161f;
+}
+/* ----- マップ: ふだんは選んだ物だけ。乗せると全部出る ----- */
+#mech .mpk {
+  gap: 4px;
+  margin-left: auto;
+  flex-direction: row;
+}
+#mech .mpk b {
+  font-size: 13px;
+  opacity: 0.7;
+}
+#mech .mpk button {
+  display: none;
+  min-height: 40px;
+  padding: 4px 16px;
+  background: var(--pn);
+  border: 1px solid var(--ln);
+}
+#mech .mpk:hover button,
+#mech .mpk:focus-within button,
+#mech .mpk button[aria-pressed='true'] {
+  display: block;
+}
+#menu #mech .mpk button[aria-pressed='true'] {
+  background: var(--ac);
+  border-color: var(--ac);
+  color: #10161f;
+}
+/* ----- 左: 名前と特徴 ----- */
+#mL {
+  width: 330px;
+  align-self: center;
+  padding-bottom: 60px;
+}
+#mbd {
+  width: 92px;
+  height: 92px;
+  margin: 0 0 10px -8px;
+}
+.bdg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bdg polygon {
+  fill: var(--c);
+}
+#mbd polygon {
+  animation: bdg 0.42s cubic-bezier(0.16, 1.2, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+@keyframes bdg {
+  from {
+    opacity: 0;
+    transform: translate(var(--x), var(--y));
+  }
+}
+#mn {
+  font:
+    400 72px/1 'Dela Gothic One',
+    sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 12px;
+}
+#mn.lg {
+  font-size: 40px;
+}
+#mi {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+#mk {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--pn);
+  border-left: 3px solid var(--ac);
+  font-size: 14px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+#mk b {
+  flex: none;
+  min-width: 30px;
+  padding: 1px 7px;
+  text-align: center;
+  background: var(--ac);
+  color: #10161f;
+  font-size: 13px;
+}
+#mw {
+  display: flex;
+  gap: 8px;
+}
+#mw div {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px 9px;
+  background: var(--pn);
+}
+#mw svg {
+  display: block;
+  width: 74px;
+  height: 29px;
+  fill: var(--ink);
+}
+#mw span {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  display: block;
+}
+#mw small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.65;
+}
+#cqs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 92px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+#cqs button {
+  min-height: 38px;
+  max-width: 10em;
+  padding: 2px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font:
+    700 13px 'Zen Kaku Gothic New',
+    sans-serif;
+  background: var(--pn);
+  color: var(--ink);
+  border: 1px solid var(--ln);
+}
+/* ----- 右: 性能。10目盛り ----- */
+#mR {
+  width: 292px;
+  align-self: center;
+  padding-bottom: 60px;
+}
+#ms {
+  display: grid;
+  gap: 15px;
+  padding: 20px 20px 22px;
+  background: var(--pn);
+  border-top: 2px solid var(--ac);
+}
+#ms div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 0;
+  font-weight: 700;
+  line-height: 1.2;
+}
+#ms div > span:first-child {
+  font-size: 14px;
+}
+#ms b {
+  grid-area: 1 / 2;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.ce {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+}
+.ce i {
+  height: 9px;
+  background: #ffffff1c;
+}
+.ce .on {
+  background: var(--ac);
+  animation: cel 0.16s both;
+  animation-delay: calc(var(--i) * 22ms + var(--r) * 45ms);
+}
+@keyframes cel {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+}
+/* ----- 下: 全部の機体のマーク ----- */
+.gar .bot {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  bottom: 92px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.gar .bot > * {
+  pointer-events: auto;
+}
+#mt {
+  display: flex;
+  gap: 2px;
+  max-width: calc(100% - 100px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#mt button {
+  position: relative;
+  flex: none;
+  width: 50px;
+  min-height: 58px;
+  padding: 7px 7px 15px;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  border-bottom: 2px solid #ffffff2e;
+}
+#mt .bdg {
+  opacity: 0.45;
+  transition: transform 0.14s;
+}
+#mt .bdg polygon {
+  fill: #dfe7f5;
+}
+#mt em {
+  display: none;
+}
+#mt button:hover .bdg {
+  opacity: 1;
+}
+#menu #mt button[aria-pressed='true'] {
+  background: none;
+  color: var(--ink);
+  border-color: var(--ac);
+}
+#mt button[aria-pressed='true'] .bdg {
+  opacity: 1;
+  transform: scale(1.18);
+}
+#mt button[aria-pressed='true'] .bdg polygon {
+  fill: var(--c);
+}
+.arw {
+  flex: none;
+  width: 44px;
+  min-height: 58px;
+  padding: 0 0 6px;
+  font-size: 34px;
+  line-height: 1;
+  background: none;
+  color: var(--ink);
+}
+.arw:hover {
+  background: none;
+  color: var(--ac);
+}
+/* ----- 武器選び ----- */
+#arm .mid {
+  padding: 18px 0 92px;
+}
+#as {
+  width: 262px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#as button {
+  align-self: stretch;
+  flex: 0 1 84px;
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: 16px 74px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  text-align: left;
+  background: var(--pn);
+  color: var(--ink);
+  border: 0;
+  border-left: 3px solid #ffffff2e;
+}
+#as b {
+  font:
+    400 17px 'Dela Gothic One',
+    sans-serif;
+  opacity: 0.6;
+}
+#as svg {
+  width: 74px;
+  height: 29px;
+  fill: currentColor;
+}
+#as span {
+  font:
+    700 14px/1.25 'Zen Kaku Gothic New',
+    sans-serif;
+}
+#as small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.65;
+}
+#as button:hover {
+  background: #1c2738;
+}
+#menu #as button[aria-pressed='true'] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 34%, #0c121d), #0c121dd0);
+  color: #fff;
+  border-color: var(--ac);
+}
+#as [style] svg,
+#ag [style] svg,
+#ad [style] svg {
+  fill: var(--n);
+}
+#ag {
+  width: 392px;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: minmax(54px, 92px);
+  align-content: start;
+  gap: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 #0000;
+}
+#ag.many {
+  grid-template-columns: repeat(4, 1fr);
+}
+#ag button {
+  align-self: stretch;
+  min-height: 0;
+  padding: 7px 4px 6px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  background: var(--pn);
+  color: var(--ink);
+  border: 1px solid #0000;
+  font:
+    700 13px/1.2 'Zen Kaku Gothic New',
+    sans-serif;
+}
+#ag svg {
+  width: 74px;
+  height: 28px;
+  fill: currentColor;
+}
+#ag button:hover:not(:disabled) {
+  background: #22304a;
+  border-color: var(--ac);
+}
+#menu #ag button[aria-pressed='true'] {
+  background: var(--ac);
+  border-color: var(--ac);
+  color: #10161f;
+}
+#ag [aria-pressed='true'][style] svg {
+  fill: currentColor;
+}
+#ag .oth {
+  border-color: #ffffff66;
+  border-style: dashed;
+}
+#ag button:disabled {
+  opacity: 0.28;
+}
+.fx {
+  grid-column: 1 / -1;
+  align-self: start;
+  padding: 16px;
+  background: var(--pn);
+  font-size: 14px;
+}
+#ad {
+  width: 316px;
+  flex: none;
+  align-self: flex-end;
+  padding: 20px 22px 22px;
+  background: #0c121de0;
+  border-top: 2px solid var(--ac);
+}
+#ad .hd {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+#ad .hd svg {
+  width: 150px;
+  height: 58px;
+  fill: var(--ink);
+}
+#ad h3 {
+  font:
+    400 24px/1.2 'Dela Gothic One',
+    sans-serif;
+  margin: 0;
+}
+.sp {
+  display: grid;
+  gap: 11px;
+}
+.sp div {
+  display: grid;
+  grid-template-columns: 3.4em 1fr 6.6em;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sp i {
+  position: relative;
+  height: 9px;
+  background: #ffffff1c;
+}
+.sp u {
+  display: block;
+  height: 100%;
+  background: var(--ac);
+  transform-origin: 0 50%;
+  animation: bar 0.22s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation-delay: calc(var(--i) * 25ms);
+}
+@keyframes bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* 今の装備の長さ */
+.sp s {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: #fff;
+}
+.sp b {
+  text-align: right;
+  white-space: nowrap;
+}
+.sp .up {
+  color: #7fe8b0;
+}
+.sp .dn {
+  color: #ff9478;
+}
+#ad p {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+/* ----- 大きい画面では、全体を拡大する ----- */
+@media (min-width: 1700px) and (min-height: 880px) {
+  .gar .top,
+  .gar .mid > *,
+  .gar .act,
+  .gar #mt {
+    zoom: 1.28;
+  }
+  .gar .bot {
+    bottom: 116px;
+  }
+}
+/* ----- 小さい画面 ----- */
+@media (max-height: 700px) {
+  #mbd {
+    width: 66px;
+    height: 66px;
+  }
+  #mn {
+    font-size: 54px;
+    margin-bottom: 6px;
+  }
+  #mn.lg {
+    font-size: 32px;
+  }
+  #mi {
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  #ms {
+    gap: 9px;
+    padding: 14px 18px;
+  }
+  #ag button {
+    padding: 2px;
+  }
+  #ad .hd svg {
+    width: 104px;
+    height: 40px;
+  }
+  .sp {
+    gap: 7px;
+  }
+}
+@media (max-width: 1200px) {
+  #mL {
+    width: 280px;
+  }
+  #mR {
+    width: 230px;
+  }
+  #as {
+    width: 196px;
+  }
+  #as button {
+    grid-template-columns: 14px 56px 1fr;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  #as svg {
+    width: 56px;
+  }
+  #ag {
+    width: 312px;
+  }
+  #ad {
+    width: 270px;
+    padding: 16px;
+  }
+  .sp div {
+    grid-template-columns: 3em 1fr 6.4em;
+    gap: 8px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gar * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

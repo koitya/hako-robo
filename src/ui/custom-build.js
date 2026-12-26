@@ -1,40 +1,5 @@
 /* ===== カスタム機の武器選び(試合前) ===== */
-const armS = () => (armSel === 'near' ? 'left' : 'right'),
-  nmP = (k, id) => CUS.part(k, id).n;
-function drawArmsC() {
-  const b = CUS.mine(),
-    p = b.p,
-    s = armS(),
-    w = CUS.load(p),
-    t = CUS.stats(p),
-    o = s === 'left' ? 'right' : 'left';
-  $('ag').innerHTML = `<div class="two">${[
-    ['far', 'right', 'メイン'],
-    ['near', 'left', 'サブ']
-  ]
-    .map(
-      ([q, k, n]) =>
-        `<button data-q="${q}" aria-pressed="${armSel === q}"><b>${n}</b>${ICON[p[k]] || ''}<span>${nmP(k, p[k])}</span></button>`
-    )
-    .join('')}</div><div class="pool cw">${grouped(
-    CUS.PARTS[s].map(q => q.id),
-    id => {
-      const q = CUS.part(s, id);
-      return `<button data-c="${q.id}" aria-pressed="${p[s] === q.id}"${CUS.noArm(s, q.id, p) ? ' disabled title="腕がないと使えない"' : ''} class="${p[o] === q.id && q.id !== 'none' ? 'oth' : ''}">${ICON[q.id] || ''}<span>${q.n}</span></button>`;
-    }
-  )}</div>`;
-  $('awc').innerHTML =
-    `<span>速さ <b>×${t.sp.toFixed(2)}</b></span><span>エネルギー <b>${t.en}%</b></span><span>火力 <b>${t.fp}</b></span><span>${w.disc && w.c ? '左クリックでメイン、右クリックでサブ' : 'ホイールで持ち替え'}${w.s ? '、Cで肩の' + WEAPONS[w.s].name : ''}</span><span class="chp">チップ(E) ${Object.keys(
-      CHIPS
-    )
-      .map(k => `<button data-chip="${k}" aria-pressed="${(b.chip || 'wire') === k}">${CHIPS[k].name}</button>`)
-      .join('')}<em>${CHIPS[b.chip || 'wire'].info}</em></span>`;
-}
-function infoC(id = CUS.mine().p[armS()]) {
-  const q = CUS.part(armS(), id),
-    d = WEAPONS[q.id];
-  $('ad').innerHTML = `<b>${q.n}</b>${spec(q.id)}<span>${(d && d.info) || q.d || ''}</span>${nadeInfo()}`;
-}
+const armS = () => (armSel === 'near' ? 'left' : 'right');
 function pickC(id) {
   const n = CUS.clone(CUS.mine());
   n.p[armS()] = id;
@@ -51,19 +16,10 @@ function pickC(id) {
     CUS.store.save[i].p.left = b.p.left;
     CUS.keep();
   }
-  CUI.hold();
   CUI.sendB();
-  hm.sw = 0.3;
-  tone('square', 260, 520, 0.08, 0.12);
-  drawPick();
-  infoC();
-  const e = document.querySelector(`#ag [data-c="${id}"]`);
-  if (e) e.focus();
 }
-$('awc').onclick = e => {
-  const q = e.target.closest('button[data-chip]');
-  if (!q || deciding) return;
-  const b = CUS.clean({ ...CUS.clone(CUS.mine()), chip: q.dataset.chip });
+function pickChip(k) {
+  const b = CUS.clean({ ...CUS.clone(CUS.mine()), chip: k });
   if (!b) return;
   CUS.set(b);
   const s = CUS.store.save.find(z => z && z.name && z.name === b.name);
@@ -72,12 +28,10 @@ $('awc').onclick = e => {
     CUS.keep();
   }
   CUI.sendB();
-  tone('square', 260, 520, 0.08, 0.12);
-  drawArmsC();
-  $('awc').querySelector(`[data-chip="${b.chip}"]`).focus();
-};
+}
 /* ===== 組み立て画面 ===== */
 Object.assign(ICON, {
+  chip: svg('M24 3h22v20H24zM17 6h5v3h-5zM17 12h5v3h-5zM17 18h5v3h-5zM48 6h5v3h-5zM48 12h5v3h-5zM48 18h5v3h-5z'),
   saber: svg('M2 11h16v5H2zM19 9h3v9h-3zM23 11h40l5 2.5-5 2.5H23z'),
   mega: svg('M1 9l9-4h22v3h26v2h11v5H58v2H34v8h-8v-8h-6l-3 6h-6l2-6H1z'),
   twin: svg('M2 3h20v3h40v5H22v2H2zM2 15h20v3h40v5H22v2H2z'),

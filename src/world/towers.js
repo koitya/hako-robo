@@ -4,7 +4,7 @@
    T=越えられない巨大ビル M=高いビル(飛んでもまず越えられない) L=低くて乗れる _=空き地 */
 function mkTowers(W, sol, roofs) {
   const P = 150,
-    PLAN = ['_ _ _ _ _', '_ T _ M _', '_ L _ L _'].map(r => r.split(' ')),
+    PLAN = ['_ _ _ _ _', '_ T L M _', '_ L _ L _'].map(r => r.split(' ')),
     TRIM = [],
     LIT = [],
     pick = a => a[(rnd() * a.length) | 0],
@@ -115,14 +115,108 @@ function mkTowers(W, sol, roofs) {
       }
     }
   }
-  function bldg(x, z, w, h, d, c, real, tower) {
+  const wallM = new T.MeshLambertMaterial({
+      map: face,
+      vertexColors: true,
+      emissive: '#fff',
+      emissiveMap: glowT,
+      emissiveIntensity: 0.55
+    }),
+    wreck = [];
+  /* 入れるビル。壊れるように、飾りも升目ごとに切って持たせる(wreck.js) */
+  function solidB(x, z, w, h, d, c, tower) {
+    const dark = '#' + new T.Color(c).multiplyScalar(0.5).getHexString(),
+      lite = '#' + new T.Color(c).lerp(new T.Color('#fff'), 0.25).getHexString();
+    if (h < 150) roofs.push(V(x, h, z));
+    wreck.push(
+      mkWreck(W, sol, {
+        x,
+        z,
+        w,
+        h,
+        d,
+        c,
+        low: !tower,
+        wall: wallM,
+        uv: ((rnd() * 8) | 0) / 8,
+        trim(b) {
+          const L = [],
+            [nx, ny, nz] = b.n,
+            [cx, cy, cz] = b.c,
+            /* 外周の升: [置く x, z, 幅, 奥行, i, l] を e だけ外へ */
+            rim = (j0, H, y, t, col) => {
+              for (const s of [-1, 1]) {
+                for (let i = 0; i < nx; i++)
+                  L.push([
+                    cx + (i && i < nx - 1 ? 0.02 : t),
+                    H,
+                    t,
+                    b.x0 + (i + 0.5) * cx,
+                    y,
+                    z + (s * d) / 2,
+                    col,
+                    [b.id(i, j0, s > 0 ? nz - 1 : 0)]
+                  ]);
+                for (let l = 0; l < nz; l++)
+                  L.push([
+                    t,
+                    H,
+                    cz + (l && l < nz - 1 ? 0.02 : t),
+                    x + (s * w) / 2,
+                    y,
+                    b.z0 + (l + 0.5) * cz,
+                    col,
+                    [b.id(s > 0 ? nx - 1 : 0, j0, l)]
+                  ]);
+              }
+            };
+          rim(ny - 1, 1.5, h - 0.3, 0.8, dark);
+          rim(0, 8, 4, 0.7, dark);
+          if (!tower) return L;
+          /* 縦の柱: 2階ぶんずつ */
+          for (const s of [-1, 1])
+            for (let q = -2; q < 3; q++)
+              for (let j = 0; j < ny; j += 2) {
+                const m = Math.min(2, ny - j),
+                  X = x + q * (w / 4.6),
+                  Z = z + q * (d / 4.6),
+                  i = clamp(Math.floor((X - b.x0) / cx), 0, nx - 1),
+                  l = clamp(Math.floor((Z - b.z0) / cz), 0, nz - 1),
+                  J = [...Array(m)].map((_, e) => j + e),
+                  y = (j + m / 2) * cy;
+                L.push(
+                  [2.2, m * cy, 1.4, X, y, z + (s * d) / 2, dark, J.map(e => b.id(i, e, s > 0 ? nz - 1 : 0))],
+                  [1.4, m * cy, 2.2, x + (s * w) / 2, y, Z, dark, J.map(e => b.id(s > 0 ? nx - 1 : 0, e, l))]
+                );
+              }
+          /* 階層の帯と、角の明かり */
+          for (let y = 60; y < h; y += 60) {
+            const j = Math.min(ny - 1, Math.floor(y / cy));
+            rim(j, 3, y, 2.2, lite);
+            for (const p of [-1, 1])
+              for (const q of [-1, 1])
+                L.push([
+                  1.8,
+                  1.8,
+                  1.8,
+                  x + p * (w / 2 + 0.9),
+                  y + 3,
+                  z + q * (d / 2 + 0.9),
+                  '#ff5a3c',
+                  [b.id(p > 0 ? nx - 1 : 0, j, q > 0 ? nz - 1 : 0)],
+                  1
+                ]);
+          }
+          return L;
+        }
+      })
+    );
+  }
+  /* 外側の、入れない街並み */
+  function bldg(x, z, w, h, d, c) {
     const dark = '#' + new T.Color(c).multiplyScalar(0.5).getHexString(),
       lite = '#' + new T.Color(c).lerp(new T.Color('#fff'), 0.25).getHexString();
     walls4(x, z, w, h, d, c);
-    if (real) {
-      sol.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, h });
-      if (h < 150) roofs.push(V(x, h, z));
-    }
     TRIM.push([w, 0.6, d, x, h - 0.28, z, lite]);
     /* 屋上の縁と、1階の腰壁。どちらも体が引っかからない薄さ */
     for (const s of [-1, 1]) {
@@ -131,21 +225,6 @@ function mkTowers(W, sol, roofs) {
         [0.8, 1.5, d + 0.8, x + (s * w) / 2, h - 0.3, z, dark]
       );
       TRIM.push([w + 0.7, 8, 0.7, x, 4, z + (s * d) / 2, dark], [0.7, 8, d + 0.7, x + (s * w) / 2, 4, z, dark]);
-    }
-    if (!tower) return;
-    /* 巨大ビル: 縦の柱、階層の帯、角の明かり */
-    for (const s of [-1, 1])
-      for (let i = -2; i < 3; i++) {
-        TRIM.push(
-          [2.2, h, 1.4, x + i * (w / 4.6), h / 2, z + (s * d) / 2, dark],
-          [1.4, h, 2.2, x + (s * w) / 2, h / 2, z + i * (d / 4.6), dark]
-        );
-      }
-    for (let y = 60; y < h; y += 60) {
-      TRIM.push([w + 2.2, 3, d + 2.2, x, y, z, lite]);
-      for (const a of [-1, 1])
-        for (const b of [-1, 1])
-          LIT.push([1.8, 1.8, 1.8, x + a * (w / 2 + 0.9), y + 3, z + b * (d / 2 + 0.9), '#ff5a3c']);
     }
   }
   const seen = new Set();
@@ -160,14 +239,14 @@ function mkTowers(W, sol, roofs) {
         h = k === 'L' ? 24 + ((rnd() * 3) | 0) * 5 : k === 'M' ? 196 + ((rnd() * 4) | 0) * 18 : 378;
       for (const s of [1, -1]) {
         seen.add(x * s + ',' + z * s);
-        bldg(x * s, z * s, w, h, d, k === 'T' ? '#7d8ea3' : c, true, k !== 'L');
+        solidB(x * s, z * s, w, h, d, k === 'T' ? '#7d8ea3' : c, k !== 'L');
       }
     })
   );
   /* まっすぐな長いビル。真ん中の区画と、外周の湾曲ビルの間に立てる */
   for (const s of [1, -1]) {
-    bldg(s * -235, 0, 44, 250, 226, '#8a94a6', true, true);
-    bldg(0, s * -235, 226, 124, 44, '#b98a68', true, true);
+    solidB(s * -235, 0, 44, 250, 226, '#8a94a6', true);
+    solidB(0, s * -235, 226, 124, 44, '#b98a68', true);
   }
   /* 外周: 扇形に湾曲した高いビルを四隅に。内側の壁は端から端まで約3秒、途切れずに走れる */
   const CURVE = [];
@@ -278,9 +357,7 @@ function mkTowers(W, sol, roofs) {
         w,
         45 + rnd() * 60 + (r - 3) * 34 * rnd() + (rnd() < 0.1 ? 130 : 0),
         50 + rnd() * 36,
-        pick(tone),
-        false,
-        false
+        pick(tone)
       );
     }
   const g = new T.BufferGeometry();
@@ -288,21 +365,10 @@ function mkTowers(W, sol, roofs) {
   g.setAttribute('normal', new T.Float32BufferAttribute(NO, 3));
   g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2));
   g.setAttribute('color', new T.Float32BufferAttribute(CO, 3));
-  W.add(
-    mesh(
-      g,
-      new T.MeshLambertMaterial({
-        map: face,
-        vertexColors: true,
-        emissive: '#fff',
-        emissiveMap: glowT,
-        emissiveIntensity: 0.55
-      })
-    )
-  );
+  W.add(mesh(g, wallM));
   W.add(mesh(boxes(TRIM)));
   W.add(new T.Mesh(boxes(LIT), new T.MeshBasicMaterial({ vertexColors: true })));
-  return { lifts };
+  return { lifts, wreck };
 }
 /* 真ん中の空中アリーナ: 丸い床を高い壁で囲む。内側の壁は途切れず1周つながっていて、ずっと走れる。
    入口は東西の2つ(昇降機つき)。上からも飛び込める。床の下は通り抜けられる */

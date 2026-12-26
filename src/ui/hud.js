@@ -1,7 +1,5 @@
 RIG.aim(() => !!btn.l);
 applyKit();
-drawPick();
-armInfo();
 const put = (i, t) => {
   if ($(i).textContent !== t) $(i).textContent = t;
 };

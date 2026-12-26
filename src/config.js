@@ -102,6 +102,8 @@ const MECHS={
  saihyo:{name:'砕氷',hp:138,speed:.94,dash:1.16,accel:.8,jump:1.02,gun:'revolver',mel:'blade',bow:1,info:'ふだんはゆったり、攻める時だけ鋭い。Cで船首の盾を構えて一直線に突っ込み、正面の弾を4分の1にする(横と後ろは無防備)。近接は錨の槍で、3発目は相手を引っかけて引き寄せる'},
  dango:{name:'団子',hp:146,speed:.76,dash:.96,jump:1,fly:.7,air:.85,up:17,side:8,gun:'cannon',mel:'tackle',dango:1,info:'ダンゴムシ型。地面のダッシュは丸まって転がり、弾をほとんど弾く(その間は撃てない)。壁へ歩けばそのまま登れて、張り付いたまま撃てる。Cは跳ね返る体当たり。歩きは一番遅く、開いた直後と腹の下が弱点'}
 };
+/* 騎士: plate=[正面から, 背中から]受けるダメージの倍率 */
+MECHS.kishi={name:'騎士',hp:136,plate:[.7,1.25],speed:.97,dash:1.14,accel:.9,jump:1,gun:'burst',mel:'blade',info:'全身を板金で固めた騎士。正面の装甲が厚く、正面からのダメージは3割減。背中は弱い。近接は長剣'};
 /* パージ(src/game/purge.js)で脱いだ後の姿。選ぶ画面には出ない。脱ぐ前は硬くて鈍く、脱ぐと全部逆になる。
    df=受けるダメージの倍率。本体の残りの上限とシールドも減る(PURGE の low と cut) */
 const PGK={

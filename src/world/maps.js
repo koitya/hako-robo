@@ -261,4 +261,4 @@ const setHeals = () =>
     h.y = MP.zero ? q[2] : floorAt(h.x, h.z, q[2] === undefined ? 8 + GH.top : q[2], 1);
     h.o.position.set(h.x, h.y, h.z);
   });
-onMap.push(setHeals);
+onMap.push(setHeals, wreckReset);

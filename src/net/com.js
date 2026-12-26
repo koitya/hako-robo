@@ -1311,7 +1311,7 @@ function comStep(dt) {
   f.np.copy(p);
   f.nv.copy(v);
   f.nyaw = b.yaw;
-  f.npitch = clamp(b.pitch, -1, 1);
+  f.npitch = clamp(b.pitch, -1.5, 1.5);
   f.nt = performance.now();
 }
 addEventListener('pagehide', () => send({ t: 'bye' }));

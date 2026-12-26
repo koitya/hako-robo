@@ -9889,7 +9889,7 @@ const RIG = (() => {
     g.torso.getWorldQuaternion(qT).invert();
     /* 休めの構えは、傾いた体に付いていく。狙う向き(qA)は照準のまま */
     B.root.getWorldQuaternion(qY);
-    qA.setFromEuler(eA.set(clamp(me.pitch, -1, 0.9) - rl * 0.3 - sw * 0.5 + me.recoil * 0.05, me.face, 0, 'YXZ'));
+    qA.setFromEuler(eA.set(clamp(me.pitch, -1.35, 1.35) - rl * 0.3 - sw * 0.5 + me.recoil * 0.05, me.face, 0, 'YXZ'));
     g.torso.localToWorld(wc.set(0, lad ? 2.75 : cy - 0.15, 0));
     if (!g.sk) {
       g.sk = skinMap(g, wc, qY.clone().invert());
@@ -9995,7 +9995,7 @@ const RIG = (() => {
       if (!G) return;
       const on = me.wep === k,
         w = (se[k] = damp(se[k] || 0, on ? 1 : 0, 12, dt));
-      qA.setFromEuler(eA.set((clamp(me.pitch, -0.9, 1) + (on ? me.recoil * 0.04 : 0)) * w, me.face, 0, 'YXZ'));
+      qA.setFromEuler(eA.set((clamp(me.pitch, -1.3, 1.35) + (on ? me.recoil * 0.04 : 0)) * w, me.face, 0, 'YXZ'));
       const q = qT.clone().multiply(qA);
       G.o.forEach((o, i) => {
         o.visible = true;

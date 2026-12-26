@@ -352,7 +352,7 @@ function poseC(B, me, dt, mv, fx, fz) {
       const on = q.sl === 'shoulder' ? wep === k : wep !== 'nade';
       q.a = damp(q.a || 0, on ? 1 : 0, 9, dt);
       if (k === 'mortar') o.rotation.x = q.rx;
-      else o.rotation.x = q.rx + clamp(me.pitch - hips.rotation.x - torso.rotation.x, -0.9, 1) * q.a;
+      else o.rotation.x = q.rx + clamp(me.pitch - hips.rotation.x - torso.rotation.x, -1.3, 1.35) * q.a;
     }
   if (n.has('drone')) for (const o of n.guns.drone.o) o.visible = !me.drn && !(me.dcd > 0);
   B.ball.visible = nd && me.thr <= 0 && n.arms.length > 0;

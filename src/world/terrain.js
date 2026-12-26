@@ -2,7 +2,9 @@
 const GS = 8,
   GN1 = 101,
   GH = { on: false, h: null, top: 0, u: null, fl: 0, ce: 0 };
+/* 升目(±400)の外は、地形の式をそのまま使う */
 const surfH = (x, z) => {
+  if (GH.f && (x < -399 || x > 399 || z < -399 || z > 399)) return GH.f(x, z);
   const u = clamp((x + 400) / GS, 0, GN1 - 1.001),
     v = clamp((z + 400) / GS, 0, GN1 - 1.001),
     i = u | 0,
@@ -300,11 +302,22 @@ function mapKit(W, sol, f0, col, tex, rep, O) {
   let top = 0;
   for (let j = 0; j < GN1; j++)
     for (let i = 0; i < GN1; i++) top = Math.max(top, (h[j * GN1 + i] = f(i * GS - 400, j * GS - 400)));
+  /* 升目の外側の高さも、弾の計算で使う一番高い所に入れておく */
+  if (O.lim)
+    for (let x = -O.lim - 40; x <= O.lim + 40; x += 20)
+      for (let z = -O.lim - 40; z <= O.lim + 40; z += 20) top = Math.max(top, f(x, z) + 2);
   const u = dig(W, sol, h, O);
   {
     const ax = [];
     for (let i = -50; i <= 50; i++) ax.push(i * 8);
-    for (let v = 400, s = 14; v < 1500; s *= 1.28) {
+    /* 歩ける所までは細かく、その先はだんだん粗く */
+    let v = 400;
+    while (v < (O.lim || 0) + 20) {
+      v += 10;
+      ax.push(v);
+      ax.unshift(-v);
+    }
+    for (let s = 14; v < 1500; s *= 1.28) {
       v += s;
       ax.push(v);
       ax.unshift(-v);
@@ -367,6 +380,7 @@ function mapKit(W, sol, f0, col, tex, rep, O) {
   const Y0 = b => (b < 0 ? { y0: b } : {});
   const K = {
     gs,
+    rs,
     lamp,
     gy,
     both,
@@ -504,7 +518,7 @@ function mapKit(W, sol, f0, col, tex, rep, O) {
         mesh(fuse(rs), new T.MeshLambertMaterial({ vertexColors: true, map: grimeTex(false) }))
       );
       if (lamp.length) W.add(mesh(boxes(lamp), new T.MeshBasicMaterial({ vertexColors: true }), false));
-      return { h, top, u, fl: O.fl, ce: O.ce, lifts };
+      return { h, f: O.lim ? f : null, top, u, fl: O.fl, ce: O.ce, lifts };
     }
   };
   return K;
@@ -526,7 +540,7 @@ function mkWild(W, sol) {
       5 * Math.cos(x * 0.03 + z * 0.026);
     y = y < 20 ? 20 - 10 * (1 - Math.exp((y - 20) / 10)) : y;
     const r = Math.hypot(x, z);
-    y += sm(400, 900, r) * 70 * (1.1 + Math.cos(x * 0.009 + z * 0.004) * Math.cos(z * 0.011 - x * 0.003));
+    y += sm(590, 1050, r) * 90 * (1.1 + Math.cos(x * 0.009 + z * 0.004) * Math.cos(z * 0.011 - x * 0.003));
     for (const s of [-1, 1])
       y +=
         62 * (1 - sm(10, 100, Math.hypot(x * s + 318, z * s + 20))) +
@@ -558,6 +572,7 @@ function mkWild(W, sol) {
   });
   const RB = ['#a9704a', '#8f5a3a', '#b88258', '#7f5339', '#9c6644'],
     O = {
+      lim: 545,
       fl: -64,
       ce: -4,
       wall: y => RB[Math.floor((y + 200) / 8) % 5],
@@ -741,6 +756,25 @@ function mkWild(W, sol) {
     K.B(x, z - 36, 3, 14, 38, '#a8743a');
     K.D(16, 9, 3, x, y + 10, z + 28, '#2f3a42');
   }
+  /* 外側の大きな岩山。壁は走れて、上は平ら */
+  for (const [x, z, r, h] of [
+    [-470, -250, 52, 128],
+    [470, -330, 44, 150],
+    [110, -480, 40, 118],
+    [-300, -470, 46, 96],
+    [-500, 60, 34, 84]
+  ])
+    K.rock(x, z, r, h, rk, 0.82);
+  for (const [x, z, r, h] of [
+    [-420, -150, 16, 26],
+    [410, -470, 18, 30],
+    [40, -420, 14, 22],
+    [-400, -380, 16, 24],
+    [440, -170, 15, 20]
+  ])
+    if (K.ok(x, z, r, 24)) K.rock(x, z, r, h, rk, 0.7);
+  rockArch(K, sol, cx(-330), -330, 104, 21, 30, rk);
+  landShip(K, 430, 30);
   /* 見張り台 */
   {
     const x = -196,
@@ -815,8 +849,8 @@ function mkMoon(W, sol) {
       y += rim * Math.exp(-(((d - 1.06) / 0.23) ** 2));
     }
     y +=
-      sm(430, 900, r) * 150 * (0.55 + 0.45 * Math.cos(x * 0.012 + z * 0.007) * Math.cos(z * 0.013 - x * 0.005)) +
-      sm(430, 700, r) * 14 * Math.cos(x * 0.05) * Math.cos(z * 0.043);
+      sm(600, 1050, r) * 150 * (0.55 + 0.45 * Math.cos(x * 0.012 + z * 0.007) * Math.cos(z * 0.013 - x * 0.005)) +
+      sm(600, 800, r) * 14 * Math.cos(x * 0.05) * Math.cos(z * 0.043);
     for (const s of [-1, 1]) {
       y = lerp(HT, y, sm(26, 150, Math.hypot(x * s + 170, z * s + 200)));
       y = lerp(HT, y, sm(26, 146, Math.hypot(x * s - 140, z * s + 200)));
@@ -847,6 +881,7 @@ function mkMoon(W, sol) {
     }
   });
   const O = {
+    lim: 545,
     fl: -64,
     ce: -4,
     wall: '#8b9099',
@@ -936,6 +971,16 @@ function mkMoon(W, sol) {
     K.B(x, z, 22, 3, 14, wh);
     K.B(x + 14, z + 18, 3, 16, 11, or);
   }
+  /* 外側: 電波望遠鏡、射出レール、岩 */
+  moonDish(K, sol, -445, -330);
+  moonRail(K, 470);
+  for (const [x, z, r, h] of [
+    [-300, -470, 34, 66],
+    [180, -490, 30, 74],
+    [440, -470, 36, 80],
+    [-60, -450, 20, 34]
+  ])
+    K.rock(x, z, r, h, rk, 0.74);
   /* 地下基地: 大きな格納庫。奥に中2階、天井の穴と昇降機 */
   K.A(285, -35, -8, 22, 3, 128, wh);
   K.A(216, -35, -14, 118, 3, 16, gr);
@@ -1114,8 +1159,8 @@ function mkMoon(W, sol) {
   }
   for (let i = -5; i <= 5; i++)
     for (const [x, z] of [
-      [i * 74, 384],
-      [384, i * 74]
+      [i * 108, 556],
+      [556, i * 108]
     ]) {
       const y = gy(x, z);
       K.D(1, 14, 1, x, y + 6, z, gr);

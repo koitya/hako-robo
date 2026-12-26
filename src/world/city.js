@@ -108,7 +108,10 @@ function mkCity(scene, solids, roofs) {
     for (let j = -NB; j <= NB; j++) {
       const x = i * S,
         z = j * S;
-      if (Math.abs(i) <= 3 && Math.abs(j) <= 3) continue;
+      const out = Math.max(Math.abs(i), Math.abs(j));
+      if (out <= 3) continue;
+      /* 入れる外周の街区は、広場を多めに空ける。角は必ず空ける */
+      if (out === 4 && (rnd() < 0.3 || Math.abs(i) === Math.abs(j))) continue;
       const q = rnd(),
         big = 14 + rnd() * Math.max(18, 95 - Math.hypot(i, j) * 9),
         pick = () => cols[(rnd() * cols.length) | 0];
@@ -690,26 +693,7 @@ function mkCity(scene, solids, roofs) {
   B2(258, L1, 205, 8, 9, 16, con);
   B2(190, L1, 130, 14, 9, 5, con);
   B2(222, L1, 262, 12, 20, 12, '#7f93a8');
-  /* 端の柵 */
-  for (let i = -19; i <= 19; i++)
-    for (const q of [-1, 1]) {
-      const c = i % 2 ? con : '#c4574a',
-        z = q * 275 * K,
-        ht = (a, b) => {
-          const u = Math.floor(clamp(a / CE + GN / 2, 0, GN - 1)),
-            v = Math.floor(clamp(b / CE + GN / 2, 0, GN - 1));
-          return HM[v * GN + u] || 0;
-        };
-      st.push(
-        [13.4 * K, 9, 2.4, i * 14 * K, ht(i * 14, q * 270) + 4.5, z, c],
-        [2.4, 9, 13.4 * K, z, ht(q * 270, i * 14) + 4.5, i * 14 * K, c]
-      );
-    }
-  for (const q of [-1, 1])
-    solids.push(
-      { x0: -280 * K, x1: 280 * K, z0: q * 275 * K - 1.5, z1: q * 275 * K + 1.5, h: 41 },
-      { z0: -280 * K, z1: 280 * K, x0: q * 275 * K - 1.5, x1: q * 275 * K + 1.5, h: 41 }
-    );
+  cityHighway(scene, solids, lifts, st, haz);
   /* 瓦礫、錆びた鉄筋、雑草、壁を伝う蔦 */
   {
     const hAt = (a, b) => HM[Math.floor(b / K / CE + GN / 2) * GN + Math.floor(a / K / CE + GN / 2)];

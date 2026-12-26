@@ -4,8 +4,10 @@ const MAPS = {
     name: '市街地',
     in: 3.7,
     make: mkCity,
+    lim: 545,
+    ring: 820,
     g: 1,
-    cap: 210,
+    cap: 300,
     nav: 70,
     start: [186, 0, 300],
     heals: [
@@ -19,7 +21,7 @@ const MAPS = {
       [330, 128, -330, -128]
     ],
     sky: 0,
-    fog: ['#aab2b4', 190, 1180],
+    fog: ['#aab2b4', 300, 1500],
     hemi: ['#dbe6ee', '#6f6a60', 2],
     sun: ['#fff0da', 2.9],
     dir: [-0.42, 0.72, 0.6],
@@ -83,8 +85,10 @@ const MAPS = {
     name: '荒野',
     in: 3,
     make: mkWild,
+    lim: 545,
+    ring: 820,
     g: 1,
-    cap: 210,
+    cap: 300,
     nav: 75,
     start: [-245, 20, 40],
     heals: [
@@ -98,7 +102,7 @@ const MAPS = {
       [125, -300, -125, 300]
     ],
     sky: 2,
-    fog: ['#d9bd94', 260, 1500],
+    fog: ['#d9bd94', 380, 1900],
     hemi: ['#dfe6ea', '#9a7650', 1.75],
     sun: ['#ffe6bc', 3.1],
     dir: [-0.5, 0.62, 0.6],
@@ -108,8 +112,10 @@ const MAPS = {
     name: '月面',
     in: 3.3,
     make: mkMoon,
+    lim: 545,
+    ring: 820,
     g: 0.42,
-    cap: 230,
+    cap: 330,
     nav: 150,
     start: [-150, 40, 20],
     heals: [
@@ -135,9 +141,11 @@ const MAPS = {
     zero: true,
     in: 1,
     make: mkOrbit,
+    lim: 545,
+    ring: 820,
     g: 0,
-    low: 14,
-    cap: 292,
+    low: -20,
+    cap: 340,
     nav: 150,
     start: [-60, 150, 0],
     heals: [
@@ -190,6 +198,7 @@ function setMap(id) {
   for (const b of w.balls || []) balls.push(b);
   GH.on = !!w.h;
   GH.h = w.h;
+  GH.f = w.f || null;
   GH.top = w.top;
   GH.u = w.u || null;
   GH.fl = w.fl;

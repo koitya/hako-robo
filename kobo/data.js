@@ -124,6 +124,9 @@ function cleanPart(p) {
       c: fcol(p.c, D.c || '#8a4038'),
       q: Object.hasOwn(QUAL, p.q) ? p.q : D.q || 'paint'
     };
+  /* かご(kobo-shape.js) */
+  const g = KAGO.clean(p.g);
+  if (g) o.g = g;
   if (p.t === 'curve') {
     if (!Array.isArray(p.S) || p.S.length < 2) return null;
     o.ax = p.ax === 'y' ? 'y' : 'z';

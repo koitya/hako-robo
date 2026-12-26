@@ -11,6 +11,10 @@
     tool = 'move',
     jsel = 'shoulder',
     dot = -1,
+    /* 曲面とパイプも、断面の点ではなく「かご」で直す時は true */
+    cage = false,
+    /* かごを左右対称に動かす */
+    sym = true,
     /* Shift で一緒に選んだ部品。選んでいる物(sel)の動きについてくる */
     more = [],
     hist = [],
@@ -140,6 +144,7 @@
       g.scale.set(...s);
     }
     dress(g);
+    if (p.g) g.userData.bb = KAGO.bend(g, p.g);
     return g;
   }
   const world = new T.Group(),
@@ -256,7 +261,7 @@
     move: '矢印を引っ張ると、その向きへ動く。真ん中の丸は自由に動く',
     rot: '輪を引っ張ると回る',
     size: '四角を引っ張ると、その向きに伸びる。真ん中は全体',
-    shape: '白い点を引っ張ると形が変わる。点を選ぶと、右で断面を足したり消したりできる',
+    shape: '白い点を引っ張ると形が変わる。四角い点は、その段を丸ごと動かす。右の欄で段や断面を足せる',
     joint: '水色の点を引っ張ると、腕や脚の長さと関節の場所が変わる'
   };
   const P = () => D.parts[sel],
@@ -314,7 +319,10 @@
     save();
     pick(D.parts.length - 1);
   }
-  const canShape = () => P() && (P().t === 'curve' || P().t === 'pipe');
+  const hasPts = () => P() && (P().t === 'curve' || P().t === 'pipe'),
+    caging = () => P() && (cage || !hasPts()),
+    midPart = p => p.m !== 'both' && !limb(p.b) && Math.abs(p.p[0]) < 0.01,
+    cageOf = p => p.g || KAGO.fresh('y', p.t === 'box' ? 0 : 1);
   function pick(i, s = 1, plus = false) {
     if (plus && P() && tool !== 'joint') {
       if (i === sel) return;
@@ -327,7 +335,9 @@
     sel = i;
     dot = -1;
     side = P() && where(P()).includes(s) ? s : P() ? where(P())[0] : 1;
-    if (tool === 'joint' || (tool === 'shape' && !canShape())) tool = 'move';
+    if (tool === 'joint') tool = 'move';
+    cage = !!(P() && P().g);
+    sym = !!P() && midPart(P());
     list();
     panel();
     const e = document.querySelector('#list [aria-pressed=true]');
@@ -429,7 +439,7 @@
     S.replaceChildren();
     document.querySelectorAll('#tools button').forEach(b => {
       b.setAttribute('aria-pressed', b.dataset.t === tool);
-      b.hidden = b.dataset.t === 'shape' && !canShape();
+      b.hidden = b.dataset.t === 'shape' && !P();
     });
     $('hint').textContent =
       (tool === 'joint' || P() ? HT[tool] : '機体か左の一覧から、部品を選んでね') +
@@ -536,7 +546,7 @@
     );
     if (p.t === 'curve') {
       S.append(slider('角ばる ↔ 丸い', 'v_bul', p.bul, 0, 1, v => (p.bul = v)));
-      if (dot >= 0 && p.S[dot])
+      if (dot >= 0 && p.S[dot] && !caging())
         S.append(slider('この断面の四角さ', 'v_e', p.S[dot][5], 1.4, 5, v => (p.S[dot][5] = v)));
     }
     if (p.t === 'box')
@@ -549,7 +559,24 @@
     if (p.t === 'cyl') S.append(slider('上の太さ', 'v_tp', p.tp, 0, 2, v => (p.tp = v)));
     if (p.t === 'ring') S.append(slider('輪の太さ', 'v_tk', p.tk, 0.02, 0.8, v => (p.tk = v)));
     if (p.t === 'pipe') S.append(slider('パイプの太さ', 'v_tk', p.tk, 0.02, 1, v => (p.tk = v)));
-    if (canShape()) {
+    if (tool === 'shape' && hasPts())
+      S.append(
+        seg(
+          [
+            ['p', p.S ? '断面の点' : '通り道の点'],
+            ['c', 'かご']
+          ],
+          cage ? 'c' : 'p',
+          k => {
+            cage = k === 'c';
+            dot = -1;
+            panel();
+          }
+        )
+      );
+    if (tool !== 'shape') S.append(btn('この形をいじる', () => setTool('shape')));
+    else if (caging()) cagePanel(S, p);
+    if (tool === 'shape' && !caging()) {
       const A = p.S || p.P,
         w = p.S ? '断面' : '点';
       S.append(
@@ -621,6 +648,88 @@
         })
       );
   }
+  /* 段の向きを変える。外側の形はそのまま引き継ぎ、段を同じ数だけ切り直す */
+  function turn(g, a) {
+    const n = g.L.length,
+      ax = KAGO.AX[a],
+      [x, y] = KAGO.BC(a),
+      cut = u => [
+        u,
+        KAGO.SG.map(q => {
+          const v = [0, 0, 0];
+          v[ax] = u * 2 - 1;
+          v[x] = q[0];
+          v[y] = q[1];
+          return KAGO.point(g, v).map(r3);
+        })
+      ],
+      L = Array.from({ length: n }, (_, i) => cut(i / (n - 1)));
+    g.a = a;
+    g.L = L;
+  }
+  /* かごの欄 */
+  function cagePanel(S, p) {
+    const put = f => {
+        mark();
+        p.g = cp(cageOf(p));
+        f(p.g);
+        fin();
+      },
+      G = cageOf(p),
+      ck = el('input', { type: 'checkbox', id: 'sym', checked: sym });
+    ck.onchange = () => (sym = ck.checked);
+    S.append(
+      el(
+        'div',
+        { className: 'row' },
+        btn('段を足す', () => {
+          if (G.L.length >= 9) return say('段は9つまで');
+          put(g => {
+            const i = clamp(dot < 0 ? Math.floor((g.L.length - 1) / 2) : dot, 0, g.L.length - 2);
+            KAGO.add(g, i);
+            dot = i + 1;
+          });
+        }),
+        btn('段を消す', () => {
+          if (G.L.length <= 2) return say('これ以上は消せないよ');
+          if (dot <= 0 || dot >= G.L.length - 1) return say('先に、消したい途中の段の点を選んでね');
+          put(g => {
+            g.L.splice(dot, 1);
+            dot = -1;
+          });
+        }),
+        btn('歪みを元に戻す', () => {
+          mark();
+          delete p.g;
+          dot = -1;
+          fin();
+        })
+      ),
+      el('p', { textContent: '段を並べる向き' }),
+      seg(
+        [
+          ['x', '横'],
+          ['y', '縦'],
+          ['z', '奥']
+        ],
+        G.a,
+        a =>
+          put(g => {
+            turn(g, a);
+            dot = -1;
+          })
+      ),
+      seg(
+        [
+          [0, 'かくかく曲げる'],
+          [1, 'なめらかに曲げる']
+        ],
+        G.sm,
+        k => put(g => (g.sm = k))
+      ),
+      el('label', { className: 'ck' }, ck, '左右対称にいじる')
+    );
+  }
   const fin = () => {
     make(sel);
     world.updateMatrixWorld(true);
@@ -659,9 +768,45 @@
     const o = P() && inst();
     if (!o) return;
     const p = P();
-    if (tool === 'shape' && canShape()) {
+    if (tool === 'shape' && caging()) {
       const g = o.children[0],
-        w = (x, y, z) => g.localToWorld(V(x, y, z));
+        G = cageOf(p),
+        bb = g.userData.bb || (g.userData.bb = KAGO.bounds(g)),
+        w = q =>
+          g.localToWorld(
+            V(...q)
+              .multiply(bb.h)
+              .add(bb.c)
+          ),
+        eye = cam.position,
+        mid = w([0, 1, 2].map(k => G.L.reduce((a, l) => a + l[1].reduce((b, q) => b + q[k], 0) / 4, 0) / G.L.length));
+      G.L.forEach((l, i) => {
+        const pt = l[1].map(w),
+          sc2 = pt.map(scr);
+        hs.push({ k: 'wire', l: [...sc2, sc2[0]] });
+        if (i) hs.push(...pt.map((q, c) => ({ k: 'wire', l: [scr(w(G.L[i - 1][1][c])), sc2[c]] })));
+        pt.forEach((q, c) => {
+          const f = q.clone().sub(mid).normalize().dot(eye.clone().sub(q).normalize());
+          hs.push({ k: 'cage', i, c, w: q, x: sc2[c][0], y: sc2[c][1], dim: f < -0.1, r: i === dot ? 7 : 6 });
+        });
+        const c = pt[0].clone().add(pt[1]).add(pt[2]).add(pt[3]).multiplyScalar(0.25),
+          [x, y] = scr(c);
+        hs.push({ k: 'cage', i, c: 4, w: c, x, y, r: 7, sq: 1 });
+      });
+      return;
+    }
+    if (tool === 'shape') {
+      const g = o.children[0],
+        bb = g.userData.bb,
+        /* かごで歪めてある時は、点も歪んだ先に出す */
+        w = (x, y, z) => {
+          const v = V(x, y, z);
+          if (p.g)
+            v.fromArray(KAGO.point(p.g, v.sub(bb.c).divide(bb.h).toArray()))
+              .multiply(bb.h)
+              .add(bb.c);
+          return g.localToWorld(v);
+        };
       if (p.t === 'pipe') {
         p.P.forEach((q, i) => {
           const v = w(...q),
@@ -721,8 +866,23 @@
     X2.clearRect(0, 0, W, H);
     X2.lineJoin = 'round';
     const same = h =>
-      hot && hot.k === h.k && hot.a === h.a && hot.i === h.i && hot.u === h.u && hot.v === h.v && hot.j === h.j;
+      hot &&
+      hot.k === h.k &&
+      hot.c === h.c &&
+      hot.a === h.a &&
+      hot.i === h.i &&
+      hot.u === h.u &&
+      hot.v === h.v &&
+      hot.j === h.j;
     for (const h of hs) {
+      if (h.k === 'wire') {
+        X2.beginPath();
+        h.l.forEach((p, i) => (i ? X2.lineTo(...p) : X2.moveTo(...p)));
+        X2.lineWidth = 1.5;
+        X2.strokeStyle = 'rgba(253,243,223,.75)';
+        X2.stroke();
+        continue;
+      }
       const on = same(h);
       if (h.k === 'rot') {
         for (const f of [false, true]) {
@@ -750,7 +910,7 @@
         X2.stroke();
       }
       X2.beginPath();
-      if (h.k === 'size') X2.rect(h.x - 7, h.y - 7, 14, 14);
+      if (h.k === 'size' || h.sq) X2.rect(h.x - 7, h.y - 7, 14, 14);
       else X2.arc(h.x, h.y, on ? h.r + 2 : h.dim ? 4 : h.r, 0, 7);
       const chosen = (h.i !== undefined && h.i === dot) || (h.j && h.j === jsel);
       X2.fillStyle =
@@ -782,6 +942,7 @@
     let b = null,
       m = 14;
     for (const h of hs) {
+      if (h.k === 'wire') continue;
       let d = 1e9;
       if (h.k === 'rot') for (const p of h.l) d = Math.min(d, Math.hypot(p[0] - x, p[1] - y) + (p[2] ? 0 : 5));
       else d = Math.hypot(h.x - x, h.y - y) + (h.dim ? 5 : 0);
@@ -834,9 +995,12 @@
       } else {
         const o = inst();
         drag.p0 = cp(P());
+        drag.bb = o.children[0].userData.bb;
         drag.L0 = more.map(i => cp(D.parts[i]));
         /* 部品の中の動きに直すための行列 */
-        drag.I = (h.k === 'move' ? o.parent : h.k === 'sec' || h.k === 'pipe' ? o.children[0] : o).matrixWorld
+        drag.I = (
+          h.k === 'move' ? o.parent : h.k === 'sec' || h.k === 'pipe' || h.k === 'cage' ? o.children[0] : o
+        ).matrixWorld
           .clone()
           .invert();
         drag.neg = o.matrixWorld.determinant() < 0 ? -1 : 1;
@@ -922,6 +1086,31 @@
         l = Math.hypot(ex, ey) || 1,
         f = Math.exp((((x - drag.x) * ex + (y - drag.y) * ey) / l) * 0.01);
       p.s = p0.s.map((v, k) => (h.a === 3 || h.a === k ? r3(clamp(v * f, 0.02, 40)) : v));
+      make(sel);
+    } else if (hit && h.k === 'cage') {
+      const G = cp(cageOf(p0)),
+        bb = drag.bb,
+        d = local(drag.I, h.w, hit).divide(bb.h).toArray(),
+        go = (i, c, v) => {
+          const q = G.L[i] && G.L[i][1][c];
+          if (q) v.forEach((x, k) => (q[k] = r3(clamp(q[k] + x, -20, 20))));
+        },
+        cs = h.c === 4 ? [0, 1, 2, 3] : [h.c],
+        /* 左右対称: 反対側の点は、横だけ逆へ */
+        v = [...d];
+      if (sym && h.c === 4 && G.a !== 'x') v[0] = 0;
+      for (const c of cs) go(h.i, c, v);
+      if (sym && (h.c !== 4 || G.a === 'x')) {
+        const f = [-d[0], d[1], d[2]];
+        if (G.a === 'x') {
+          const j = G.L.length - 1 - h.i;
+          if (j !== h.i) for (const c of cs) go(j, c, f);
+        } else {
+          /* 横は必ず1つ目の軸なので、角の並びは 0⇔1、2⇔3 */
+          go(h.i, [1, 0, 3, 2][h.c], f);
+        }
+      }
+      p.g = G;
       make(sel);
     } else if (hit && h.k === 'pipe') {
       const m = local(drag.I, h.w, hit).toArray();
@@ -1026,7 +1215,7 @@
     { passive: false }
   );
   const setTool = t => {
-    if (t === 'shape' && !canShape()) return;
+    if (t === 'shape' && !P()) return;
     tool = t;
     panel();
   };

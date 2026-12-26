@@ -49,3 +49,4 @@ dialog textarea{width:100%;height:110px;font-size:14px;margin:6px 0}
 dialog p{margin:4px 0 8px}
 @media(max-width:980px){body{grid-template-columns:168px minmax(0,1fr) 250px}#adds{grid-template-columns:1fr}}
 @media(max-width:680px){body{grid-template:auto minmax(0,48%) minmax(0,1fr)/42% minmax(0,1fr)}#view{grid-column:1/-1;grid-row:2}#left,#side{grid-row:3}#left{grid-column:1}#side{grid-column:2;padding:12px}#mname{width:130px}#hint{display:none}#cams{top:auto;bottom:10px}#tools button,#cams button{padding:4px 8px}}
+.ck{display:flex;gap:10px;align-items:center;min-height:36px}.ck input{width:20px;height:20px;accent-color:var(--yel)}

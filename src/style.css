@@ -1728,3 +1728,28 @@ button:focus-visible {
 #aim.blocked #cross2 {
   opacity: 0.35;
 }
+#ckg.f s {
+  display: none;
+}
+.chp {
+  display: block;
+  margin-top: 8px;
+}
+.chp button {
+  min-height: 40px;
+  padding: 4px 12px;
+  margin: 0 4px 0 6px;
+  font:
+    700 15px 'Zen Kaku Gothic New',
+    sans-serif;
+  background: #0d1422c8;
+  color: var(--ink);
+  border: 2px solid #ffffff3a;
+}
+.chp em {
+  display: block;
+  margin-top: 5px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 14px;
+}

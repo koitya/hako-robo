@@ -27,6 +27,7 @@ function tick(dt) {
   }
   camera(dt);
   cam.updateMatrixWorld();
+  gadgets(r);
   if (playing) hud();
 }
 let grab = null;

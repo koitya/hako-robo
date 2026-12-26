@@ -694,13 +694,31 @@ function comStep(dt) {
     to = tg.clone().sub(eye),
     dist = to.length();
   to.normalize();
-  const hidden = (me.cloak > 0.35 && dist > 32) || smoky(eye, me.pos),
+  /* おとりを出されたら、しばらくそちらを追いかける */
+  const dq = DC[0] && DC[0].f,
+    fooled =
+      !!dq &&
+      dist > 24 &&
+      b.fool > 0 &&
+      cast(
+        eye,
+        tmp
+          .copy(dq.pos)
+          .setY(dq.pos.y + 9)
+          .sub(eye)
+          .normalize(),
+        400
+      ) >
+        dq.pos.distanceTo(p) - 12;
+  b.fool = Math.max(0, (b.fool || 0) - dt);
+  const hidden = (me.cloak > 0.35 && dist > 32) || smoky(eye, me.pos) || fooled,
     see = !hidden && cast(eye, to, dist) > dist - 6;
   b.see = see ? b.see + dt : Math.max(0, b.see - dt * 3);
   b.lost = see ? 0 : b.lost + dt;
   /* 相手の居場所: 見えた時と、近くの音だけで知る。見失ったら最後の場所を探し、長引いたら大まかに気付く */
   b.sr -= dt;
-  if (see) b.lk.copy(me.pos);
+  if (fooled) b.lk.copy(dq.pos);
+  else if (see) b.lk.copy(me.pos);
   else if (b.sr <= 0) {
     b.sr = 0.8;
     const loud = me.boost || me.recoil > 0.3,
@@ -778,6 +796,15 @@ function comStep(dt) {
     }
     f.cloakTo = b.hid > 0 ? 1 : 0;
   }
+  /* 鈴の花: 傷ついたら足元に置いて、その場で粘る */
+  if (M.bell) {
+    b.bcd = Math.max(0, (b.bcd || 0) - dt);
+    if (f.bell && ((f.bell.t -= dt) <= 0 || !fight)) f.bell = null;
+    if (fight && !f.bell && b.g && b.bcd <= 0 && ref.hp[1] < ref.max[1] * 0.65 && R() < dt * 2) {
+      f.bell = { p: p.clone(), t: BELL.time };
+      b.bcd = BELL.cool;
+    }
+  } else f.bell = null;
   /* 行き先 */
   const want = b.pl === 'push' ? Math.min(CRANGE[k], 30) : k === 'drone' ? 130 : CRANGE[k];
   if (fight && !f.drn && !b.ml) comPlan(b, L, see, dist, want, dt);
@@ -956,7 +983,7 @@ function comStep(dt) {
           m.i++;
           m.done = m.hit = false;
           f.mel = { d: me.pos.clone().sub(p).normalize(), f: true, swing: 0, i: m.i, k: mk };
-          if (near > 11) v.copy(f.mel.d).multiplyScalar(Math.min(170, (near - 10) * 9));
+          if (near > 11 && near < 30) v.copy(f.mel.d).multiplyScalar(Math.min(170, (near - 10) * 9));
         } else if (q.swing > (m.hit ? D.rec : D.miss) + 0.1) {
           b.ml = null;
           f.mel = null;

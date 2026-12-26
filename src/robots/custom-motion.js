@@ -327,12 +327,44 @@ function poseC(B, me, dt, mv, fx, fz) {
     o.rotation[ax] += q * dt * (q > 10 ? (dr ? 1.8 : 0.06) : 1);
   }
   if (n.fins.length) {
-    const q = D('fin', me.tb > 0 && !ml ? 1 : me.boost ? 0.8 : me.jet ? 0.42 : 0, me.tb > 0 ? 20 : 7),
-      w = Math.sin(time * 31) * 0.02 * q;
-    for (const o of n.fins) {
-      const [s, i] = o.userData.fin;
-      o.rotation.set(lerp(-0.32, -0.62, q) + w, 0, s * (i ? lerp(0.3, 1.05, q) : lerp(0.62, 2.15, q)));
+    /* 可変スラスター: 4枚の羽を1枚ずつバネで動かす。加速で後ろへ畳み、ブレーキで前へ開き、横移動では外側が大きく開く */
+    const q = me.tb > 0 && !ml ? 1 : me.boost ? 0.85 : me.jet ? 0.6 : me.ground ? 0 : 0.3,
+      a = (n.fa = n.fa || { v: v.clone(), f: 0, r: 0, u: 0 });
+    if (dt > 0) {
+      const ax = (v.x - a.v.x) / dt,
+        ay = (v.y - a.v.y) / dt,
+        az = (v.z - a.v.z) / dt,
+        k = 1 - Math.exp(-13 * dt);
+      a.f += (clamp(-(ax * s + az * c) / 190, -1.4, 1.4) - a.f) * k;
+      a.r += (clamp((ax * c - az * s) / 170 + lr / 170, -1.3, 1.3) - a.r) * k;
+      a.u += (clamp(ay / 170, -1, 1) - a.u) * k;
+      a.v.copy(v);
     }
+    const h = Math.min(dt, 0.034) / 2;
+    n.fins.forEach((o, j) => {
+      const [sd, i] = o.userData.fin,
+        S = o.userData.sp || (o.userData.sp = { x: o.rotation.x, z: o.rotation.z * sd, y: 0, vx: 0, vz: 0, vy: 0 }),
+        on = me.ground && !me.boost ? 0 : 1,
+        tx =
+          lerp(-0.32, -0.62, q) - a.f * 0.62 + (i ? -0.2 : 0.12) * a.u * on + Math.sin(time * 5.3 + j * 1.9) * 0.1 * on,
+        tz =
+          (i ? lerp(0.3, 1.1, q) : lerp(0.62, 2.15, q)) -
+          a.r * sd * 0.55 -
+          a.u * 0.3 * on +
+          Math.sin(time * 6.7 + j * 2.4) * 0.1 * on,
+        ty = clamp(a.r * 0.5, -0.6, 0.6),
+        K = 150 + j * 22;
+      for (let e = 0; e < 2; e++) {
+        const d = Math.exp(-8 * h);
+        S.vx = (S.vx + (tx - S.x) * K * h) * d;
+        S.vz = (S.vz + (tz - S.z) * K * h) * d;
+        S.vy = (S.vy + (ty - S.y) * K * h) * d;
+        S.x += S.vx * h;
+        S.z += S.vz * h;
+        S.y += S.vy * h;
+      }
+      o.rotation.set(clamp(S.x, -1.7, 1.1), S.y, sd * clamp(S.z, 0.1, 2.7));
+    });
   }
   for (const o of n.beams) {
     const q = 0.94 + Math.sin(time * 53) * 0.05 + R() * 0.05,

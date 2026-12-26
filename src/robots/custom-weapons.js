@@ -4,6 +4,8 @@ function cusKit() {
   MECHS.cus = Object.assign(CUS.mech(CUS.mine()), my.cu && my.bo === CUS.mine() ? { bh: my.cu.tall } : {});
   const w = CUS.load(CUS.mine().p);
   me.cs = 1;
+  me.chip = CUS.mine().chip || 'wire';
+  if (me.chip === 'decoy') decoyReady(true);
   me.disc = w.disc;
   me.slots = [w.a, w.c || 'none', w.s || 'none', w.mel, 'nade'];
   me.hd = 0;

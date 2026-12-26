@@ -36,6 +36,8 @@ function step(dt) {
     me.cloak = damp(me.cloak, on, on ? 3.5 : 14, dt);
   }
   cloakSkill(dt, lk);
+  bellSkill(dt, lk);
+  chipSkill(dt, lk);
   const L0 = btn.l;
   if (me.hush > 0) {
     if (btn.l && !lk && me.hid) {
@@ -80,11 +82,13 @@ function step(dt) {
   const dx = -sy * bz + cy * bx,
     dz = -cy * bz - sy * bx;
 
-  /* 連撃を食らっている途中なら、Shiftでブーストを使って抜け出せる */
-  if (dashQ && me.stun > 0 && me.esc && me.gauge >= TUNE.escCost && !me.over && !frozen()) {
+  me.esT = Math.max(0, (me.esT || 0) - dt);
+  /* 連撃を食らっている途中なら、Shiftでいつでも抜け出せる(エネルギー切れでも) */
+  if (dashQ && me.stun > 0 && me.esc && !frozen()) {
     me.stun = 0;
     me.esc = false;
-    me.gauge -= TUNE.escCost;
+    me.esT = 1;
+    me.gauge = Math.max(0, me.gauge - TUNE.escCost);
     const q =
       Math.hypot(fx, fz) > 0.1 && (key.KeyA || key.KeyD || key.KeyS || key.KeyW)
         ? V(-sy * fz + cy * fx, 0, -cy * fz - sy * fx)
@@ -106,7 +110,7 @@ function step(dt) {
       me.guard = false;
       melee();
     }
-  } else if (!me.mel && wallRun(dt, fz, mv && !root0 && !spinning)) {
+  } else if (!me.mel && !me.wire && wallRun(dt, fz, mv && !root0 && !spinning)) {
     if (atkQ && !me.guard && W0().type === 'melee' && me.melCool <= 0 && me.sw <= 0) melee();
   } else if (!me.mel) {
     if (root0 && me.ground) {
@@ -277,6 +281,7 @@ function step(dt) {
     me.gauge = Math.min(100, me.gauge + TUNE.recover * (me.ground ? 1 : MP.zero ? 0.75 : Mair) * dt);
     if (me.over && me.gauge > 45) me.over = false;
   }
+  wirePull(dt, p, v);
   /* 移動と衝突 */
   const wasG = me.ground,
     py = p.y;

@@ -1,17 +1,27 @@
-/* ===== ビル街: 平らな地面と広い道に、大きなビルだけ。細かい物は置かない =====
-   1区画150。下の表は点対称に自動で2つずつ置かれる。
-   真ん中(0,0)は空中アリーナ。まわりに長いビル4棟、四隅の外周に湾曲したビル4棟が入る。
-   T=越えられない巨大ビル M=高いビル(飛んでもまず越えられない) L=低くて乗れる _=空き地 */
+/* ===== ビル街: 広くて平らな街。真ん中に空中アリーナ、その上に浮かぶ空中庭園 =====
+   ・建物は PLAN の表から、点対称に2つずつ建つ。道の幅は約100
+   ・外周の四隅に、低めの湾曲ビル。東西に棚田のビル
+   ・空中庭園(garden)は、アリーナのまわりに浮かぶ三日月形の庭が2つ。高い所どうしの射線を切る */
 function mkTowers(W, sol, roofs) {
-  const P = 150,
-    PLAN = ['_ _ _ _ _', '_ T L M _', '_ L _ L _'].map(r => r.split(' ')),
+  const P = 200,
+    /* x, z, 幅, 奥行, 高さ, 種類(T=巨大 M=高い L=低くて崩せる)。種類だけの値は高さで決まる */
+    PLAN = [
+      [-200, -200, 84, 84, 300, 'T'],
+      [200, -200, 78, 78, 205, 'M'],
+      [200, 0, 88, 58, 29, 'L'],
+      [0, 205, 88, 58, 34, 'L'],
+      [400, 112, 62, 176, 142, 'M'],
+      [-112, -405, 176, 60, 108, 'M'],
+      [118, -405, 88, 58, 29, 'L']
+    ],
     TRIM = [],
     LIT = [],
     pick = a => a[(rnd() * a.length) | 0],
     tone = ['#c98a5c', '#b9a27c', '#8fa3a8', '#c4b59a', '#a7705a', '#7f95a8'];
   /* 地面: 区画の歩道、車線、横断歩道 */
   const road = canvas(1024, 1024, g => {
-    const U = 1024 / P,
+    const U = 1024 / 150,
+      P = 150,
       R = (x, y, w, h, c) => {
         g.fillStyle = c;
         g.fillRect(x * U, y * U, w * U, h * U);
@@ -44,9 +54,9 @@ function mkTowers(W, sol, roofs) {
       ])
         R(x, y, w, h, '#d9d6cf');
   });
-  road.repeat.set(21, 21);
+  road.repeat.set(17, 17);
   const gnd = new T.Mesh(
-    new T.PlaneGeometry(P * 21, P * 21).rotateX(-PI / 2),
+    new T.PlaneGeometry(P * 17, P * 17).rotateX(-PI / 2),
     new T.MeshLambertMaterial({ map: road })
   );
   gnd.receiveShadow = true;
@@ -227,38 +237,21 @@ function mkTowers(W, sol, roofs) {
       TRIM.push([w + 0.7, 8, 0.7, x, 4, z + (s * d) / 2, dark], [0.7, 8, d + 0.7, x + (s * w) / 2, 4, z, dark]);
     }
   }
-  const seen = new Set();
-  PLAN.forEach((r, j) =>
-    r.forEach((k, i) => {
-      const x = (i - 2) * P,
-        z = (j - 2) * P;
-      if (k === '_' || seen.has(x + ',' + z)) return;
-      const c = pick(tone),
-        w = k === 'L' ? 88 : k === 'M' ? 76 : 84,
-        d = k === 'L' ? 58 : k === 'M' ? 76 : 84,
-        h = k === 'L' ? 24 + ((rnd() * 3) | 0) * 5 : k === 'M' ? 196 + ((rnd() * 4) | 0) * 18 : 378;
-      for (const s of [1, -1]) {
-        seen.add(x * s + ',' + z * s);
-        solidB(x * s, z * s, w, h, d, k === 'T' ? '#7d8ea3' : c, k !== 'L');
-      }
-    })
-  );
-  /* まっすぐな長いビル。真ん中の区画と、外周の湾曲ビルの間に立てる */
-  for (const s of [1, -1]) {
-    solidB(s * -235, 0, 44, 250, 226, '#8a94a6', true);
-    solidB(0, s * -235, 226, 124, 44, '#b98a68', true);
+  for (const [x, z, w, d, h, k] of PLAN) {
+    const c = k === 'T' ? '#7d8ea3' : pick(tone);
+    for (const s of [1, -1]) solidB(x * s, z * s, w, h, d, c, k !== 'L');
   }
-  /* 外周: 扇形に湾曲した高いビルを四隅に。内側の壁は端から端まで約3秒、途切れずに走れる */
+  /* 外周: 扇形に湾曲したビルを四隅に。飛べば越えられる高さで、外が見える */
   const CURVE = [];
   for (const [a, h, c] of [
-    [PI / 4, 286, '#7f93ab'],
-    [(3 * PI) / 4, 232, '#b0886c'],
-    [(5 * PI) / 4, 286, '#7f93ab'],
-    [(7 * PI) / 4, 232, '#b0886c']
+    [PI / 4, 122, '#7f93ab'],
+    [(3 * PI) / 4, 96, '#b0886c'],
+    [(5 * PI) / 4, 122, '#7f93ab'],
+    [(7 * PI) / 4, 96, '#b0886c']
   ])
-    curved(a, 318, 360, 0.54, h, c);
+    curved(a, 478, 506, 0.27, h, c);
   function curved(mid, r1, r2, half, h, c) {
-    const N = 18,
+    const N = 10,
       A = (half * 2) / N,
       k = new T.Color(c),
       dark = '#' + k.clone().multiplyScalar(0.5).getHexString(),
@@ -345,17 +338,19 @@ function mkTowers(W, sol, roofs) {
   }
   W.add(mesh(fuse(CURVE), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
   const lifts = arena(W, sol);
+  garden(W, sol, lifts);
+  for (const s of [1, -1]) terraces(W, sol, s * 462, s * -112, s);
   /* 外側の街並み(入れないので当たりなし)。端の壁の向こうに見える */
   for (let i = -7; i <= 7; i++)
     for (let j = -7; j <= 7; j++) {
       const r = Math.max(Math.abs(i), Math.abs(j));
-      if (r < 3 || rnd() < 0.12) continue;
+      if (r < 4 || rnd() < 0.12) continue;
       const w = 50 + rnd() * 36;
       bldg(
         i * P,
         j * P,
         w,
-        45 + rnd() * 60 + (r - 3) * 34 * rnd() + (rnd() < 0.1 ? 130 : 0),
+        45 + rnd() * 60 + (r - 4) * 34 * rnd() + (rnd() < 0.1 ? 130 : 0),
         50 + rnd() * 36,
         pick(tone)
       );
@@ -487,4 +482,247 @@ function arena(W, sol) {
   lt(R2 + 0.45, Y - 0.6, '#7dffd0');
   lt(R2 + 0.25, TOP - 1.5, '#ff8a4c');
   return lifts;
+}
+
+/* 円の一部を、出っ張りのない四角い柱に分けて当たりにする。a0〜a1=角度、n=分ける数 */
+function arcSolid(sol, r1, r2, a0, a1, n, y0, h) {
+  const at = (r, i) => {
+    const a = a0 + ((a1 - a0) * i) / n;
+    return [Math.sin(a) * r, Math.cos(a) * r];
+  };
+  for (let i = 0; i < n; i++) {
+    const b = prism(
+      [at(r1, i), at(r1, i + 1), at(r2, i + 1), at(r2, i)],
+      h,
+      k => (k === 1 && i < n - 1) || (k === 3 && i > 0)
+    );
+    if (y0) b.y0 = y0;
+    sol.push(b);
+  }
+}
+/* 空中庭園: アリーナのまわりに浮かぶ、三日月形の庭が2つ(北は低く、南は高い)。端の昇降機か、飛んで上がる */
+function garden(W, sol, lifts) {
+  const G = [],
+    E = [],
+    F = [],
+    HW = 1.08,
+    N = 14;
+  for (const [mid, y] of [
+    [PI, 112],
+    [0, 130]
+  ]) {
+    const a0 = mid - HW,
+      a1 = mid + HW,
+      r1 = 88,
+      r2 = 164,
+      cyl = (r, h, Y, c, l = G, p = 0) =>
+        l.push([new T.CylinderGeometry(r, r, h, N * 2, 1, true, a0 + p, (HW - p) * 2).translate(0, Y, 0), c]),
+      ring = (a, b, Y, c, l = G, p = 0) =>
+        l.push([
+          new T.RingGeometry(a, b, N * 2, 1, 0, (HW - p) * 2)
+            .rotateX(-PI / 2)
+            .rotateY(a0 + p - PI / 2)
+            .translate(0, Y, 0),
+          c
+        ]),
+      at = (r, a) => [Math.sin(a) * r, Math.cos(a) * r],
+      box = (w, h, d, r, a, Y, c, l = G) =>
+        l.push([new T.BoxGeometry(w, h, d).rotateY(a).translate(Math.sin(a) * r, Y, Math.cos(a) * r), c]);
+    arcSolid(sol, r1, r2, a0, a1, N, y - 9, y);
+    /* 芝、小道、水路 */
+    ring(r1, r2, y, '#6f9a52', F);
+    ring(121, 131, y + 0.1, '#cfc6b2', F);
+    ring(97, 103, y + 0.12, '#7fc4d6', F);
+    ring(96, 97, y + 0.14, '#d8d2c4', F);
+    ring(103, 104, y + 0.14, '#d8d2c4', F);
+    /* ふちと側面 */
+    ring(r1 - 1, r1 + 1.6, y + 0.9, '#e4dfd2');
+    ring(r2 - 1.6, r2 + 1, y + 0.9, '#e4dfd2');
+    cyl(r1 - 0.9, 3, y - 0.6, '#e4dfd2');
+    cyl(r2 + 0.9, 3, y - 0.6, '#e4dfd2');
+    cyl(r1, 9, y - 4.5, '#8b9097');
+    cyl(r2, 9, y - 4.5, '#8b9097');
+    ring(r1, r2, y - 9, '#4c535c');
+    /* 船底: 下へ細くなる2段と、浮かせている青い灯り */
+    ring(102, 150, y - 15, '#3f464f', G, 0.1);
+    cyl(102, 6, y - 12, '#59616b', G, 0.1);
+    cyl(150, 6, y - 12, '#59616b', G, 0.1);
+    for (const e of [a0, a1])
+      (box(r2 - r1, 9, 1, (r1 + r2) / 2, e, y - 4.5, '#8b9097'),
+        (G[G.length - 1][0] = new T.BoxGeometry(1, 9, r2 - r1)
+          .rotateY(e)
+          .translate(Math.sin(e) * 126, y - 4.5, Math.cos(e) * 126)));
+    for (let i = 0; i < 5; i++) {
+      const [x, z] = at(126, a0 + HW * 2 * ((i + 0.5) / 5));
+      G.push([new T.CylinderGeometry(9, 6.5, 5, 16).translate(x, y - 17.5, z), '#59616b']);
+      E.push([new T.CylinderGeometry(5.4, 5.4, 0.6, 16).translate(x, y - 20.2, z), '#8fe9ff']);
+    }
+    cyl(r2 + 1, 0.8, y - 7, '#ffdca0', E);
+    /* 生け垣: 隠れられる高さ。小道の外と内に互い違い */
+    for (const [r, a, w] of [
+      [142, -0.78, 0.13],
+      [142, -0.26, 0.13],
+      [142, 0.26, 0.13],
+      [142, 0.78, 0.13],
+      [111, -0.52, 0.15],
+      [111, 0.52, 0.15]
+    ]) {
+      arcSolid(sol, r - 2.6, r + 2.6, mid + a - w, mid + a + w, 2, y, y + 12);
+      for (const [R0, h, Y, c] of [
+        [r - 2.6, 12, y + 6, '#4f7a42'],
+        [r + 2.6, 12, y + 6, '#4f7a42']
+      ])
+        G.push([new T.CylinderGeometry(R0, R0, h, 4, 1, true, mid + a - w, w * 2).translate(0, Y, 0), c]);
+      G.push([
+        new T.RingGeometry(r - 2.6, r + 2.6, 4, 1, 0, w * 2)
+          .rotateX(-PI / 2)
+          .rotateY(mid + a - w - PI / 2)
+          .translate(0, y + 12, 0),
+        '#6fa056'
+      ]);
+      for (const e of [-w, w])
+        G.push([
+          new T.BoxGeometry(0.4, 12, 5.2)
+            .rotateY(mid + a + e)
+            .translate(Math.sin(mid + a + e) * r, y + 6, Math.cos(mid + a + e) * r),
+          '#4f7a42'
+        ]);
+    }
+    /* あずまや: まん中。屋根は上からの射線も切る */
+    for (const [dr, da] of [
+      [-13, -0.1],
+      [-13, 0.1],
+      [13, -0.1],
+      [13, 0.1]
+    ]) {
+      const [x, z] = at(126 + dr, mid + da);
+      sol.push({ x0: x - 1.6, x1: x + 1.6, z0: z - 1.6, z1: z + 1.6, y0: y, h: y + 26 });
+      G.push([new T.BoxGeometry(3.2, 26, 3.2).translate(x, y + 13, z), '#e4dfd2']);
+    }
+    arcSolid(sol, 108, 144, mid - 0.16, mid + 0.16, 2, y + 26, y + 29);
+    for (const [Y, c] of [
+      [y + 29, '#b9694a'],
+      [y + 26, '#6b5a4c']
+    ])
+      G.push([
+        new T.RingGeometry(108, 144, 4, 1, 0, 0.32)
+          .rotateX(-PI / 2)
+          .rotateY(mid - 0.16 - PI / 2)
+          .translate(0, Y, 0),
+        c
+      ]);
+    for (const r of [108, 144])
+      G.push([new T.CylinderGeometry(r, r, 3, 4, 1, true, mid - 0.16, 0.32).translate(0, y + 27.5, 0), '#a55a3e']);
+    for (const e of [-0.16, 0.16])
+      G.push([
+        new T.BoxGeometry(0.4, 3, 36)
+          .rotateY(mid + e)
+          .translate(Math.sin(mid + e) * 126, y + 27.5, Math.cos(mid + e) * 126),
+        '#a55a3e'
+      ]);
+    /* 木 */
+    for (let i = 0; i < 17; i++) {
+      const o = rnd() < 0.62,
+        [x, z] = at(o ? 152 + rnd() * 7 : 92.5 + rnd() * 2, a0 + 0.07 + ((HW * 2 - 0.14) * (i + rnd() * 0.6)) / 17),
+        s = 0.8 + rnd() * 0.5;
+      G.push([new T.CylinderGeometry(0.5 * s, 0.8 * s, 9 * s, 6).translate(x, y + 4.5 * s, z), '#6b4f3a']);
+      for (const [dx, dy, dz, R0] of [
+        [0, 12, 0, 5.2],
+        [2.6, 9.6, 1.4, 3.6],
+        [-2.2, 10.4, -1.8, 3.8]
+      ])
+        G.push([
+          new T.IcosahedronGeometry(R0 * s, 0).translate(x + dx * s, y + dy * s, z + dz * s),
+          pick3(['#5f9048', '#76a856', '#86ad4c'])
+        ]);
+    }
+    /* 水路からこぼれる細い滝 */
+    for (const a of [-0.7, 0.7]) {
+      const [x, z] = at(r1 - 1.4, mid + a);
+      const w = new T.Mesh(
+        new T.PlaneGeometry(6, y - 2).translate(0, (y - 2) / 2, 0).rotateY(mid + a),
+        new T.MeshBasicMaterial({
+          color: '#cfeef6',
+          transparent: true,
+          opacity: 0.34,
+          side: T.DoubleSide,
+          depthWrite: false
+        })
+      );
+      w.position.set(x, 0, z);
+      W.add(w);
+    }
+    /* 端の昇降機 */
+    const [lx, lz] = at(126, a1 + 0.1);
+    mkLift(W, sol, lifts, lx, lz, 21, 0, y);
+  }
+  const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+    f = mesh(fuse(F), m);
+  f.castShadow = false;
+  W.add(mesh(fuse(G), m), f, mesh(fuse(E), new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), false));
+}
+const pick3 = a => a[(rnd() * a.length) | 0];
+/* 棚田のビル: 半円の段々が、街の真ん中へ向かって下りてくる。田には水が張ってある。裏は壁 */
+function terraces(W, sol, x, z, s) {
+  const G = [],
+    E = [],
+    F = [],
+    N = 12,
+    K = 7;
+  for (let k = 0; k < K; k++) {
+    const r = 112 - k * 14.5,
+      h = 11 + k * 12.5,
+      y0 = k ? h - 12.5 : 0,
+      /* 段ごとに中心をずらして、自然な形に */
+      oz = [0, 5, -4, 6, -3, 3, 0][k],
+      t0 = s > 0 ? PI : 0,
+      pts = [...Array(N + 1)].map((_, i) => {
+        const a = t0 + (PI * i) / N;
+        return [x + Math.sin(a) * r, z + oz + Math.cos(a) * r];
+      }),
+      half = (a, b, Y, c, l) =>
+        l.push([
+          new T.RingGeometry(Math.max(0.01, a), b, N * 2, 1, 0, PI)
+            .rotateX(-PI / 2)
+            .rotateY(t0 - PI / 2)
+            .translate(x, Y, z + oz),
+          c
+        ]),
+      wall = (R0, H, Y, c, l = G) =>
+        l.push([new T.CylinderGeometry(R0, R0, H, N * 2, 1, true, t0, PI).translate(x, Y, z + oz), c]),
+      b = prism(pts, h);
+    sol.push(b);
+    /* 白い壁に窓、上のふちからこぼれる緑、水の張った田 */
+    wall(r, h - y0, (h + y0) / 2, k % 2 ? '#d9d2c2' : '#cdc5b3');
+    wall(r + 0.35, 2.6, h - 1.1, '#6f9f4a');
+    const M = Math.round(r / 3.4);
+    for (let i = 0; i < M; i++) {
+      const a = t0 + (PI * (i + 0.5)) / M,
+        X = x + Math.sin(a) * (r + 0.1),
+        Z = z + oz + Math.cos(a) * (r + 0.1),
+        q = rnd();
+      if (i % 5 !== 2)
+        (q < 0.42 ? E : G).push([
+          new T.BoxGeometry(6.2, 5.2, 0.8).rotateY(a).translate(X, y0 + 5, Z),
+          q < 0.42 ? '#ffd79a' : '#46566a'
+        ]);
+      /* 垂れ下がるつる */
+      if (q > 0.55) {
+        const l = 2.5 + rnd() * 5;
+        G.push([
+          new T.BoxGeometry(2 + rnd() * 3, l, 1.1).rotateY(a + 0.02).translate(X, h - 1.5 - l / 2, Z),
+          pick3(['#5f9048', '#76a856', '#6f9f4a'])
+        ]);
+      }
+    }
+    half(0, r, h, '#83a857', F);
+    if (k < K - 1) half(r - 11.5, r - 2.4, h + 0.12, k % 3 === 1 ? '#a9c766' : '#8cc7d2', F);
+    else half(0, r - 3, h + 0.12, '#cfc6b2', F);
+    /* 裏の壁 */
+    G.push([new T.BoxGeometry(0.8, h - y0, r * 2).translate(x, (h + y0) / 2, z + oz), '#7f8890']);
+  }
+  const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+    f = mesh(fuse(F), m);
+  f.castShadow = false;
+  W.add(mesh(fuse(G), m), f, mesh(fuse(E), new T.MeshBasicMaterial({ vertexColors: true }), false));
 }

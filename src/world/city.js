@@ -1,9 +1,10 @@
 /* 街 */
 const S = 110,
   NB = 5,
-  LIM = 374,
   solids = [],
   roofs = [];
+/* 中心から端までの長さ。マップごとに maps.js の lim で変わる */
+let LIM = 374;
 function mkCity(scene, solids, roofs) {
   const road = canvas(1024, 1024, g => {
     const u = 1024 / S,

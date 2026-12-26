@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>機体工房</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><h1>機体工房</h1><input id="mname" maxlength="16" aria-label="機体の名前">
+<button id="undo">戻す</button><button id="redo">やり直す</button>
+<button id="bnew">新しく作る</button><button id="bload">読み込む</button><button id="bsave" class="go">渡す・保存</button></header>
+<nav id="left"><div id="adds"></div><div id="list"></div></nav>
+<main id="view"><canvas id="gl"></canvas><canvas id="ov" aria-hidden="true"></canvas>
+<div id="tools"><button data-t="move">動かす</button><button data-t="rot">回す</button><button data-t="size">大きさ</button><button data-t="shape">形</button><button data-t="joint">関節</button></div>
+<div id="cams"><button data-c="0.6">前</button><button data-c="1.571">横</button><button data-c="3.75">後ろ</button></div>
+<p id="hint"></p><div id="msg" role="alert">読み込み中…</div></main>
+<section id="side"></section>
+<dialog id="dlg"><div id="dbody"></div><button id="dx">閉じる</button></dialog>
+<input type="file" id="file" accept=".json,.txt" hidden>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="model.js?v=1"></script><script src="data.js?v=1"></script><script src="app.js?v=1"></script>
+</body></html>

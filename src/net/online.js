@@ -244,7 +244,6 @@ function hear(m) {
       const n = V(num(m.n[0], 1), 0, num(m.n[1], 1));
       if (n.lengthSq() > 0.3) ri.wr = { n: n.normalize() };
     }
-    raidIn(ri, m.rd);
     ri.wire = Array.isArray(m.u) ? { p: vec(V(), m.u) } : null;
     if (Array.isArray(m.l)) {
       if (!ri.bell) ri.bell = { p: V() };
@@ -276,6 +275,8 @@ function hear(m) {
       ri.drn.pitch = num(m.d[4], 1.6);
     } else ri.drn = null;
     ri.mech = m.c === 'cus' ? (theirs.b ? 'cuo' : 'std') : m.c !== 'cuo' && Object.hasOwn(MECHS, m.c) ? m.c : 'std';
+    raidIn(ri, m.rd);
+    dgIn(ri, m.g);
     if (m.m) {
       const sw = num(m.m[3], 2);
       const mi = clamp(num(m.m[4], 9) | 0, 0, 6),
@@ -460,7 +461,12 @@ function judge(by, to, k, a, life, d, i = 0) {
     e.kb = H.kb;
   }
   /* 砕氷前進: 正面からの攻撃を大きく減らす */
-  if (!env && bowOn(vic) && face < -0.3) {
+  if (!env) {
+    const [q, s] = dgHurt(vic, d, k in BLAST);
+    dmg *= q;
+    if (s) e.dg = s;
+  }
+  if (!env && bowOn(vic) && MECHS[ref.mech[to]].bow && face < -0.3) {
     dmg *= BOW.cut;
     e.bo = 1;
   }
@@ -722,6 +728,7 @@ function spawnMe(a) {
   raidNew(me);
   raidNew(ri);
   me.bow = ri.bow = null;
+  me.dg = ri.dg = null;
   me.wcd = 0;
   me.bcd = me.xcd = 0;
   decoyOff(true);
@@ -853,6 +860,14 @@ function apply(r, e) {
         }
       }
       if (e.to === a && e.k === 'pile') op.phit = performance.now();
+      /* 団子: 殻に弾かれた時と、弱点に当てた時 */
+      if (e.dg && e.to !== a) {
+        if (e.dg > 1) {
+          hitT = 0.4;
+          flashMsg = '弱点!';
+          flashT = performance.now();
+        } else tone('triangle', 2100, 1300, 0.08, 0.16);
+      }
       if (e.bk && e.to !== a) {
         hitT = 0.4;
         flashMsg = '背後!';
@@ -1096,6 +1111,7 @@ setInterval(() => {
     n: me.wr ? [f(me.wr.n.x), f(me.wr.n.z)] : 0,
     u: me.wire ? me.wire.p.toArray().map(f) : 0,
     rd: raidOut(me),
+    g: dgOut(me),
     l: me.bell ? me.bell.p.toArray().map(f) : 0,
     d: me.drn ? [...me.drn.p.toArray().map(f), f(me.drn.yaw), f(me.drn.pitch)] : 0,
     e: [WK.indexOf(kit.far), WK.indexOf(kit.near), WK.indexOf(kit.mel), NK.indexOf(me.nk)],

@@ -909,10 +909,11 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
   }
   setMech = k => {
     let g = null;
-    if (RIG.kinds.includes(k)) {
+    const dg = k === 'dango';
+    if (dg || RIG.kinds.includes(k)) {
       g = rigs[k];
       if (!g) {
-        g = rigs[k] = RIG.build(k, TEAM, EYE);
+        g = rigs[k] = RIG.build(dg ? 'std' : k, TEAM, EYE);
         if (k === 'quad') {
           g.hy += 2.5;
           g.dk = 0.4;
@@ -937,7 +938,31 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
         }
       }
     }
-    for (const q in rigs) rigs[q].hips.visible = rigs[q] === g;
+    for (const q in rigs) rigs[q].hips.visible = rigs[q] === g && !dg;
+    /* 団子: 骨組みは隠したまま使い、見た目と銃口は dango.js の物にする */
+    if (dg && !api.dg) {
+      api.dg = DANGO.make(TEAM);
+      root.add(api.dg.root);
+      api.dg.jets = g.flames.filter(f => !f.userData.sole).slice(0, 2);
+      api.dg.jets.forEach((f, i) => {
+        api.dg.tail.add(f);
+        f.position.set(i ? 1.7 : -1.7, 2.2, 3.4);
+        f.rotation.set(-0.9, 0, 0);
+      });
+    }
+    if (api.dg) api.dg.root.visible = dg;
+    /* 団子の連装機関砲。形は背中の砲なので、ここでは銃口だけ持つ */
+    if (!guns.cannon) guns.cannon = { o: [], m: guns.rifle.m9 || guns.rifle.m };
+    for (const q in guns) {
+      const u = guns[q];
+      if (dg) {
+        u.m9 = u.m9 || u.m;
+        u.m = api.dg.guns.map(o => o.m);
+      } else if (u.m9) {
+        u.m = u.m9;
+        u.m9 = null;
+      }
+    }
     old.hips.visible = !g;
     root.scale.setScalar(k === 'heavy' ? 1.15 : 1);
     if (k === 'saihyo' && !api.anc) {
@@ -947,10 +972,10 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
     if (api.anc) for (const c of blade.children) c.visible = (c === api.anc) === (k === 'saihyo');
     const c = g || old;
     for (const n of ['hips', 'L', 'Rr', 'torso', 'head', 'aL', 'aR']) api[n] = c[n];
-    api.jets = g ? g.flames : old.jets;
+    api.jets = dg ? api.dg.jets : g ? g.flames : old.jets;
     api.rig = g;
-    api.eye = g ? g.eye : EYES.guard;
-    api.lens = g && g.lens;
+    api.eye = dg ? api.dg.eye : g ? g.eye : EYES.guard;
+    api.lens = g && !dg && g.lens;
     for (const o of SETS.guard) o.visible = !g;
     for (const [o, a, p, w] of G0) {
       api[a].f.add(o);

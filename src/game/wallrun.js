@@ -161,7 +161,7 @@ function pose(B, m, dt, mv, fx, fz) {
     B.wn = (B.wn || V()).copy(w.n);
   } else pose0(B, m, dt, mv, fx, fz);
   /* 格納庫の点検(hm)では launch.js が動かす */
-  if (m !== hm && B.rig) {
+  if (m !== hm && B.rig && m.mech !== 'dango') {
     const rs = B.cu ? B.cu.rigs : [B.rig];
     if (B.gk !== rs[0]) {
       B.gk = rs[0];
@@ -205,7 +205,8 @@ function wallHand(B, m, dt) {
   const c = isC(m.mech) ? B.cu : null,
     arms = c ? c.arms : [B.aL, B.aR],
     g = c ? c.hold.rig : B.rig;
-  if (!arms || !arms.length || !g || !g.hv || m.mech === 'quad' || (B === my && FPV.live())) return;
+  if (!arms || !arms.length || !g || !g.hv || m.mech === 'quad' || m.mech === 'dango' || (B === my && FPV.live()))
+    return;
   const n = B.wn,
     torso = arms[0].u.parent;
   B.root.updateMatrixWorld(true);

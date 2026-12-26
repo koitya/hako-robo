@@ -65,7 +65,7 @@ function pick(i) {
 }
 /* とっさの近接: 今の武器のまま振って、終わったら持っていた銃に戻る */
 function quick() {
-  if (me.hush > 0) return;
+  if (me.hush > 0 || dgShut(me)) return;
   if (W0().type === 'melee' && (me.slot === 3 || me.mel || me.cs)) {
     atkQ = true;
     return;

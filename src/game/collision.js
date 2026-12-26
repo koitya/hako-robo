@@ -65,7 +65,10 @@ function cast(o, d, max) {
   }
   return t;
 }
-const fbox0 = (f, w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : f.mech === 'quad' ? 7.6 : 6) => ({
+const fbox0 = (
+  f,
+  w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : f.mech === 'dango' ? 6.8 : f.mech === 'quad' ? 7.6 : 6
+) => ({
   x0: f.pos.x - w,
   x1: f.pos.x + w,
   y0: f.pos.y,
@@ -77,18 +80,29 @@ const fbox0 = (f, w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : 
         ? 18.5
         : f.mech === 'heavy'
           ? 20
-          : f.mech === 'drone'
-            ? f.drn
-              ? 13
-              : 19
-            : f.mech === 'std'
-              ? 17.5
-              : 16.5),
+          : f.mech === 'dango'
+            ? 12.6
+            : f.mech === 'drone'
+              ? f.drn
+                ? 13
+                : 19
+              : f.mech === 'std'
+                ? 17.5
+                : 16.5),
   z0: f.pos.z - 5,
   z1: f.pos.z + 5
 });
 /* 宇宙空間で体を倒している時は、倒れた体を囲む箱にする */
 const fbox = (f, w) => {
+  /* 団子: 壁に張り付いている時は、壁の面に沿った箱 */
+  if (f.mech === 'dango' && f.dg && f.dg.n) {
+    const n = f.dg.n,
+      X = Math.abs(n.x) * 6.3 + Math.abs(n.z) * 8,
+      Z = Math.abs(n.z) * 6.3 + Math.abs(n.x) * 8,
+      x = f.pos.x + n.x * 2.3,
+      z = f.pos.z + n.z * 2.3;
+    return { x0: x - X, x1: x + X, y0: f.pos.y, h: f.pos.y + 17, z0: z - Z, z1: z + Z };
+  }
   const b = fbox0(f, w),
     u = f.up;
   if (!u) return b;

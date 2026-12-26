@@ -42,7 +42,7 @@ function step(dt) {
   bowSkill(dt, lk);
   chipSkill(dt, lk);
   const L0 = btn.l;
-  if (me.hush > 0) {
+  if (me.hush > 0 || dgShut(me)) {
     if (btn.l && !lk && me.hid) {
       if (!me.nag) {
         me.nag = 1;
@@ -107,7 +107,11 @@ function step(dt) {
   const Mair = 0.3;
   me.boost = false;
   me.jet = false;
-  if (bowMove(dt, v)) {
+  const dgU = dangoMove(dt, v, mv ? fx : 0, mv ? fz : 0, mv, shift, !lk && !root0 && !spinning && !me.over);
+  if (dgU >= 0) {
+    use = dgU;
+    if (atkQ && !dgShut(me) && W0().type === 'melee' && me.melCool <= 0 && me.sw <= 0) melee();
+  } else if (bowMove(dt, v)) {
     /* 突進中は、ほかの移動をしない */
   } else if (MP.zero && !me.mel) {
     use = zeroFly(dt, fx, fz, mv, shift, !lk && !root0 && !spinning);
@@ -295,6 +299,7 @@ function step(dt) {
     me.ground = false;
     me.air += dt;
   } else stepMove();
+  dangoBounce();
   function stepMove() {
     unstick(p, 4, 17);
     const ox = p.x,
@@ -454,7 +459,7 @@ function step(dt) {
     launchDrone();
   }
   special(dt, lk);
-  if (me.hush > 0) btn.l = L0;
+  if (me.hush > 0 || dgShut(me)) btn.l = L0;
   pose(my, me, dt, mv, fx, fz);
   if (me.mel) me.pw = 0;
   turboFx(my, me, dt);

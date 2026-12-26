@@ -209,7 +209,7 @@ function hud() {
     const o = $('ckg'),
       M = MECHS[me.mech],
       ch = me.cs && me.chip,
-      on = !me.dead && !!(M.cloak || M.bell || M.raid || M.bow || ch);
+      on = !me.dead && !!(M.cloak || M.bell || M.raid || M.bow || M.dango || ch);
     o.hidden = !on;
     if (on) {
       let e, c, t;
@@ -228,6 +228,14 @@ function hud() {
         e = bowOn(me) ? me.bow.t / BOW.time : 1 - q / BOW.cool;
         c = bowOn(me) ? 'on f' : q > 0 ? 'no f' : 'f';
         t = bowOn(me) ? '砕氷前進!' : q > 0 ? '砕氷前進 あと' + Math.ceil(q) + '秒' : 'C 砕氷前進 使える';
+      } else if (M.dango) {
+        const g = me.dg || dgNew();
+        e = g.c > 0 ? g.c / DG.time : 1 - g.cd / DG.cool;
+        c = g.c > 0 ? 'on f' : g.cd > 0 ? 'no f' : 'f';
+        t =
+          g.c > 0
+            ? '体当たり!'
+            : (g.n ? 'スペースで降りる / ' : '') + (g.cd > 0 ? '体当たり ' + Math.ceil(g.cd) + '秒' : 'C 体当たり');
       } else if (M.raid) {
         const d = me.rd || { c: 2, b: 1 };
         e = d.b;

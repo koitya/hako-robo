@@ -80,7 +80,7 @@ const NADES={
 const ONE={pistol:5,uzi:1.1,rifle:2.2,revolver:9,bounce:3,flamer:1.4,mg:1.9,smg:1.3,burst:3.2,dmr:7,auto:6,beam:4.4};
 /* 撃ち出す爆発物。弾は手投げのグレネードと同じ計算で飛ぶ */
 const LOB={gl:{fuse:1.2,r:34,dmg:60,v:190,gv:1},ms:{fuse:9,r:42,dmg:78,gv:2.5,hit:1}};
-const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45},pull:{name:'引き寄せ',dmg:6},ram:{name:'砕氷前進',dmg:34,stun:.5,push:120}};
+const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45},pull:{name:'引き寄せ',dmg:6},ram:{name:'砕氷前進',dmg:34,stun:.5,push:120},roll:{name:'転がり体当たり',dmg:32,stun:.45,push:130}};
 const BLAST={...NADES,rocket:{r:34,dmg:78},missile:{r:15,dmg:10},drone:{r:32,dmg:82},...LOB},NK=Object.keys(NADES);
 const MECHS={
  std:{name:'標準',hp:125,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。耐久3割で8秒間、赤熱化して速くなる'},
@@ -99,12 +99,13 @@ const MECHS={
  diver:{name:'潜り',hp:172,speed:.86,dash:1.1,jump:.92,tank:1.25,gun:'bazooka',mel:'tackle',info:'深海用の分厚い殻。最初からバズーカを持つ。遅いが、燃料は多い'},
  belle:{name:'鈴蘭',hp:104,speed:1.06,dash:1.14,accel:.85,jump:1.1,gun:'dmr',mel:'dagger',bell:1,info:'回復型。Cで足元に鈴の花を置き、輪の中にいる間だけ毎秒9回復する(7秒、再使用20秒)'},
  raid:{name:'急襲',hp:112,speed:1,dash:1.12,accel:.75,jump:1.04,gun:'shotgun',mel:'blade',raid:1,info:'使い捨ての装備で一気に攻める。Cで腕の砲を2発撃つ。背中の加速器はダッシュで減っていく。使い切った物から捨てて、どんどん速くなる'},
- saihyo:{name:'砕氷',hp:138,speed:.94,dash:1.16,accel:.8,jump:1.02,gun:'revolver',mel:'blade',bow:1,info:'ふだんはゆったり、攻める時だけ鋭い。Cで船首の盾を構えて一直線に突っ込み、正面の弾を4分の1にする(横と後ろは無防備)。近接は錨の槍で、3発目は相手を引っかけて引き寄せる'}
+ saihyo:{name:'砕氷',hp:138,speed:.94,dash:1.16,accel:.8,jump:1.02,gun:'revolver',mel:'blade',bow:1,info:'ふだんはゆったり、攻める時だけ鋭い。Cで船首の盾を構えて一直線に突っ込み、正面の弾を4分の1にする(横と後ろは無防備)。近接は錨の槍で、3発目は相手を引っかけて引き寄せる'},
+ dango:{name:'団子',hp:146,speed:.76,dash:.96,jump:1,fly:.7,air:.85,up:17,side:8,gun:'cannon',mel:'tackle',dango:1,info:'ダンゴムシ型。地面のダッシュは丸まって転がり、弾をほとんど弾く(その間は撃てない)。壁へ歩けばそのまま登れて、張り付いたまま撃てる。Cは跳ね返る体当たり。歩きは一番遅く、開いた直後と腹の下が弱点'}
 };
 const SHIELD=80;
-/* カスタム機に1枚だけ挿せる特殊能力チップ。X で使う。動きは src/game/chips.js */
+/* カスタム機に1枚だけ挿せる特殊能力チップ。E で使う。動きは src/game/chips.js */
 const CHIPS={
- wire:{name:'ワイヤー',info:'Xを押している間、照準の先の壁へつながって振り子で飛ぶ。離した勢いのまま壁走りへ'},
- decoy:{name:'おとり',info:'Xで自分そっくりの残像を走らせる。撃たれるか5.5秒で消える(再使用15秒)'},
- pull:{name:'引き寄せ',info:'Xで75m以内の相手を捕まえて、手前へ引っぱる(再使用9秒)'}
+ wire:{name:'ワイヤー',info:'Eを押している間、照準の先の壁へつながって振り子で飛ぶ。離した勢いのまま壁走りへ'},
+ decoy:{name:'おとり',info:'Eで自分そっくりの残像を走らせる。撃たれるか5.5秒で消える(再使用15秒)'},
+ pull:{name:'引き寄せ',info:'Eで75m以内の相手を捕まえて、手前へ引っぱる(再使用9秒)'}
 };

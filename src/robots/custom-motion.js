@@ -5,7 +5,7 @@ const GQ = new T.Quaternion().setFromRotationMatrix(
 );
 /* 可変スラスター: 噴射が進む向きの真後ろへ向くよう、4枚の羽を首振りモーターのように正確に回す。
    加速 → 一定の速さ → 減速して、ぴたっと止まる。揺れや行き過ぎは付けない */
-const FIN = { v: 9, a: 70, dead: 0.035, dn: V(0, -1, 0), d: V(), l: V(), q: new T.Quaternion(), m: new T.Matrix4() };
+const FIN = { v: 16, a: 190, dead: 0.004, dn: V(0, -1, 0), d: V(), l: V(), q: new T.Quaternion(), m: new T.Matrix4() };
 function finServo(n, m, dt, busy) {
   const v = m.vel,
     fly = !busy && (m.boost || m.jet || m.tb > 0 || !m.ground),
@@ -45,6 +45,7 @@ function poseC(B, me, dt, mv, fx, fz) {
     B.mech = me.mech;
     B.setMech(me.mech, bd);
   }
+  if (B.dg) B.dg.root.visible = false;
   const n = B.cu,
     g = n.rig,
     { root, mz, arc, jets } = B,

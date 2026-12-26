@@ -129,7 +129,7 @@ const FPV = (() => {
   function body() {
     const c = my.cu && me.mech === 'cus' ? my.cu : null,
       g = c ? c.hold.rig : my.rig;
-    if (!g || !g.hv || me.mech === 'quad') return { arms: [], hv: [], c };
+    if (!g || !g.hv || me.mech === 'quad' || me.mech === 'dango') return { arms: [], hv: [], c };
     return { arms: c ? c.arms : [my.aL, my.aR], hv: [g.hv.L, g.hv.R], c };
   }
   /* いま手にある物: [左, 右] と、銃の構え H */
@@ -137,7 +137,8 @@ const FPV = (() => {
     const w = me.wep,
       ml = me.mel,
       out = [null, null],
-      G = my.guns[w];
+      /* 団子の連装機関砲は、ライフルの形で見せる */
+      G = my.guns[w === 'cannon' && !P.c ? 'rifle' : w];
     let id = w,
       o = (G && G.o) || [];
     if (P.c) {
@@ -151,7 +152,7 @@ const FPV = (() => {
     if (w === 'nade' || me.thr > 0) out[0] = my.ball;
     if (w === 'nade' && !P.c) return { id: w, out };
     if (P.c && w === 'nade') o = P.arms.length ? o : [];
-    const al = { launcher: 'shotgun', flamer: 'rifle', mega: 'beam' }[id] || id,
+    const al = { launcher: 'shotgun', flamer: 'rifle', mega: 'beam', cannon: 'rifle' }[id] || id,
       H = RIG.HOLD[al];
     if (me.mech === 'guard' && (w === 'bash' || me.guard)) out[0] = my.shield;
     if (P.c && ((ml && ml.k === 'bash') || me.guard)) out[0] = P.arms[0] ? P.arms[0].f : null;

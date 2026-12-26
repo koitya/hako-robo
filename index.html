@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <script>
 /* 版の番号。src の中を直して公開するたびに 1 上げる(2人の版が違うと、対戦前に更新を案内する) */
-const VER = 72;
+const VER = 73;
 for(const f of['style','garage'])document.write('<link rel="stylesheet" href="src/'+f+'.css?v='+VER+'">');
 </script>
 </head><body>
@@ -44,9 +44,8 @@ for(const f of['style','garage'])document.write('<link rel="stylesheet" href="sr
  <section id="mech" class="gar" hidden>
   <div class="top"><h2>ロボを選ぶ</h2><span class="tm"></span><div class="mpk"><b>マップ</b></div></div>
   <div class="mid">
-   <div id="mL"><div id="mbd"></div><p id="mn"></p><p id="mi"></p><p id="mk"></p><div id="mw"></div><div id="cqs"></div></div>
+   <div id="mL"><div class="nm"><div id="mbd"></div><p id="mn"></p></div><p id="mi"></p><div id="ms"></div><p id="mk"></p><div id="mw"></div><div id="cqs"></div></div>
    <div class="free"></div>
-   <div id="mR"><div id="ms"></div></div>
   </div>
   <div class="bot"><button id="prev" class="arw" aria-label="前のロボ">&#8249;</button><div id="mt"></div><button id="next" class="arw" aria-label="次のロボ">&#8250;</button></div>
   <div class="act"><button class="sub quit">抜ける</button><button id="cgo" class="sub" hidden>組み立てる</button><button id="mok">このロボで出る</button></div>

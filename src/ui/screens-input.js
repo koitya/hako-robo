@@ -32,7 +32,10 @@ function ghost(on) {
     }
 }
 function show(v) {
+  /* 倉庫と試合では重さが違うので、描く細かさを決め直す */
+  const h0 = hangar();
   scr = v;
+  if (h0 !== hangar()) fineNew();
   setTimeout(() => {
     if (scr === v) drawMaps();
   });

@@ -6182,27 +6182,29 @@ const RIG = (() => {
   /* S=[軸の位置, 横のずれ, もう一方のずれ, 横の半径, もう一方の半径, 角ばり(2=楕円)] を滑らかにつなぐ */
   /* 横の並びは角のある断面(CR=角の位置)。前後には滑らか、角には長い稜線が通る */
   const CR8 = [18, 62, 118, 162, 208, 250, 290, 332];
-  function hull(ax, S, { a = 0, b = 1, grow = 0, m = 30, cr = CR8, bul = 0.45 } = {}) {
+  function hull(ax, S, { a = 0, b = 1, grow = 0, m = 0, cr = CR8, bul = 0.45 } = {}) {
     const N = S.length - 1,
-      at = t => {
-        const f = clamp(t * N, 0, N - 1e-6),
-          i = Math.floor(f),
-          k = f - i,
-          p = j => S[clamp(j, 0, N)];
-        return S[0].map((_, c) => {
-          const [A, B, C, D] = [p(i - 1)[c], p(i)[c], p(i + 1)[c], p(i + 2)[c]];
-          return (
-            0.5 * (2 * B + (C - A) * k + (2 * A - 5 * B + 4 * C - D) * k * k + (3 * B - A - 3 * C + D) * k * k * k)
-          );
-        });
-      },
-      P = [],
-      I = [],
-      d = 4,
-      el = (g, q) => [
+      /* 細かさは大きさで決める。小さい部品や平らな面を細かく割っても、重くなるだけで見えない */
+      big = Math.max(...S.map(q => Math.max(q[3], q[4]))),
+      len = Math.abs(S[N][0] - S[0][0]);
+    ((at = t => {
+      const f = clamp(t * N, 0, N - 1e-6),
+        i = Math.floor(f),
+        k = f - i,
+        p = j => S[clamp(j, 0, N)];
+      return S[0].map((_, c) => {
+        const [A, B, C, D] = [p(i - 1)[c], p(i)[c], p(i + 1)[c], p(i + 2)[c]];
+        return 0.5 * (2 * B + (C - A) * k + (2 * A - 5 * B + 4 * C - D) * k * k + (3 * B - A - 3 * C + D) * k * k * k);
+      });
+    }),
+      (P = []),
+      (I = []),
+      (d = bul < 0.12 || big < 0.3 ? 1 : big < 1.1 ? 2 : 3),
+      (el = (g, q) => [
         Math.sign(Math.cos(g)) * Math.abs(Math.cos(g)) ** q,
         Math.sign(Math.sin(g)) * Math.abs(Math.sin(g)) ** q
-      ];
+      ]));
+    if (!m) m = N * (len / N > 1.4 ? 4 : len / N > 0.45 ? 3 : 2);
     const f0 = (ax === 'z' ? 1 : -1) * (S[N][0] - S[0][0]) > 0,
       T3 = (i, j, k) => (f0 ? I.push(i, j, k) : I.push(i, k, j)),
       pt = (r, c, k) => {
@@ -7648,7 +7650,7 @@ const RIG = (() => {
           'y',
           [
             [15.3, 0, -0.1, 0.8, 0.8, 2.2],
-            [14.6, 0, 0, 2.5, 1.35, 2.3],
+            [14.6, 0, 0, 2.25, 1.15, 2.3],
             [13.5, 0, 0.1, 2.3, 1.55, 2.3],
             [12.2, 0, 0, 1.3, 1.1, 2.3],
             [10.9, 0, 0, 1.05, 0.95, 2.2]

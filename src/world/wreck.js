@@ -94,6 +94,8 @@ function mkWreck(W, sol, { x, z, w, h, d, c, low, wall, trim, uv }) {
     .filter(q => q[0].length)
     .map(([l, m], i) => {
       const o = mesh(boxSet(l), m, !i);
+      /* 薄い飾りの影は見えないので描かない */
+      o.castShadow = false;
       W.add(o);
       return { o, l, p0: o.geometry.attributes.position.array.slice(), off: new Uint8Array(l.length) };
     });

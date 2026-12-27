@@ -154,6 +154,18 @@ try {
       /LATEST = (\d+)/.exec(fs.readFileSync('src/ver.js', 'utf8'))[1]
   );
   {
+    /* 前に選んだマップと機体が保存されている人の画面 */
+    const S = await open('S');
+    for (const [k, v] of [
+      ...(await S.evaluate(() => [...Object.keys(MAPS), 'rand'])).map(m => ['hako-map', m]),
+      ...(await S.evaluate(() => MK)).map(m => ['hako-kit', JSON.stringify({ mech: m })])
+    ]) {
+      await S.evaluate(([k, v]) => (localStorage.clear(), localStorage.setItem(k, v)), [k, v]);
+      await S.reload();
+      const ok = await S.evaluate(() => !!window.game && loaded && !document.getElementById('err'));
+      check('保存した状態で開く ' + v, ok);
+    }
+    await S.close();
     const F = await open('F');
     const at = async (name, scr, ms = 9000) =>
       check(

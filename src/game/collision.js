@@ -229,8 +229,9 @@ function floorAt(x, z, y, q = 4) {
   let h = groundH(x, z, y);
   /* nf=急な斜面の途中。足場にしない */
   for (const b of solids)
-    if (b.h <= y + 2.5 && !b.nf && (b.h > h || b.sl) && inB(b, x, z, q)) {
-      const t = b.sl ? slTop(b, x, z) : b.h;
+    if (b.h <= y + 2.5 && !b.nf && (b.h > h || b.sl || b.sp) && inB(b, x, z, q)) {
+      /* sp=坂の上の面 [a, b, c](高さ = ax+bz+c)。海上コースの走路 */
+      const t = b.sl ? slTop(b, x, z) : b.sp ? b.sp[0] * x + b.sp[1] * z + b.sp[2] : b.h;
       if (t > h && t <= y + 2.5) h = t;
     }
   return h;

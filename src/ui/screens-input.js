@@ -23,7 +23,7 @@ let scr = 'title',
   solo = false,
   autoTry = false;
 const hangar = () => scr === 'mech' || scr === 'arm' || scr === 'cus',
-  PICKING = () => net.on && (ref.phase === 'mech' || ref.phase === 'arm');
+  PICKING = () => net.on && (ref.phase === 'map' || ref.phase === 'mech' || ref.phase === 'arm');
 /* 覗いている間だけ重装の上半身を透かす */
 function ghost(on) {
   for (const o of my.fade)
@@ -52,7 +52,7 @@ function show(v) {
     photo = false;
     document.body.classList.remove('photo');
   }
-  for (const i of ['title', 'sel', 'opt', 'match', 'mech', 'cus', 'arm', 'ready', 'res']) $(i).hidden = i !== v;
+  for (const i of ['title', 'sel', 'opt', 'match', 'map', 'mech', 'cus', 'arm', 'ready', 'res']) $(i).hidden = i !== v;
   document.body.classList.toggle('play', v === 'none');
   document.body.classList.toggle('hang', hangar());
   (hangar() ? hg : scene).add(my.root, my.ham);
@@ -389,6 +389,13 @@ addEventListener(
   },
   { passive: true }
 );
+let abDown = '';
+/* この機体の能力のキー */
+const abKey = () => {
+  const M = MECHS[me.mech];
+  if (me.cs) return me.chip ? 'KeyE' : 'cus';
+  return M.wire && !['cloak', 'pg'].some(k => M[k]) ? 'KeyE' : 'KeyC';
+};
 addEventListener('mousedown', e => {
   if (!playing) return;
   if (photo) {
@@ -409,7 +416,14 @@ addEventListener('mousedown', e => {
     if (me.wep === 'nade') aimN = true;
   }
   if (e.button === 2) btn.r = 1;
-  if (e.button === 3 || e.button === 4) {
+  /* 横のボタン: 手前=能力(C か E)、奥=近接 */
+  if (e.button === 3) {
+    e.preventDefault();
+    const k = abKey();
+    if (k === 'cus') pick(me.slot === 2 ? me.hd : 2);
+    else key[(abDown = k)] = 1;
+  }
+  if (e.button === 4) {
     e.preventDefault();
     quick();
   }
@@ -428,6 +442,10 @@ addEventListener('mouseup', e => {
 });
 addEventListener('mouseup', e => {
   if (e.button > 2) e.preventDefault();
+  if (e.button === 3 && abDown) {
+    key[abDown] = 0;
+    abDown = '';
+  }
 });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {

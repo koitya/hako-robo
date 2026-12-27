@@ -84,7 +84,7 @@ function flowTick(dt, P) {
 }
 /* 落ちる場所: リングの中で、2人から同じくらい離れた、立てる所 */
 function supSpot() {
-  const r = Math.min(ringNow() * 0.7, 260) || 200;
+  const r = Math.min(ringNow() * 0.7, MP.big ? 640 : 260) || 200;
   let best = null,
     bs = 1e9;
   for (let i = 0; i < 90; i++) {

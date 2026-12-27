@@ -104,7 +104,7 @@ function comStart(lv) {
   net.host = true;
   net.code = '';
   net.conn = { open: true, send: comHear, close() {} };
-  if (!NG.n && !MP.zero) navInit();
+  if (!NG.n && !MP.zero && !MODES[pickMode].quick) navInit();
   solo = false;
   duel('COM ' + CLV[lv].n);
   say('');
@@ -122,6 +122,12 @@ function comHear(m) {
     e = m.e,
     p = r.phase,
     key = p + r.round + '/' + r.score;
+  if (p === 'map') {
+    /* COM は票を入れない。自分が選んだ所に決まる */
+    if (!r.ready[1] && COM.key !== key) later(() => COM.on && ref.phase === 'map' && ready(1, 'map'), 120);
+    COM.key = key;
+    return;
+  }
   if ((p === 'mech' || p === 'arm') && !r.ready[1] && COM.key !== key) {
     COM.key = key;
     comWear();
@@ -189,7 +195,8 @@ function comHear(m) {
 /* 道順: 升目ごとに立てる床を全部(地下・地上・屋上)書き出し、つながりを調べておく */
 const NG = { c: 12, n: 0 };
 function navInit() {
-  const c = NG.c,
+  /* 広いマップでは升目を粗くして、道を探す手間を増やさない */
+  const c = (NG.c = MP.big ? 20 : 12),
     n = Math.ceil((LIM * 2) / c) + 1,
     bk = new Map(),
     B = 24,
@@ -1153,13 +1160,13 @@ function comStep(dt) {
         if (near < 14 || m.t > (D.dur || 0.7)) {
           q.swing = 0;
           v.multiplyScalar(0.25);
-          from(p, 220, n => hiss('bandpass', 900, 2600, 0.2, 0.5 * n));
+          from(p, 260, n => SMP.play(MP.zero ? 'swZ' : 'swing', n));
         }
       } else {
         v.x *= Math.exp(-7 * dt);
         v.z *= Math.exp(-7 * dt);
         if (zt) v.y *= Math.exp(-7 * dt);
-        if (!m.done && q.swing > 0.1) {
+        if (!m.done && q.swing > hitAtT(mk)) {
           m.done = true;
           if (near < D.reach && !me.dead) {
             m.hit = true;
@@ -1493,7 +1500,7 @@ $('join').onclick = () => {
 $('solo').onclick = () => {
   audio();
   solo = true;
-  show('mech');
+  mapAsk(() => show('mech'));
   say('');
 };
 $('code').onkeydown = e => {

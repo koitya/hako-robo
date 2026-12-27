@@ -131,7 +131,7 @@ try {
   console.log('3. COM戦');
   const C = await open('COM');
   await C.evaluate(() => {
-    Object.assign(game.TUNE, { count: 0.4, pick: 20, repick: 20 });
+    Object.assign(game.TUNE, { count: 0.4, pick: 20, repick: 20, skipMap: 1 });
     game.comStart(2);
   });
   await C.waitForFunction(() => game.ref.phase === 'mech', null, { timeout: 15000 });
@@ -146,6 +146,28 @@ try {
   });
   check('COMが動く', moved > 5, moved.toFixed(0));
   await shot(C, 'com');
+
+  for (const m of ['race', 'ball', 'royale', 'team', 'rikut']) {
+    await C.evaluate(m => {
+      drop('');
+      pickMode = m;
+      game.comStart(2);
+    }, m);
+    await C.waitForFunction(() => game.scr === 'mech', null, { timeout: 15000 });
+    await C.evaluate(() => game.decide());
+    if (m !== 'race') {
+      await C.waitForFunction(() => game.scr === 'arm', null, { timeout: 20000 });
+      await C.evaluate(() => game.decide());
+    }
+    await C.waitForFunction(() => game.ref.phase === 'fight', null, { timeout: 20000 });
+    const q = await C.evaluate(() => {
+      const a = game.ri.pos.clone();
+      for (let i = 0; i < 300; i++) game.tick(1 / 60);
+      return a.distanceTo(game.ri.pos);
+    });
+    check('遊び方 ' + m, q > 3, q.toFixed(0));
+    await shot(C, 'mode-' + m);
+  }
 
   console.log('4. 画面のボタン');
   check(
@@ -202,9 +224,13 @@ try {
     await press('#match .quit');
     await at('友達と対戦 → 戻る', 'title');
     await press('#solo');
+    await at('マップ選び', 'map');
+    await press('#mpo');
+    await at('マップ → ロボ選択', 'mech');
     await press('#mech .quit');
     await at('ロボ選択 → 抜ける', 'title');
     await press('#solo');
+    await press('#mpo');
     await press('#mok');
     await at('練習: このロボで出る', 'arm');
     await press('#aok');
@@ -214,7 +240,10 @@ try {
     await press('#mech .quit');
     await at('遊んだ後に抜ける', 'title');
     await press('#lvs [data-l="1"]');
-    await at('COM: 強さを選ぶ', 'mech');
+    await at('COM: 強さを選ぶ', 'map');
+    await press('#mpg [data-m="wild"]');
+    await press('#mpo');
+    await at('COM: マップを決める', 'mech');
     await press('#mok');
     await at('COM: このロボで出る', 'arm');
     await press('#aok');
@@ -233,6 +262,17 @@ try {
   await D.click('#vs');
   await D.fill('#code', await B.innerText('#room'));
   await D.click('#join');
+  /* 票が割れたらルーレット。2人とも同じマップに決まる */
+  for (const [q, m] of [
+    [B, 'city'],
+    [D, 'moon']
+  ]) {
+    await q.waitForFunction(() => game.scr === 'map', null, { timeout: 20000 });
+    await q.click(`#mpg [data-m="${m}"]`);
+  }
+  for (const q of [B, D]) await q.click('#mpo');
+  await D.waitForSelector('#rou:not([hidden])');
+  await shot(D, 'roulette');
   for (const step of ['mech', 'arm']) {
     for (const q of [B, D]) await q.waitForFunction(s => game.scr === s, step, { timeout: 20000 });
     for (const q of [B, D]) await q.evaluate(() => game.decide());
@@ -244,6 +284,8 @@ try {
       await B.waitForTimeout(45);
     }
   };
+  const ms = await Promise.all([B, D].map(q => q.evaluate(() => game.ref.map)));
+  check('投票とルーレット', ms[0] === ms[1] && ['city', 'moon'].includes(ms[0]), ms.join(' / '));
   await both(6);
   const gap = await D.evaluate(() => game.ri.pos.toArray());
   const real = await B.evaluate(() => game.me.pos.toArray());

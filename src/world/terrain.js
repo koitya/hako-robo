@@ -344,7 +344,7 @@ function mapKit(W, sol, f0, col, tex, rep, O) {
     /* 歩ける所までは細かく、その先はだんだん粗く */
     let v = 400;
     while (v < (O.lim || 0) + 20) {
-      v += 10;
+      v += O.step || 10;
       ax.push(v);
       ax.unshift(-v);
     }

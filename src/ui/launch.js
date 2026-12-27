@@ -2202,6 +2202,47 @@ const LAUNCH = (() => {
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   }
+  /* ----- 前もって一度描いておく -----
+     街の絵・影・射出路・自分の腕は、初めて描く時に準備で固まる。飛び出す瞬間に重ならないよう、
+     出撃の最初の暗い間に1コマ1つずつ済ませる。描いた物は、すぐ上から格納庫で塗りつぶされる */
+  let warmQ = [],
+    warmK = '';
+  const wcam = new T.PerspectiveCamera(75, 16 / 9, 1, 3000);
+  function warmUp() {
+    const k = [mapId, my.mech || me.mech, me.mech, ri.mech, net.on].join();
+    if (k === warmK) return;
+    warmK = k;
+    const city = a => () => {
+      const p = my.root.parent,
+        q = [my.root.visible, op.root.visible],
+        sp0 = sun.target.position.clone(),
+        sp1 = sun.position.clone();
+      scene.add(my.root);
+      my.root.visible = true;
+      if (net.on) op.root.visible = true;
+      sun.target.position.copy(home.p);
+      sun.position.copy(home.p).addScaledVector(sunDir, 420);
+      sun.target.updateMatrixWorld();
+      wcam.position.set(home.p.x, home.p.y + 20, home.p.z);
+      wcam.rotation.set(-0.1, home.yaw + a, 0, 'YXZ');
+      wcam.updateMatrixWorld();
+      ren.render(scene, wcam);
+      sun.target.position.copy(sp0);
+      sun.position.copy(sp1);
+      [my.root.visible, op.root.visible] = q;
+      if (p) p.add(my.root);
+    };
+    warmQ = [
+      () => COM.on && !NG.n && !MP.zero && navInit(),
+      city(0),
+      () => drawTube(ARM, false),
+      () => ((tex.needsUpdate = true), ren.render(flat, fcam)),
+      () => FPV.draw(0.01),
+      city(PI * 0.5),
+      city(PI),
+      city(-PI * 0.5)
+    ];
+  }
   /* ================= 進行 ================= */
   let lone = false;
   const at = () => (quick2 ? CUT + 0.1 + T0 * 1.25 : T0);
@@ -2223,6 +2264,7 @@ const LAUNCH = (() => {
     size();
     c.style.display = 'block';
     document.body.classList.add('launch');
+    warmUp();
     if (quick2) while (ei < EV.length && EV[ei][0] < CUT) ei++;
   }
   function stop() {
@@ -2292,6 +2334,7 @@ const LAUNCH = (() => {
   function draw() {
     if (!on) return false;
     const t = at();
+    if (warmQ.length && T0 > 0) warmQ.shift()();
     if (t < CUT) {
       stage3(t);
       ren.render(S, vc);
@@ -2308,12 +2351,40 @@ const LAUNCH = (() => {
     const b = at() - CUT;
     return sm(sp(b, ARM + 0.1, ARM + 0.75)) * (FPV.on ? 1 : 1 - sm(sp(b, BX + 0.45, BX + 0.75)));
   };
+  /* 射出路の中で、街が見える範囲 [x, y, 幅, 高さ](画面の左下から)。見えない間は []、外へ出たら null。
+     街を画面全部に描くと重いので、出口の形だけ描く */
+  const mV = V();
+  function outlet() {
+    const b = at() - CUT;
+    if (!on || b < ARM || b > XT - 0.06) return null;
+    if (!tube || b < GATE[GATE.length - 1]) return [];
+    const q = tube.cm,
+      B = [1, 1, -1, -1];
+    q.position.set(0, 13.6, -runAt(b));
+    q.rotation.set(me.pitch, me.yaw - home.yaw, 0, 'YXZ');
+    q.updateMatrixWorld();
+    for (const x of [-TW, TW])
+      for (const y of [0, TH]) {
+        mV.set(x, y, -TZ).applyMatrix4(q.matrixWorldInverse);
+        if (mV.z > -1) return null;
+        mV.applyMatrix4(q.projectionMatrix);
+        B[0] = Math.min(B[0], mV.x);
+        B[1] = Math.min(B[1], mV.y);
+        B[2] = Math.max(B[2], mV.x);
+        B[3] = Math.max(B[3], mV.y);
+      }
+    const e = 0.06,
+      [x0, y0, x1, y1] = B.map((v, i) => cl((v + (i < 2 ? -e : e)) * 0.5 + 0.5, 0, 1));
+    return [x0 * innerWidth, y0 * innerHeight, (x1 - x0) * innerWidth, (y1 - y0) * innerHeight];
+  }
+  let texN = 0;
   function over() {
     const b = at() - CUT;
     if (!on || b < ARM || b > END - 0.3) return;
     if (b < XT + 0.1) drawTube(b, true);
-    if (b > BX + 1.1) return;
-    tex.needsUpdate = true;
+    if (b > BX + 0.78) return;
+    /* 計器の絵を毎コマ送り直すのは重い。街へ出た後は3コマに1回だけ */
+    if (b < XT || ++texN % 3 === 0) tex.needsUpdate = true;
     ren.autoClear = false;
     ren.render(flat, fcam);
     ren.autoClear = true;
@@ -2328,6 +2399,7 @@ const LAUNCH = (() => {
     tick,
     draw,
     over,
+    outlet,
     rise,
     get on() {
       return on;

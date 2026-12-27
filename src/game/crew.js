@@ -1,6 +1,8 @@
 /* ===== COM機の群れ(3対3・バトロワ・協力) =====
    1対1の相手(ri)とは別に、何機でも置ける軽いCOM。考えるのも耐久も部屋主が持ち、位置を毎秒12回配る。
    体は形を間引いて軽くする。弾は光の線で見せ、当たったかは距離と相手の速さから決める */
+/* 一度に出せる数 */
+const CMAX = 12;
 const CRW = [],
   CPOOL = [],
   CMECH = [
@@ -113,7 +115,7 @@ function crewSync() {
   /* 足りない機体は、秒読みの間に1コマ1機ずつ組む(全部まとめて組むと、始まりで固まる) */
   if (ref.phase === 'count') {
     const need = {};
-    for (const c of L.slice(0, 8)) {
+    for (const c of L.slice(0, CMAX)) {
       const m = CMECH.includes(c[0]) ? c[0] : 'std',
         t = (c[1] | 0) === mine ? 0 : 1,
         n = (need[m + t] = (need[m + t] || 0) + 1);
@@ -124,7 +126,7 @@ function crewSync() {
   }
   crewNew();
   crewK = k;
-  L.slice(0, 8).forEach((c, i) => {
+  L.slice(0, CMAX).forEach((c, i) => {
     const mk = CMECH.includes(c[0]) ? c[0] : 'std',
       team = c[1] | 0,
       ally = team === mine,
@@ -292,7 +294,7 @@ function crewFire(f, e, d, G) {
   if (!COM.on) send({ t: 'bs', i: f.i, a: a.toArray().map(v => Math.round(v * 10) / 10) });
   if (!hit) return;
   const dir = e.pos.clone().sub(f.pos).normalize();
-  if (e.bot) crewDmg(e, G.d * 0.8, -1);
+  if (e.bot) crewDmg(e, G.d * (MP.big ? 0.45 : 0.8), -1);
   else modeHurt(e === me ? 0 : 1, G.d * lv, dir, f.gun);
 }
 /* 動く。ふさがっていたら横へ、だめなら飛び越える */
@@ -382,12 +384,17 @@ function crewDmg(f, a, by) {
       f.hp = f.max;
       f.alive = true;
     }, 5000);
-  } else if (ref.mode === 'royale') royaleEnd();
+  } else if (ref.mode === 'royale') {
+    /* 倒すと本体が少し直る。広い島で、戦うほど有利にする */
+    if (by >= 0) ref.hp[by] = Math.min(ref.max[by], ref.hp[by] + 22);
+    royaleEnd();
+  }
   share();
 }
 /* 自分の攻撃が群れに当たった。同じコマの分はまとめて申告する */
 const crewAcc = {};
 function crewClaim(f, a) {
+  omoHit(f.q.B, f, camDir, a);
   crewAcc[f.i] = (crewAcc[f.i] || 0) + a;
   f.hit = 0.09;
 }
@@ -473,6 +480,11 @@ function crewDraw(dt) {
       f.yaw += Math.atan2(Math.sin(f.ny - f.yaw), Math.cos(f.ny - f.yaw)) * (1 - Math.exp(-12 * dt));
     }
     const far = f.pos.distanceTo(cam.position);
+    /* かすんで見えない遠さなら描かない */
+    if (far > ENV.far * 0.6) {
+      f.o.visible = f.q.c.visible = false;
+      continue;
+    }
     /* 遠い機体は、姿勢の計算を間引く */
     f.sk = (f.sk || 0) + dt;
     if (far > 200 && f.sk < 0.045) {
@@ -504,7 +516,7 @@ function crewHear(m) {
   if (net.host) return ['bt', 'bs', 'bd'].includes(m.t);
   if (m.t === 'bt') {
     if (Array.isArray(m.l))
-      m.l.slice(0, 8).forEach((a, i) => {
+      m.l.slice(0, CMAX).forEach((a, i) => {
         const f = CRW[i];
         if (!f || !Array.isArray(a)) return;
         vec(f.np, a);

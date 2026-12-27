@@ -1,25 +1,35 @@
 /* ===== 本物の音 =====
-   sounds/ の録音(Kenney、CC0)を、その場で合成している音(sound.js)に重ねる。録音だけだと軽いので、合成した低い音は残す。
+   sounds/ の録音(すべて CC0。出どころと作り方は sounds/README.md)を鳴らす。
    読み込めていない間は、合成の音だけで鳴る */
 const SMP = (() => {
   const L = {
       /* 名前: [ファイルの一覧(順番に鳴らす), 音量, 速さの既定] */
-      boom: [['explosionCrunch_000', 'explosionCrunch_002', 'explosionCrunch_003'], 1, 0.8],
+      boom: [['b_boom1', 'b_boom2'], 1.3, 1],
       low: [['lowFrequency_explosion_000', 'lowFrequency_explosion_001'], 1, 0.9],
-      shotL: [['explosionCrunch_001'], 0.8, 1.7],
-      shotM: [['impactPunch_heavy_000', 'impactPunch_heavy_002'], 0.8, 1.5],
-      shotS: [['impactMining_000', 'impactPunch_medium_003'], 0.6, 1.9],
-      beam: [['laserLarge_000', 'laserLarge_002'], 0.55, 0.8],
-      zap: [['laserSmall_001', 'laserSmall_002', 'laserRetro_002'], 0.45, 0.8],
       hit: [['impactMetal_000', 'impactMetal_002', 'impactMetal_003', 'impactMetal_light_001'], 0.6, 1],
-      clang: [['impactMetal_heavy_002', 'impactMetal_heavy_004'], 1, 0.75],
-      punch: [['impactPunch_heavy_000', 'impactPunch_heavy_002'], 1, 0.75],
       plate: [['impactPlate_heavy_001', 'impactPlate_medium_002'], 0.8, 0.6],
-      step: [['impactPlate_medium_002', 'impactMetal_medium_000'], 0.34, 0.5],
+      step: [['m_step1', 'm_step2'], 0.9, 1],
+      land: [['m_land1'], 1.2, 1],
+      /* 装填: 抜く・入れる・引く */
+      rOut: [['r_out1'], 1, 1],
+      rIn: [['r_in1', 'r_in2'], 1, 1],
+      rRack: [['r_rack1'], 1, 1],
+      /* 近接: 振る音4種と、当たった音 */
+      swing: [['s_swing1', 's_swing2'], 1.1, 1],
+      swH: [['s_heavy1'], 1.3, 1],
+      swL: [['s_light1'], 1, 1],
+      swZ: [['s_space1'], 1, 1],
+      cut: [['s_cut1', 's_cut2', 's_cut3'], 1.2, 1],
+      kill: [['s_kill1'], 1.2, 1],
+      clash: [['s_clash1'], 1.2, 1],
+      fist: [['s_fist1', 's_fist2'], 1.2, 1],
+      /* 被弾: 装甲・重い弾・シールド。mark=当てた合図 */
+      arm: [['h_arm1', 'h_arm2', 'h_arm3'], 1, 1],
+      big: [['h_big1', 'h_big2'], 1.2, 1],
+      barr: [['h_barrier1'], 0.9, 1],
+      mark: [['h_mark1'], 0.8, 1],
       glass: [['impactGlass_heavy_003'], 0.9, 0.8],
       bell: [['impactBell_heavy_003'], 0.5, 0.6],
-      slash: [['knifeSlice2', 'drawKnife1', 'drawKnife3'], 0.8, 0.62],
-      mag: [['metalLatch', 'metalClick'], 0.6, 0.8],
       door: [['doorClose_000', 'doorOpen_001'], 0.6, 0.9],
       field: [['forceField_000', 'forceField_002'], 0.6, 0.8],
       jet: [['thrusterFire_003'], 0.5, 1],
@@ -83,52 +93,68 @@ const SMP = (() => {
     s.start();
     if (dur) s.stop(w + dur + 0.02);
   }
-  return { load, play, buf };
+  const add = (k, f, v, r) => (L[k] = [f, v, r]);
+  return { load, play, buf, add };
 })();
-/* 銃ごとの録音 [名前, 音量, 速さ, 切る長さ] */
+/* 銃ごとの録音 [ファイル, いくつあるか, 音量, 速さ]。作り方は sounds/README.md */
 const GSMP = {
-    rifle: ['shotM', 0.75, 1.1, 0.16],
-    smg: ['shotS', 0.7, 1.15, 0.1],
-    uzi: ['shotS', 0.6, 1.3, 0.09],
-    burst: ['shotM', 0.75, 1.25, 0.13],
-    dmr: ['shotL', 0.75, 1.05, 0.35],
-    lmg: ['shotM', 0.8, 0.85, 0.17],
-    auto: ['shotL', 0.7, 1.1, 0.25],
-    beam: ['beam', 0.8, 1.1, 0.3],
-    shotgun: ['shotL', 1, 0.8, 0.5],
-    pistol: ['shotM', 0.7, 1.4, 0.15],
-    revolver: ['shotL', 0.85, 0.95, 0.4],
-    gat: ['shotS', 0.65, 0.95, 0.1],
-    mini: ['shotS', 0.65, 0.9, 0.1],
-    coil: ['zap', 0.8, 0.8, 0.18],
-    needle: ['hit', 0.35, 1.9, 0.1],
-    arc: ['zap', 0.9, 0.6, 0.2],
-    sniper: ['shotL', 1.1, 0.6, 0.9],
-    bazooka: ['boom', 0.9, 1.15, 0.6],
-    charge: ['beam', 1.3, 0.55, 0.9],
-    kugi: ['hit', 0.6, 0.9, 0.2],
-    mori: ['clang', 0.7, 1.2, 0.4],
-    futa: ['shotM', 0.75, 1.2, 0.16],
-    cannon: ['shotL', 0.95, 0.75, 0.5],
-    mg: ['shotM', 0.7, 1, 0.14],
-    swarm: ['jet', 0.8, 1.3, 0.5],
-    mega: ['beam', 1.1, 0.6, 0.7],
-    twin: ['shotL', 0.8, 1, 0.3]
+    rifle: ['g_rifle', 2, 1, 1],
+    smg: ['g_smg', 2, 0.8, 1],
+    uzi: ['g_smg', 2, 0.7, 1.15],
+    burst: ['g_burst', 1, 0.95, 1],
+    dmr: ['g_dmr', 1, 1.2, 1],
+    lmg: ['g_mg', 2, 1, 0.94],
+    mg: ['g_mg', 2, 1, 1],
+    auto: ['g_auto', 1, 1.1, 1],
+    beam: ['g_beam', 2, 0.95, 1],
+    shotgun: ['g_shotgun', 2, 1.25, 1],
+    pistol: ['g_pistol', 1, 1, 1],
+    revolver: ['g_revolver', 1, 1.15, 1],
+    gat: ['g_gat', 2, 0.75, 1],
+    mini: ['g_gat', 2, 0.8, 0.9],
+    coil: ['g_coil', 1, 0.85, 1],
+    needle: ['g_needle', 1, 0.8, 1],
+    arc: ['g_arc', 1, 0.75, 1],
+    sniper: ['g_sniper', 1, 1.35, 1],
+    bazooka: ['g_rocket', 1, 1.2, 1],
+    charge: ['g_mega', 1, 1.3, 1],
+    kugi: ['g_nail', 1, 0.9, 1],
+    mori: ['g_harp', 1, 1.1, 1],
+    futa: ['g_pistol', 1, 0.8, 1.2],
+    cannon: ['g_cannon', 1, 1, 1.3],
+    swarm: ['g_rocket', 1, 0.6, 1.25],
+    mega: ['g_mega', 1, 1.15, 1.15],
+    twin: ['g_twin', 1, 1.15, 1],
+    mute: ['g_hush', 1, 0.9, 1],
+    yumi: ['g_bow', 1, 1, 1],
+    launcher: ['g_mortar', 1, 0.9, 1.25],
+    mortar: ['g_mortar', 1, 1.15, 1]
   },
   /* 近接を振った音と、当てた音 */
   MSMP = {
-    kata: ['jet', 0.3, 1.8, 0.16],
-    knuckle: ['jet', 0.3, 1.8, 0.14],
-    bass: ['plate', 0.5, 0.9, 0.4],
     saw: ['hit', 0.3, 0.6, 0.12],
     drill: ['hit', 0.3, 0.7, 0.12]
   };
+for (const k in GSMP) {
+  const [f, n, v, r] = GSMP[k];
+  SMP.add(
+    'gun_' + k,
+    Array.from({ length: n }, (_, i) => f + (i + 1)),
+    v,
+    r
+  );
+}
 for (const k in SND) {
-  const f = SND[k],
-    q = GSMP[k];
-  if (q)
+  const f = SND[k];
+  /* 録音が主役。読み込めていない間だけ、合成の音で鳴らす */
+  if (GSMP[k])
     SND[k] = v => {
-      SMP.play(q[0], q[1] * v, q[2], q[3]);
-      f(v * 0.55);
+      if (SMP.buf[GSMP[k][0] + '1'])
+        SMP.play(
+          'gun_' + k,
+          v * (k === 'coil' ? 0.8 + (me.av || 0) * 0.4 : 1),
+          k === 'coil' ? 1 + (me.av || 0) * 0.4 : 1
+        );
+      else f(v * 0.8);
     };
 }

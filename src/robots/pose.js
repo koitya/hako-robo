@@ -104,17 +104,14 @@ function pose0(B, me, dt, mv, fx, fz) {
     drop = 0;
   const stepSnd = () => {
     if (HV()) rikuStep(me, mine);
+    omoStep(me, mine, sp);
     const n0 = sp > 40 ? 1.3 : 1;
     if (mine) {
       bump(0.11 * n0);
-      SMP.play('step', n0);
-      tone('sine', 85, 38, 0.14, 0.3 * n0);
-      hiss('lowpass', 420, 90, 0.12, 0.25 * n0);
+      if (!HV()) SMP.play('step', 0.62 * n0, 1.1);
     } else
       from(p, 190, n => {
-        SMP.play('step', 1.6 * n);
-        tone('sine', 85, 38, 0.14, 0.6 * n);
-        hiss('lowpass', 420, 90, 0.12, 0.5 * n);
+        if (!HV()) SMP.play('step', 1.1 * n, 1.05);
       });
     if (B.rig && B.rig.run && me.mech === 'fast') {
       const n = mine ? 1 : 0.7;
@@ -305,8 +302,7 @@ function pose0(B, me, dt, mv, fx, fz) {
     B.bk.visible = on;
   }
   if (ml) {
-    const q = ml.swing < 0 ? 0 : clamp(ml.swing / 0.14, 0, 1),
-      e = q * q * (3 - 2 * q),
+    const e = swingE(ml),
       k = melBase(ml.k),
       /* 大太刀は、2発目がとどめの振り下ろし */
       hi = ml.k === 'katana' && (ml.i | 0) === 1 ? 2 : ml.i | 0,

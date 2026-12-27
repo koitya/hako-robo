@@ -474,6 +474,7 @@ $('prev').onclick = () => stepMech(-1);
 $('next').onclick = () => stepMech(1);
 function decide() {
   if (deciding) return;
+  if (scr === 'map') return mapGo();
   if (scr === 'cus') show('mech');
   const s0 = scr;
   if (s0 !== 'mech' && s0 !== 'arm') return;
@@ -500,59 +501,18 @@ function decide() {
       iAmReady('arm');
       if (!auto1) enter();
     } else {
-      if (pickMap === 'rand') setMap(mapFor());
       wreckReset();
       soloGo = true;
       enter();
     }
   }
 }
-/* マップ選び。部屋では、部屋を作った人が決める */
+/* 票が動いたら描き直す */
 let wantD = '';
 function drawMaps() {
-  const g = net.on && !net.host,
-    v = net.on ? ref.want : pickMap;
-  wantD = ref.want;
-  for (const p of document.querySelectorAll('.mpk')) {
-    if (!p.children[1]) {
-      for (const [k, n] of [
-        ...Object.entries(MAPS)
-          .filter(([, m]) => !m.hide)
-          .map(([k, m]) => [k, m.name]),
-        ['rand', 'おまかせ']
-      ]) {
-        const b = document.createElement('button');
-        b.dataset.m = k;
-        b.textContent = n;
-        b.onclick = () => chooseMap(k);
-        p.append(b);
-      }
-      p.append(document.createElement('i'));
-    }
-    for (const b of p.querySelectorAll('button')) {
-      b.setAttribute('aria-pressed', b.dataset.m === v);
-      b.disabled = g;
-    }
-    p.lastChild.textContent = g ? '部屋を作った人が選ぶ' : '';
-  }
-}
-function chooseMap(k) {
-  if (deciding || (net.on && !net.host)) return;
-  pickMap = k;
-  try {
-    localStorage.setItem('hako-map', k);
-  } catch {}
-  tone('square', 300, 500, 0.07, 0.1);
-  if (net.on) {
-    ref.want = k;
-    share();
-    warm();
-  }
-  drawMaps();
-  if (!net.on && k !== 'rand')
-    setTimeout(() => {
-      if (!net.on && pickMap === k) setMap(k);
-    }, 30);
+  if (scr !== 'map') return;
+  if (net.on && !ref.ready[ME()] && ref.vote && ref.vote[ME()]) mapSel = ref.vote[ME()];
+  mapDraw();
 }
 /* 対戦中に引っかからないよう、使うマップを選択画面のうちに作っておく */
 function warm() {
@@ -568,7 +528,6 @@ function warm() {
       t += 700;
     }
 }
-drawMaps();
 $('mok').onclick = $('aok').onclick = decide;
 $('aback').onclick = () => show('mech');
 $('chg').onclick = () => {

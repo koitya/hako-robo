@@ -401,7 +401,6 @@ function drawModes() {
   $('mdi').textContent = m.info;
   $('com').disabled = !!m.friend;
   if (m.friend) $('lvs').hidden = true;
-  document.querySelector('#sel .mpk').style.visibility = m.map ? 'hidden' : '';
 }
 const mic = p => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${p}"/></svg>`,
   MIC = {

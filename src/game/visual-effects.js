@@ -362,6 +362,7 @@ function camera(dt) {
     my.root.visible = true;
     shake *= 0.5;
   }
+  if (me.started && !STG.on && !me.drn) omoCam(dt);
   shake = damp(shake, 0, 7, dt);
   if (shake > 0.01) {
     const t = performance.now() * 0.001;

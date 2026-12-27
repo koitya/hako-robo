@@ -1085,7 +1085,7 @@ function comStep(dt) {
           fast;
         kk = 6;
       }
-      use += TUNE.useBoost;
+      use += TUNE.useBoost * (b.g ? 1 : TUNE.airUse);
     } else b.bt = 0;
     v.x = damp(v.x, dx * sp, kk, dt);
     v.z = damp(v.z, dz * sp, kk, dt);
@@ -1122,7 +1122,7 @@ function comStep(dt) {
       b.over = true;
     }
   } else {
-    b.e = Math.min(100, b.e + TUNE.recover * (b.g ? 1 : zt ? 0.75 : 0.35) * dt);
+    b.e = Math.min(100, b.e + TUNE.recover * (b.g ? 1 : zt ? 0.75 : f.wr ? TUNE.wallRec : 0) * dt);
     if (b.over && b.e > 45) b.over = false;
   }
   const wasG = b.g,

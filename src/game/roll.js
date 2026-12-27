@@ -3,7 +3,7 @@
              n:張り付いた壁の外向き(null=地面), h:壁の上で頭が向く方, k:壁にすぐ張り付き直さない秒, m:壁の上へ乗り越える途中 } */
 const DG = {
   /* 体当たり: 速さ、続く秒、待ち時間、届く距離 */
-  v: 178,
+  v: 158,
   time: 1.3,
   cool: 7,
   reach: 15,
@@ -14,7 +14,7 @@ const DG = {
   /* 開いた直後に腹が見えている秒 */
   open: 0.6,
   /* 壁を歩く速さ、壁から飛び降りる速さ */
-  wall: 33,
+  wall: 30,
   off: 58,
   /* ダメージの倍率: 球 / 歩いている時の殻 / 腹(下から) / 開いた直後 */
   ball: 0.3,
@@ -143,7 +143,7 @@ function dangoMove(dt, v, fx, fz, mv, shift, free) {
       v.copy(d.n).multiplyScalar(26);
       dgOff(d, 0.8);
     } else if (!d.c && me.gauge > TUNE.useDash) {
-      const q = Math.min(205, TUNE.boost * DG.top * TUNE.kick),
+      const q = Math.min(182, TUNE.boost * DG.top * TUNE.kick),
         l = Math.hypot(dx, dz);
       me.gauge -= TUNE.useDash / tankOf();
       v.x = l > 0.1 ? dx * q : -sy * q;
@@ -297,7 +297,7 @@ function dangoMove(dt, v, fx, fz, mv, shift, free) {
   }
   me.ground = false;
   me.air = 0;
-  me.gauge = Math.min(100, me.gauge + TUNE.recover * 0.6 * dt);
+  me.gauge = Math.min(100, me.gauge + TUNE.recover * 0.2 * dt);
   return 0;
 }
 /* 体当たりが相手に当たったか */

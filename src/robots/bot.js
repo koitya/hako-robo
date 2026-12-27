@@ -863,6 +863,8 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
     const h = GA.hilt.clone();
     h.scale.setScalar(0.8);
     g.add(h);
+    /* こぶしの中を柄が通るように、刃は親指の側へ出す(ナックルはそのまま) */
+    for (const c of g.children) c.rotation.x = 1.15;
     const q = GA.knuckle.clone();
     q.userData.mel = 'knuckle';
     g.add(q);

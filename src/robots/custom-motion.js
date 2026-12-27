@@ -277,6 +277,7 @@ function poseC(B, me, dt, mv, fx, fz) {
   }
   /* 近接 */
   arc.material.opacity = 0;
+  if (!ml && use && use.hand[0] && CUTK.includes(id)) use.hand[0].rotation.x = 0.95;
   if (ml) {
     const q = ml.swing < 0 ? 0 : clamp(ml.swing / 0.14, 0, 1),
       e = q * q * (3 - 2 * q),
@@ -291,7 +292,8 @@ function poseC(B, me, dt, mv, fx, fz) {
         const a = A[1];
         if (hi === 2) a.u.rotation.set(lerp(3, 0.4, e), 0, 0);
         else a.u.rotation.set(odd ? 1.35 : lerp(2.75, 0.35, e), 0, -(odd ? lerp(1.1, -1, e) : lerp(-0.75, 0.9, e)));
-        a.f.rotation.set(lerp(0.5, 0.1, e), 0, 0);
+        a.f.rotation.set(lerp(0.5, 0.1, e), odd && hi !== 2 ? -WRY : 0, 0);
+        if (use && use.hand[0]) use.hand[0].rotation.x = odd ? lerp(1.35, 0.3, e) : lerp(1.45, 0.45, e);
       }
       torso.rotation.y = -sg * lerp(0.75, -0.75, e);
       if (ml.swing >= 0 && ml.swing < 0.33) {
@@ -315,7 +317,11 @@ function poseC(B, me, dt, mv, fx, fz) {
         A[1].u.rotation.set(lerp(-0.7, 1.5, t), 0, -0.12);
         A[1].f.rotation.set(lerp(1.9, 0.06, t), 0, 0);
         const o = use && use.hand[0];
-        if (o && k === 'spear') o.rotation.x = lerp(0.5, 0, t);
+        if (o && k === 'spear') {
+          A[1].u.rotation.x = lerp(-0.75, 1.05, t);
+          A[1].f.rotation.x = lerp(1.5, 0.08, t);
+          o.rotation.x = 1.5 - A[1].u.rotation.x - A[1].f.rotation.x;
+        }
       }
       torso.rotation.y = lerp(-0.85, 0.8, t) * w;
       torso.rotation.x += 0.16;
@@ -324,6 +330,10 @@ function poseC(B, me, dt, mv, fx, fz) {
         const j = Math.sin(time * 70) * 0.03;
         A[1].u.rotation.set(lerp(0.2, 1.35, ml.swing < 0 ? 0.3 : 1) + j, 0, 0.1);
         A[1].f.rotation.set(lerp(1.4, 0.15, ml.swing < 0 ? 0.3 : 1), 0, 0);
+        if (k === 'saw' && use && use.hand[0]) {
+          A[1].u.rotation.x -= 0.6;
+          use.hand[0].rotation.x = 1.55 - A[1].u.rotation.x - A[1].f.rotation.x;
+        }
       }
       torso.rotation.y = 0.45;
       if (ml.swing >= 0 && R() < dt * 60) {

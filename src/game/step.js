@@ -106,7 +106,6 @@ function step(dt) {
     tone('square', 500, 1200, 0.15, 0.2);
   }
   let use = 0;
-  const Mair = 0.3;
   me.boost = false;
   me.jet = false;
   if (!me.fm) me.fcd = Math.max(0, (me.fcd || 0) - dt);
@@ -151,8 +150,8 @@ function step(dt) {
       hiss('bandpass', 2400, 300, 0.45, 0.6);
       tone('sawtooth', 300, 70, 0.4, 0.2);
     } else if (dashQ && free1 && me.gauge > TUNE.useDash) {
-      me.gauge -= TUNE.useDash / tankOf();
-      const q = Math.min(215, top * TUNE.kick);
+      me.gauge -= (TUNE.useDash * (air ? TUNE.airUse : 1)) / tankOf();
+      const q = Math.min(190, top * TUNE.kick);
       v.x = dx * q * puC;
       v.z = dz * q * puC;
       if (air) v.y = puY * q;
@@ -193,7 +192,7 @@ function step(dt) {
         me.boost = true;
         /* 空中で押し続けている間は、ターボの演出も続ける */
         if (air && (me.tb > 0 || me.air > 0.15)) me.tb = Math.max(me.tb, 0.1);
-        use += TUNE.useBoost + (pu > 0.1 ? TUNE.useJet * 0.5 : 0);
+        use += TUNE.useBoost * (air ? TUNE.airUse : 1) + (pu > 0.1 ? TUNE.useJet * 0.5 : 0);
       }
       const sp = me.boost
           ? top
@@ -292,7 +291,10 @@ function step(dt) {
       tone('square', 300, 90, 0.3, 0.18);
     }
   } else {
-    me.gauge = Math.min(100, me.gauge + TUNE.recover * (me.ground ? 1 : MP.zero ? 0.75 : Mair) * dt);
+    me.gauge = Math.min(
+      100,
+      me.gauge + TUNE.recover * (me.ground ? 1 : MP.zero ? 0.75 : me.wr ? TUNE.wallRec : 0) * dt
+    );
     if (me.over && me.gauge > 45) me.over = false;
   }
   wirePull(dt, p, v);

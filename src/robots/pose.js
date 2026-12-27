@@ -37,6 +37,8 @@ function gatSpin(B, me, dt) {
   B.gsp = B === my ? me.spin : damp(B.gsp || 0, B.mzT > -0.25 ? 1 : 0, 6, dt);
   for (const q of B.gatB) q.rotation.y += dt * B.gsp * 30;
 }
+/* 横なぎの時の、前腕のひねり */
+const WRY = PI / 2;
 function pose0(B, me, dt, mv, fx, fz) {
   if (isC(me.mech)) return poseC(B, me, dt, mv, fx, fz);
   if (me.mech === 'dango') return DANGO.pose(B, me, dt);
@@ -226,6 +228,7 @@ function pose0(B, me, dt, mv, fx, fz) {
   for (const k in B.guns)
     for (const o of B.guns[k].o) o.visible = me.wep === k && !(k === 'uzi' && me.guard && o === B.guns.uzi.o[1]);
   const mb = melBase(me.wep);
+  B.aL.f.rotation.y = B.aR.f.rotation.y = 0;
   melShow(B, me.wep);
   B.blade.visible = ['blade', 'spear', 'saw'].includes(mb);
   for (const o of B.dag) o.visible = mb === 'dagger';
@@ -320,6 +323,11 @@ function pose0(B, me, dt, mv, fx, fz) {
           x * (k === 'blade' && odd ? lerp(1.1, -1, e) : lerp(-0.75, 0.9, e))
         );
       A.f.rotation.x = lerp(0.5, 0.1, e);
+      /* 手首: 振りかぶる時は刃を後ろへ倒し、振り切る時に前へ返す。横なぎは前腕ごとひねって刃を寝かせる */
+      if (k === 'blade') {
+        B.blade.rotation.set(odd ? lerp(1.35, 0.3, e) : lerp(1.45, 0.45, e), 0, 0);
+        if (odd) A.f.rotation.y = WRY;
+      }
       torso.rotation.y = (R1 ? -1 : 1) * sg * (k === 'dagger' ? sg : 1) * lerp(0.75, -0.75, e);
       if (ml.swing >= 0 && ml.swing < 0.33) {
         arc.position.copy(p);
@@ -335,11 +343,12 @@ function pose0(B, me, dt, mv, fx, fz) {
     } else if (k === 'spear') {
       /* 突き: 引いてから、体ごと一直線に伸ばす */
       const t = ml.swing < 0 ? 0 : e;
-      aL.u.rotation.set(lerp(-0.7, 1.5, t), 0, 0.12);
-      aL.f.rotation.x = lerp(1.9, 0.06, t);
+      aL.u.rotation.set(lerp(-0.75, 1.05, t), 0, 0.12);
+      aL.f.rotation.x = lerp(1.5, 0.08, t);
       torso.rotation.y = lerp(0.85, -0.8, t);
       torso.rotation.x += 0.16;
-      B.blade.rotation.x = lerp(0.35, 0, t);
+      /* 穂先は、いつも前を向く */
+      B.blade.rotation.x = 1.5 - aL.u.rotation.x - aL.f.rotation.x;
       if (ml.swing >= 0 && ml.swing < 0.06)
         for (let i = 0; i < 5; i++)
           emit(
@@ -359,8 +368,9 @@ function pose0(B, me, dt, mv, fx, fz) {
     } else if (k === 'saw') {
       const j = Math.sin(time * 78) * 0.035,
         t = ml.swing < 0 ? 0.35 : 1;
-      aL.u.rotation.set(lerp(0.4, 1.35, t) + j, 0, 0.12);
-      aL.f.rotation.x = lerp(1.4, 0.16, t);
+      aL.u.rotation.set(lerp(0.1, 0.75, t) + j, 0, 0.12);
+      aL.f.rotation.x = lerp(1.0, 0.25, t);
+      B.blade.rotation.x = 1.55 - aL.u.rotation.x - aL.f.rotation.x;
       torso.rotation.y = -0.5 + j;
       torso.rotation.x += 0.12;
       if (ml.swing >= 0 && R() < dt * 70)
@@ -404,7 +414,9 @@ function pose0(B, me, dt, mv, fx, fz) {
             : me.wep === 'charge' || me.wep === 'mini'
               ? [0.9 + pt * 0.4, 0.45, 0.7 + pt * 0.4, 0]
               : bl && me.boost
-                ? [1.15 - hips.rotation.x * 0.6, 0.15, 0.42, PI / 2]
+                ? mb === 'dagger'
+                  ? [0.5, -0.3, 0.9, 0]
+                  : /* 走る間は、肩にかつぐ */ [0.4 - hips.rotation.x * 0.5, -0.12, 1.7, 1.5]
                 : me.boost
                   ? [-0.5, -0.45, 0.55, 0]
                   : me.wep === 'drone'
@@ -412,11 +424,11 @@ function pose0(B, me, dt, mv, fx, fz) {
                     : me.wep === 'swarm'
                       ? [0.25, -0.14, 0.9, 0]
                       : bl && !me.ground
-                        ? [0.3, -0.3, 0.05, 0]
+                        ? [0.3, -0.3, 0.25, 1.1]
                         : dg
                           ? [0.5, -0.1, 1.5, 0]
                           : bl
-                            ? [0.6 + sw, -0.14, 1.45, 0]
+                            ? [0.3 + sw, -0.14, 1.0, mb === 'spear' ? 0.75 : mb === 'saw' ? 0.5 : 1.15]
                             : me.wep === 'nade'
                               ? [aimN && mine ? 2.5 : 0.7, -0.2, 1.2, 0]
                               : [0.25 + sw, -0.14, 0.55, 0];
@@ -424,7 +436,7 @@ function pose0(B, me, dt, mv, fx, fz) {
     aL.u.rotation.x = damp(aL.u.rotation.x, u, h, dt);
     aL.u.rotation.z = damp(aL.u.rotation.z, z, h, dt);
     aL.f.rotation.x = damp(aL.f.rotation.x, f, h, dt);
-    B.blade.rotation.z = damp(B.blade.rotation.z, q, h, dt);
+    B.blade.rotation.set(damp(B.blade.rotation.x, bl ? q || 1.1 : 0, h, dt), 0, 0);
   }
   /* 全力疾走: 脚と逆の肩を前に出して、胴をひねり、腕を大きく振る。撃つ間は右腕だけ狙いに戻す */
   if (B.rig) {
@@ -529,8 +541,6 @@ function pose0(B, me, dt, mv, fx, fz) {
       }
     }
   }
-  if (ml) B.blade.rotation.z = 0;
-  if (!ml || melBase(ml.k) !== 'spear') B.blade.rotation.x = 0;
   if (me.wep === 'saw' && B.sawC) {
     B.sawV = damp(B.sawV || 0, ml ? 1 : 0.12, 9, dt);
     B.sawT = ((B.sawT || 0) + dt * B.sawV * 26) % 1;

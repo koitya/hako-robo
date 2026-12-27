@@ -1,5 +1,5 @@
 /* ===== 割符の C: 分離と相棒 =====
-   真ん中から左右に割れて2機になる。白い側(wariL)は今の武器のまま自分が、黒い側(wariR)は相棒として勝手に動き、割符の初期武器(片割れピストル)で撃つ。弱くて単純で、敵が見えたら突っ込むだけ。
+   真ん中から左右に割れて2機になる。白い側(wariL)は今の武器のまま自分が、黒い側(wariR)は相棒として勝手に動き、割符の初期武器(片割れピストル)で撃つ。弱くて単純で、敵が見えたら突っ込み、近くで回りながら撃つ。
    分離中の C は、離れていれば呼び寄せ、近くにいれば合体。耐久は半分ずつに分かれ、相棒が倒されたら、そのラウンドは1機のまま。
    相棒の動きと射撃は持ち主の画面で計算して送る。耐久(ref.pt)は部屋主が持つ。AB[0]=自分の相棒 AB[1]=相手の相棒 */
 const PTN = {
@@ -11,7 +11,9 @@ const PTN = {
   walk: 50,
   fast: 112,
   react: 0.5,
-  rush: 88,
+  rush: 84,
+  close: 36,
+  leash: 170,
   dmg: 0.5,
   rate: 0.85,
   err: 0.015,
@@ -281,8 +283,17 @@ function ptnThink(i, dt) {
     fast = true;
     if (own < PTN.near * 0.7) q.call = 0;
   } else if (e) {
-    /* 頭は良くない: 敵が見えたら、よけも隠れもせず真っすぐ突っ込む */
-    g.copy(e.pos);
+    /* 真っすぐ詰めて、近づいたら相手のまわりを回りながら撃つ。隠れはしない。持ち主から離れすぎたら戻る */
+    const l = p.distanceTo(e.pos);
+    if (own > PTN.leash) {
+      g.copy(m.pos);
+      fast = true;
+    } else if (l > PTN.close) g.copy(e.pos);
+    else {
+      const a = Math.atan2(p.x - e.pos.x, p.z - e.pos.z) + f.side * 0.9;
+      g.set(e.pos.x + Math.sin(a) * PTN.close * 0.8, e.pos.y, e.pos.z + Math.cos(a) * PTN.close * 0.8);
+      if (R() < dt * 0.5) f.side *= -1;
+    }
     rush = true;
   } else {
     g.set(

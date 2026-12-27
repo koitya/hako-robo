@@ -196,6 +196,7 @@ function duel(n) {
   net.last = performance.now();
   ref = freshRef();
   ri.seq = -1;
+  smoClear();
   document.body.classList.add('duel');
   for (const f of dummies) f.o.visible = false;
   clearN();
@@ -239,6 +240,8 @@ function hear(m) {
     ri.nyaw = num(m.y);
     ri.npitch = num(m.x, 1.6);
     ri.nt = net.last;
+    /* z=この位置が、相手の時計でいつの物か */
+    if (!COM.on) smoPut(num(m.z, 1e12), ri.np, ri.nv, ri.nyaw, ri.npitch);
     const b = m.b | 0;
     ri.boost = !!(b & 1);
     ri.jet = !!(b & 2);
@@ -1074,6 +1077,7 @@ function apply(r, e) {
     ri.nyaw = ri.yaw = ri.face = num(r.at[b][3]);
     ri.npitch = 0;
     ri.nt = performance.now();
+    smoClear();
   }
   barHud(r, a);
   ri.hp = (num(r.hp[b], 500) / num(r.max[b], 500)) * 100;
@@ -1193,6 +1197,7 @@ setInterval(() => {
     t: 's',
     q: ++net.seq,
     p: me.pos.toArray().map(f),
+    z: f(net.tk || 0),
     /* タブを離れるなどで時間が止まっている間は、速さ0で送る(相手の画面で走り続けて見えないように) */
     v: performance.now() - (net.tk || 0) > 250 ? [0, 0, 0] : me.vel.toArray().map(f),
     y: f(me.yaw),

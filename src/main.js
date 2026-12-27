@@ -3,6 +3,8 @@ function tick(dt) {
     hangarTick(dt);
     return;
   }
+  /* 相手へ送る位置が、いつの物か */
+  net.tk = performance.now();
   if (LAUNCH.tick(dt)) {
     me.started = true;
     return;

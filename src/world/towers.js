@@ -449,7 +449,7 @@ function mkTowers(W, sol, roofs) {
         h,
         n => (n === 1 && i < N - 1) || (n === 3 && i > 0)
       );
-      b.sl = { k: SLICK.k };
+      if (h >= SLICK.from) b.sl = { k: SLICK.k };
       sol.push(b);
     }
     /* 両端の壁 */
@@ -465,12 +465,21 @@ function mkTowers(W, sol, roofs) {
     }
     /* 屋上、階の帯、1階の腰壁。どれも体が引っかからない薄さ */
     const rm = (r1 + r2) / 2,
-      rh = ((r2 - r1) / 2) * SLICK.k;
-    for (const r of [r1, r2])
+      rh = h >= SLICK.from ? ((r2 - r1) / 2) * SLICK.k : 0;
+    if (!rh)
       CURVE.push([
-        new T.CylinderGeometry(rm, r, rh, N, 1, true, mid - half, half * 2).translate(0, h + rh / 2, 0),
-        '#' + new T.Color(...SLICK.c).getHexString()
+        new T.RingGeometry(r1, r2, N, 1, 0, half * 2)
+          .rotateX(-PI / 2)
+          .rotateY(mid - half - PI / 2)
+          .translate(0, h + 0.02, 0),
+        lite
       ]);
+    else
+      for (const r of [r1, r2])
+        CURVE.push([
+          new T.CylinderGeometry(rm, r, rh, N, 1, true, mid - half, half * 2).translate(0, h + rh / 2, 0),
+          '#' + new T.Color(...SLICK.c).getHexString()
+        ]);
     for (const [r, s] of [
       [r1, -0.35],
       [r2, 0.35]
@@ -1082,17 +1091,27 @@ function skyways(W, sol, LS) {
       put(E, len, 0.4, 1.2, c, y + IN - 0.3, 0, '#ffd79a');
       hit(p0, p1, -HW, HW, y - 5, y);
       const top = y + IN + 3,
-        K = 0.28;
-      hit(p0, p1, -HW - 0.8, HW + 0.8, y + IN, top, {
-        sl: {
-          x0: X ? p0 : q - HW,
-          x1: X ? p1 : q + HW,
-          z0: X ? q - HW : p0,
-          z1: X ? q + HW : p1,
-          k: K,
-          ax: X ? 'z' : 'x'
+        /* 低い渡り廊下は、平らで乗れる屋根 */
+        slick = top >= SLICK.from,
+        K = slick ? 0.28 : 0;
+      hit(
+        p0,
+        p1,
+        -HW - 0.8,
+        HW + 0.8,
+        y + IN,
+        top,
+        slick && {
+          sl: {
+            x0: X ? p0 : q - HW,
+            x1: X ? p1 : q + HW,
+            z0: X ? q - HW : p0,
+            z1: X ? q + HW : p1,
+            k: K,
+            ax: X ? 'z' : 'x'
+          }
         }
-      });
+      );
       /* 切妻の屋根 */
       const G = new T.BufferGeometry(),
         P = [];
@@ -1105,7 +1124,7 @@ function skyways(W, sol, LS) {
         P.push(...A, ...B, ...C, ...A, ...C, ...D);
       }
       G.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-      RF.push([G, '#' + new T.Color(...SLICK.c).getHexString()]);
+      RF.push([G, slick ? '#' + new T.Color(...SLICK.c).getHexString() : '#8b9097']);
       for (const e of [-1, 1]) {
         const v = e * (HW - 0.9);
         put(L, len, 5, 1.8, c, y + 2.5, v, '#cdc5b3');

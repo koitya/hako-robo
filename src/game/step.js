@@ -301,7 +301,9 @@ function step(dt) {
     me.gauge = Math.min(
       100,
       me.gauge +
-        TUNE.recover * (me.jam > EMP.jam / 2 ? 0 : me.ground ? 1 : MP.zero ? 0.75 : me.wr ? TUNE.wallRec : 0) * dt
+        TUNE.recover *
+          (me.jam > EMP.jam / 2 ? 0 : me.ground ? 1 : MP.zero ? 0.75 : me.wr ? TUNE.wallRec : TUNE.airRec) *
+          dt
     );
     if (me.over && me.gauge > 45) me.over = false;
   }

@@ -47,6 +47,8 @@ function step(dt) {
   empSkill(dt, lk);
   purgeSkill(dt, lk);
   ptnSkill(dt, lk);
+  bunSkill(dt, lk);
+  ampSkill(dt, lk);
   chipSkill(dt, lk);
   const L0 = btn.l;
   if (me.hush > 0 || dgShut(me)) {

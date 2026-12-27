@@ -51,7 +51,7 @@ function cloakSkill(dt, lk) {
   };
   if (c && !me.kc && !lk) {
     if (me.hid) off();
-    else if (me.ce > 0.25 && !me.mel && !me.ham && !me.chg && !me.pc) {
+    else if (me.ce >= 1 && !me.mel && !me.ham && !me.chg && !me.pc) {
       me.hid = 1;
       me.reveal = 0;
       me.rel = 0;
@@ -73,6 +73,7 @@ function cloakSkill(dt, lk) {
     me.hush = 0;
     return;
   }
+  /* 解いた後は、満タンまで貯まるまで使えない */
   if (me.hid) {
     me.ce -= dt / M.cloak;
     me.hush = 0.45;

@@ -218,6 +218,8 @@ function hud() {
           M.pg ||
           M.pn ||
           M.wari ||
+          M.bun ||
+          M.amp ||
           M.wa ||
           M.haya ||
           M.miki ||
@@ -230,14 +232,12 @@ function hud() {
       let e, c, t;
       if (M.cloak) {
         e = me.ce === undefined ? 1 : me.ce;
-        c = me.hid ? 'on' : e > 0.25 ? '' : 'no';
+        c = me.hid ? 'on' : e >= 1 ? '' : 'no f';
         t = me.hid
           ? '迷彩中 撃つかCで解除 あと' + (e * M.cloak).toFixed(1) + '秒'
           : e >= 1
             ? 'C 光学迷彩 使える'
-            : e > 0.25
-              ? 'C 光学迷彩 使える ' + Math.round(e * 100) + '%'
-              : '光学迷彩 充電中 ' + Math.round(e * 100) + '%';
+            : '光学迷彩 充電中 ' + Math.round(e * 100) + '%';
       } else if (M.bow) {
         const q = me.wcd || 0;
         e = bowOn(me) ? me.bow.t / BOW.time : 1 - q / BOW.cool;
@@ -269,6 +269,10 @@ function hud() {
         e = me.jam / EMP.jam;
         c = 'no f';
         t = 'EMP 能力が使えない';
+      } else if (M.bun) {
+        [e, c, t] = bunHud();
+      } else if (M.amp) {
+        [e, c, t] = ampHud();
       } else if (M.therm) {
         e = me.tv > 0 ? me.tv / THERM.time : 1 - (me.tvc || 0) / THERM.cool;
         c = me.tv > 0 ? 'on f' : me.tvc > 0 ? 'no f' : 'f';
@@ -287,9 +291,10 @@ function hud() {
         c = me.mk > 0 ? 'on f' : me.mkc > 0 ? 'no f' : 'f';
         t = me.mkc > 0 ? 'C 見切り ' + Math.ceil(me.mkc) : 'C 見切り';
       } else if (M.haya) {
-        e = me.gauge / 100;
-        c = me.fm ? 'on f' : me.gauge < HAYA.min || me.over ? 'no f' : 'f';
-        t = me.fm ? 'C 人型へ / Shift 加速 / S 減速' : 'C 飛行形態へ変形';
+        const q = me.fcd || 0;
+        e = me.fm ? me.gauge / 100 : 1 - q / HAYA.cool;
+        c = me.fm ? 'on f' : q > 0 || me.gauge < HAYA.min || me.over ? 'no f' : 'f';
+        t = me.fm ? 'C 人型へ / Shift 加速 / S 減速' : q > 0 ? '変形 あと' + Math.ceil(q) + '秒' : 'C 飛行形態へ変形';
       } else if (M.bell) {
         const q = me.bcd || 0;
         e = me.bell ? me.bell.t / BELL.time : 1 - q / BELL.cool;

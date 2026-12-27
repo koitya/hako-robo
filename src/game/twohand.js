@@ -6,6 +6,7 @@
 const TWOH = {
   katana: { off: [0, 1.9, 0] },
   uchi: { off: [0, 1.6, 0] },
+  bass: { off: [0, 2.9, 0] },
   spear: { off: [0, 4.0, 0] },
   saw: { off: [0, -3.9, -1.5] }
 };
@@ -89,7 +90,12 @@ const TWO = (k, m) => {
 };
 const TW0 = { cut: TWO('cut'), cutRun: TWO('cutRun'), spear: TWO('spear'), saw: TWO('saw') };
 /* いまの構え */
-function twPose(w, ml, run) {
+function twPose(w, ml, run, am = -1) {
+  if (am >= 0 && w !== 'spear' && w !== 'saw') {
+    const [a, b] = am < 0.5 ? [TWP.c[0], TWP.c[1]] : [TWP.c[1], TWP.c[2]],
+      t = (am * 2) % 1.0001;
+    return { p: a.p.clone().lerp(b.p, t), q: a.q.clone().slerp(b.q, t) };
+  }
   if (w === 'spear' || w === 'saw') {
     const b = TW0[w],
       o = { p: b.p.clone(), q: b.q.clone(), y: b.y };
@@ -142,14 +148,14 @@ function twoHand(B, m, dt) {
   }
   const yes = !(m.thr > 0) && !m.guard && !m.dead && !m.wr && !((B.hk || 0) > 0.05) && !m.side,
     s = (B.t2 = B.t2 && B.t2.k === w ? B.t2 : { k: w, w: 0 }),
-    n = twPose(w, m.mel && TWOH[m.mel.k] ? m.mel : null, m.boost);
+    n = twPose(w, m.mel && TWOH[m.mel.k] ? m.mel : null, m.boost, ampPose(m));
   s.w = damp(s.w, yes ? 1 : 0, yes ? 14 : 24, dt);
   if (!s.p) {
     s.p = n.p.clone();
     s.q = n.q.clone();
     s.y = n.y || 0;
   }
-  const r = m.mel ? 45 : 11,
+  const r = m.mel || m.amp < 0 ? 45 : m.amp > 0 ? 20 : 11,
     f = 1 - Math.exp(-r * dt);
   s.p.lerp(n.p, f);
   s.q.slerp(n.q, f);

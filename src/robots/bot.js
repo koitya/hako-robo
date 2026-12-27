@@ -857,7 +857,7 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
         o.add(i ? GA[k].clone() : GA[k]);
       });
   blade.add(GA.hilt);
-  for (const k of ['katana', 'uchi', 'spear', 'saw']) {
+  for (const k of ['katana', 'uchi', 'bass', 'spear', 'saw']) {
     GA[k].userData.mel = k;
     /* 反りのある刀は、刃を振る向き(外側)、峰を自分の側にする */
     if (k === 'katana' || k === 'uchi') GA[k].rotation.y = PI;

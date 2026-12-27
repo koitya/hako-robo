@@ -32,6 +32,7 @@ const svg = d => `<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,
       'M1 11h44V9h14l9 3.5-9 3.5H45v-2H28l-3 8h-6l2-8H1zM44 1c6 3 8 7 8 11.5S50 21 44 24l-1-2c4-3 5-6 5-9.500S47 6 43 3z'
     ),
     futa: svg('M2 9h14V6h24v2h26v3H40v2h26v3H38v2H28l-3 7h-6l2-7h-8l-4 4H2z'),
+    bass: svg('M1 10h7v2h30V9l6-6 7 3 4-2 6 2-2 5 3 5-3 6-8 1-5-2-5 1-3-5v-3H8v2H1z'),
     uchi: svg('M1 13h12v-4h2v4c20 0 36-1 53-7-12 9-32 11-53 10v4h-2v-4H1z'),
     katana: svg('M1 14h13v-4h3v4c20 0 38-2 52-9-10 11-30 14-52 13v4h-3v-4H1z'),
     spear: svg('M1 12h42v-3l5-3 21 7.5L48 21l-5-3v-3H1z'),
@@ -90,6 +91,11 @@ function applyKit() {
   me.back = null;
   me.spin = 0;
   me.wep = M.gun;
+  /* 轟は、ベースを手に持って始まる */
+  if (M.first && kit.mel === 'own') {
+    me.slot = 3;
+    me.wep = M.mel;
+  }
   me.nk = kit.nade;
   me.nn = NADES[kit.nade].n;
   for (const g of WK) if (WEAPONS[g].mag) me.mags[g] = WEAPONS[g].mag;
@@ -103,7 +109,9 @@ function applyKit() {
   me.fm = false;
   me.mk = me.mkc = 0;
   ptnOff(0);
+  bunOff(0);
   me.spt = me.spc = 0;
+  me.bnc = me.amp = me.apc = 0;
   me.tv = me.tvc = me.ec = me.epc = me.jam = 0;
   me.fcd = 0;
   me.bcd = me.xcd = 0;
@@ -128,7 +136,7 @@ const GRP = [
   ['散弾', ['shotgun', 'auto']],
   ['ビーム', ['beam', 'mega', 'charge']],
   ['特殊', ['arc', 'bazooka', 'launcher', 'bounce', 'flamer']],
-  ['近接', ['blade', 'saber', 'katana', 'uchi', 'spear', 'saw', 'knuckle', 'drill', 'hammer', 'pile']],
+  ['近接', ['blade', 'saber', 'katana', 'uchi', 'bass', 'spear', 'saw', 'knuckle', 'drill', 'hammer', 'pile']],
   ['その他', ['shield', 'none']]
 ];
 /* 数値から出す簡単なスペック: [名前, 棒の長さ0〜1, 表示] */
@@ -201,6 +209,8 @@ const INTRO = {
   saihyo: ['攻める時だけ鋭い', 'C', '砕氷前進: 正面を守りながら突っ込む'],
   kishi: ['板金で全身を固めた騎士', '特徴', '正面からのダメージは3割減。背中は弱い'],
   haya: ['人型から飛行形態へ変形する', 'C', '変形: 見ている方へ飛び続ける。Shiftで加速'],
+  tsubaki: ['影にまぎれて戦う、白磁の姉', 'C', '影分身: 自分そっくりの影が2体、走り出す'],
+  todoro: ['ベースで殴る、音の機体', 'C', '大音量: 音の輪で周りの相手を吹き飛ばす'],
   wari: ['左右に割れて、2機で戦う', 'C', '分離: 片方は相棒になる。もう一度Cで呼ぶ・合体'],
   dango: ['丸まって転がり、壁を歩く', 'C', '体当たり: 当たると跳ね返る'],
   cus: ['自分で組んだ機体', 'E', 'チップの特殊能力']
@@ -429,7 +439,7 @@ function setMechPick(k) {
   saveKit();
   hm.mech = k;
   hm.sl = 'right';
-  hm.wep = MECHS[k].gun;
+  hm.wep = handM(k);
   hTurn = 0;
   hEye = 0.12;
   ringTo(k);

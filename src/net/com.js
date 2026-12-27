@@ -794,6 +794,8 @@ function comStep(dt) {
     b.rage = M.rage;
   }
   b.rage -= dt;
+  /* 限界突破: たまったら、見えている時に使う */
+  if (fight && act && see && (ref.od || [])[1] >= 100 && R() < dt * (0.5 + L.ag)) odUse(1);
   f.rage = b.rage > 0 ? 1 : 0;
   const fast = (b.rage > 0 ? 1.3 : 1) * (f.boost ? raidD(f) : raidK(f));
   /* 武器選び: 距離に合う物 */
@@ -1003,6 +1005,9 @@ function comStep(dt) {
       });
       if (h) b.goal = V(h.x, h.y, h.z);
     }
+    /* 補給が落ちていたら、近い時や弱っている時に取りに行く */
+    if (!b.goal && Array.isArray(ref.sup) && (ref.hp[1] < ref.max[1] * 0.75 || R() < 0.45 + L.ag * 0.3))
+      b.goal = V(ref.sup[0], ref.sup[1], ref.sup[2]);
     if (!b.goal) b.goal = b.tg;
     if (b.g && see && R() < 0.16 * L.ag + 0.05) b.hop = 0.35 + R() * 0.7;
   }

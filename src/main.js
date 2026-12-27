@@ -55,6 +55,7 @@ function draw() {
     ren.shadowMap.autoUpdate = true;
     return;
   }
+  if (STG.draw()) return;
   if (STG.on) {
     halfShadow();
     ren.render(scene, cam);

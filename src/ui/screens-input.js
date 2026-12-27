@@ -130,12 +130,47 @@ const panel = (h, b) => {
 };
 /* 離した知らせが届かない時の見張り(歩き続けるのを防ぐ)。
    1. キーを押し続けると、同じキーの知らせがくり返し届く。ほかのキーに触っていないのに急に止まったら、もう離している
-   2. 押したままのはずのキーが、新しく押された = 離した知らせが消えた証拠。一度でも消えたPCでは bad にして、
-      何のキーの知らせも3秒来ない間に残っている移動キーも離す。ほかのPCでは、押し続けを勝手に切らない */
-const HOLD1 = { c: '', n: 0, w: 0, idle: 0, bad: false },
-  MOVK = /^(Key[WASD]|Arrow\w+)$/;
+   2. 押したままのはずのキーが、新しく押された = 離した知らせが消えた証拠。そのPCを覚えておき(bad)、早めに離す
+   3. 反対向きのキーを押したら、前の向きは必ず離れる。入りっぱなしになっても、後ろへ入れれば止まる */
+const HOLD1 = { c: '', n: 0, w: 0, idle: 0, bad: false, own: {}, lost: 0, log: [] },
+  MOVK = /^(Key[WASD]|Arrow\w+)$/,
+  /* 反対向きのキー。後から押した方を優先し、前の方は離したことにする */
+  ANTI = {
+    KeyW: 'KeyS',
+    KeyS: 'KeyW',
+    KeyA: 'KeyD',
+    KeyD: 'KeyA',
+    ArrowUp: 'ArrowDown',
+    ArrowDown: 'ArrowUp',
+    ArrowLeft: 'ArrowRight',
+    ArrowRight: 'ArrowLeft'
+  };
+try {
+  HOLD1.bad = localStorage.getItem('hako-hold') === '1';
+} catch {}
+const holdBad = v => {
+  HOLD1.bad = v;
+  try {
+    localStorage.setItem('hako-hold', v ? '1' : '0');
+  } catch {}
+  if ($('oH')) $('oH').checked = v;
+};
+const holdLog = t => {
+  HOLD1.log.push(t);
+  if (HOLD1.log.length > 14) HOLD1.log.shift();
+};
 const holdSee = (c, rep) => {
-  if (!rep && key[c] && HOLD1.idle > 0.7) HOLD1.bad = true;
+  /* 押したままのはずのキーが、間を置いて新しく押された = 離した知らせが消えていた */
+  if (!rep && key[c] && MOVK.test(c) && performance.now() - (HOLD1.own[c] || 0) > 700) {
+    HOLD1.lost++;
+    holdLog('消えた:' + c);
+    holdBad(true);
+  }
+  HOLD1.own[c] = performance.now();
+  if (!rep) {
+    holdLog(c);
+    if (ANTI[c]) key[ANTI[c]] = 0;
+  }
   /* くり返しの印を付けないPCもあるので、短い間に同じキーが来た時もくり返しとみなす */
   HOLD1.n = HOLD1.c === c && (rep || (key[c] && HOLD1.idle <= 0.7)) ? HOLD1.n + 1 : 0;
   HOLD1.c = c;
@@ -143,12 +178,19 @@ const holdSee = (c, rep) => {
 };
 const holdTick = dt => {
   /* 画面が固まっていた時間は数えない */
-  const d = Math.min(dt, 0.05);
+  const d = Math.min(dt, 0.05),
+    now = performance.now();
   HOLD1.idle += d;
-  if (HOLD1.bad && HOLD1.idle > 3) for (const k in key) if (MOVK.test(k)) key[k] = 0;
+  /* 一度でも消えたPC: そのキー自身の知らせが2.5秒来なければ離す(ほかのキーを押していても) */
+  if (HOLD1.bad)
+    for (const k in key)
+      if (key[k] && MOVK.test(k) && now - (HOLD1.own[k] || 0) > 2500) {
+        key[k] = 0;
+        holdLog('自動で離した:' + k);
+      }
   if (HOLD1.n < 4 || !key[HOLD1.c]) return;
   HOLD1.w += d;
-  if (HOLD1.w < 0.7) return;
+  if (HOLD1.w < (HOLD1.bad ? 0.25 : 0.7)) return;
   key[HOLD1.c] = 0;
   HOLD1.n = 0;
 };
@@ -392,7 +434,8 @@ addEventListener('keydown', e => {
   holdSee(e.code, e.repeat);
   if (e.repeat) {
     /* くり返し届くのは、本当に押している証拠 */
-    if (MOVK.test(e.code) && !e.metaKey && !e.altKey && !e.ctrlKey) key[e.code] = 1;
+    if (MOVK.test(e.code) && !(ANTI[e.code] && key[ANTI[e.code]]) && !e.metaKey && !e.altKey && !e.ctrlKey)
+      key[e.code] = 1;
     return;
   }
   if (e.metaKey || e.altKey) {
@@ -423,6 +466,7 @@ addEventListener(
   'keyup',
   e => {
     HOLD1.idle = 0;
+    holdLog('離:' + e.code);
     /* 日本語入力などで、どのキーか分からない時は全部離す。本当に押しているキーは、くり返しの知らせで戻る */
     if (!e.code || e.code === 'Unidentified') quiet();
     key[e.code] = 0;

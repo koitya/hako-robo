@@ -524,6 +524,75 @@ dt {
 #ckg.f s {
   display: none;
 }
+/* 限界突破のゲージ */
+#od {
+  position: absolute;
+  left: calc(clamp(20px, 2.8vw, 44px) + 250px);
+  bottom: 28px;
+  display: none;
+  grid-template-columns: auto auto;
+  gap: 4px 12px;
+  align-items: center;
+  font-size: 15px;
+  opacity: 0.75;
+}
+.duel #od {
+  display: grid;
+}
+#od i {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: #0b1018c0;
+  color: #f4efe488;
+  font-style: normal;
+  font-weight: 700;
+  text-shadow: none;
+}
+#od div {
+  width: 130px;
+  height: 5px;
+  background: #0b1018b0;
+}
+#od u {
+  display: block;
+  height: 100%;
+  background: #ff9a3c;
+}
+#od.ok,
+#od.on {
+  opacity: 1;
+}
+#od.ok i,
+#od.on i {
+  background: #ff9a3c;
+  color: var(--deep);
+}
+#od.ok {
+  animation: bare 0.7s steps(2) infinite;
+}
+#sup,
+.mk2 {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-align: center;
+  color: var(--sun);
+}
+#sup i,
+.mk2 i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: 0 auto 3px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
 #in {
   display: none;
   position: absolute;

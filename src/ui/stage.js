@@ -164,7 +164,7 @@ const STG = (() => {
       cam.fov = 40;
     } else {
       const w = mode === 'win',
-        a = w ? -0.5 + 0.5 * ease(t / 1.6) + Math.sin(Math.max(0, t - 1.6) * 0.16) * 0.12 : Math.sin(t * 0.13) * 0.09,
+        a = w ? -0.5 + 0.5 * ease(t / 1.6) + Math.sin(Math.max(0, t - 1.6) * 0.16) * 0.12 : 0,
         d = w ? 31 - 4 * ease(t / 1.6) : 27;
       tmp2.copy(f).applyAxisAngle(tmp.set(0, 1, 0), a);
       cam.position
@@ -179,7 +179,73 @@ const STG = (() => {
     cam.updateProjectionMatrix();
     cam.lookAt(tmp);
   }
+  /* タイトルの背景は動かないので、1度だけ描いて写しておき、毎コマは機体だけを描く(遅いPCでもなめらかに動く) */
+  let shot = null,
+    shotK = '',
+    shotT = 0;
+  const flatS = new T.Scene(),
+    flatC = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+    flatM = new T.ShaderMaterial({
+      uniforms: { m: { value: null } },
+      vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: 'uniform sampler2D m;varying vec2 u;void main(){gl_FragColor=texture2D(m,u);}',
+      depthTest: false,
+      depthWrite: false
+    }),
+    size = new T.Vector2();
+  const flatQ = new T.Mesh(new T.PlaneGeometry(2, 2), flatM);
+  flatQ.frustumCulled = false;
+  flatS.add(flatQ);
+  function draw() {
+    if (mode !== 'title') return false;
+    ren.getDrawingBufferSize(size);
+    const k = [mapId, size.x, size.y, kit.mech, FINE.k, DET.off].join();
+    /* 開いた直後は絵や文字の用意が続くので、落ち着くまで何度か撮り直す */
+    if (k !== shotK || (shotT < 3 && t > [0, 0.6, 2][shotT])) {
+      if (k !== shotK) shotT = 0;
+      shotK = k;
+      shotT++;
+      if (!shot || shot.image.width !== size.x || shot.image.height !== size.y) {
+        if (shot) shot.dispose();
+        shot = new T.FramebufferTexture(size.x, size.y);
+        shot.minFilter = shot.magFilter = T.LinearFilter;
+        flatM.uniforms.m.value = shot;
+      }
+      /* 機体は、地面に影だけ落とす */
+      const M = new Set();
+      my.root.traverse(o => o.isMesh && o.visible && [].concat(o.material).forEach(m => M.add(m)));
+      const L = [...M].map(m => [m, m.colorWrite, m.depthWrite]);
+      for (const m of M) m.colorWrite = m.depthWrite = false;
+      ren.shadowMap.autoUpdate = true;
+      ren.render(scene, cam);
+      for (const [m, a, b] of L) {
+        m.colorWrite = a;
+        m.depthWrite = b;
+      }
+      ren.copyFramebufferToTexture(new T.Vector2(0, 0), shot);
+    }
+    const H = [];
+    for (const o of scene.children)
+      if (o !== my.root && !o.isLight && o !== sun.target && o.visible) {
+        H.push(o);
+        o.visible = false;
+      }
+    const bg = scene.background,
+      ac = ren.autoClear;
+    ren.autoClear = true;
+    ren.shadowMap.autoUpdate = false;
+    ren.render(flatS, flatC);
+    ren.autoClear = false;
+    ren.shadowMap.autoUpdate = true;
+    scene.background = null;
+    ren.render(scene, cam);
+    ren.autoClear = ac;
+    scene.background = bg;
+    for (const o of H) o.visible = true;
+    return true;
+  }
   return {
+    draw,
     vs,
     win,
     tick,
@@ -308,4 +374,6 @@ const optOpen = () => {
 };
 $('how').onclick = $('how2').onclick = optOpen;
 $('oback').onclick = () => show(optBack);
+$('oH').checked = HOLD1.bad;
+$('oH').onchange = e => holdBad(e.target.checked);
 optApply();

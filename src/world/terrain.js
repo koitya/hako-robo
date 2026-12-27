@@ -248,8 +248,27 @@ function fuse(gs) {
   return g;
 }
 /* 絵の濃淡を、そのまま表面のでこぼことして光らせる(形は増えないので軽い)。k=深さ */
+/* 遅いPCでは切る(main.js の fine)。そのPCでは次に開いた時も切ったまま */
+const DET = { off: false };
+try {
+  DET.off = localStorage.getItem('hako-det') === '0';
+} catch {}
+const detOff = () => {
+  DET.off = true;
+  try {
+    localStorage.setItem('hako-det', '0');
+  } catch {}
+  scene.traverse(o => {
+    if (o.material)
+      for (const m of [].concat(o.material))
+        if (m.bumpMap) {
+          m.bumpMap = null;
+          m.needsUpdate = true;
+        }
+  });
+};
 const detail = (m, k) => {
-  m.bumpMap = m.map;
+  if (!DET.off) m.bumpMap = m.map;
   m.bumpScale = k;
   return m;
 };

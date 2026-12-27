@@ -145,6 +145,7 @@ function hud() {
     put('am', String(t));
     put('ax', x);
     const w = String(t).length > 3 || (typeof t === 'string' && !m) ? 'w' : '';
+    put('an', me.wep === 'nade' ? NADES[me.nk].name : nameM(me.mech, me.wep) || '');
     if ($('am').className !== w) $('am').className = w;
     if ($('arms').className !== st) $('arms').className = st;
     $('gA').style.strokeDashoffset = 100 - g * 100;
@@ -173,6 +174,7 @@ function hud() {
         o.dataset.k = t;
         o.style.display = hide ? 'none' : '';
         o.dataset.n = i === 2 ? 'C' : i + 1;
+        o.toggleAttribute('data-s', !!S);
         o.innerHTML = `${sh ? ICON.shield : ICON[k]}<span>${sh ? '盾' : k === 'none' ? '' : k === 'nade' ? NADES[me.nk].name : nameM(me.mech, k)} ${q}</span>`;
       }
       const z = (i === me.slot || (S && me.slot === 0) ? 'on ' : '') + (k === 'nade' && !me.nn ? 'no' : '');
@@ -232,7 +234,10 @@ function hud() {
         );
     o.hidden = !on;
     if (on) {
-      let e, c, t;
+      let e,
+        c,
+        t,
+        ky = 'C';
       if (M.cloak) {
         e = me.ce === undefined ? 1 : me.ce;
         c = me.hid ? 'on' : e >= 1 ? '' : 'no f';
@@ -312,12 +317,16 @@ function hud() {
       } else {
         const q = me.xcd || 0,
           m = CH[ch].cool;
+        ky = 'E';
         e = me.wire ? 1 - me.wire.t / CH.wire.max : 1 - Math.min(1, q / m);
         c = me.wire ? 'on f' : q > 0 ? 'no f' : 'f';
         t = CHIPS[ch].name;
         t = me.wire ? t + ' 離すと飛び出す' : q > 0 ? t + ' あと' + q.toFixed(1) + '秒' : 'E ' + t + ' 使える';
       }
       if (o.className !== c) o.className = c;
+      /* キーは左の札で見せるので、文からは省く */
+      t = t.replace(/^[CE] /, '').replace(' 使える', '');
+      if (o.children[1].textContent !== ky) o.children[1].textContent = ky;
       if (o.firstChild.textContent !== t) o.firstChild.textContent = t;
       o.querySelector('u').style.width = clamp(e, 0, 1) * 100 + '%';
     }

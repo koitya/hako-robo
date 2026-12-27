@@ -51,7 +51,7 @@ function show(v) {
     photo = false;
     document.body.classList.remove('photo');
   }
-  for (const i of ['title', 'match', 'mech', 'cus', 'arm', 'ready']) $(i).hidden = i !== v;
+  for (const i of ['title', 'opt', 'match', 'mech', 'cus', 'arm', 'ready', 'res']) $(i).hidden = i !== v;
   document.body.classList.toggle('play', v === 'none');
   document.body.classList.toggle('hang', hangar());
   (hangar() ? hg : scene).add(my.root, my.ham);
@@ -64,67 +64,65 @@ function show(v) {
     $('wait').hidden = true;
   }
 }
+const dmgName = k =>
+  k === 'rocket'
+    ? 'バズーカ'
+    : k === 'gl'
+      ? 'グレネード銃'
+      : k === 'ms'
+        ? '迫撃砲'
+        : k === 'missile'
+          ? '追尾ミサイル'
+          : WEAPONS[k]
+            ? WEAPONS[k].name
+            : SKILL[k]
+              ? SKILL[k].name
+              : NADES[k]
+                ? 'グレネード(' + NADES[k].name + ')'
+                : k;
 /* 試合後: どの武器で何ダメージ与えたか */
 function stats(a) {
-  const nm = k =>
-      k === 'rocket'
-        ? 'バズーカ'
-        : k === 'gl'
-          ? 'グレネード銃'
-          : k === 'ms'
-            ? '迫撃砲'
-            : k === 'missile'
-              ? '追尾ミサイル'
-              : WEAPONS[k]
-                ? WEAPONS[k].name
-                : SKILL[k]
-                  ? SKILL[k].name
-                  : NADES[k]
-                    ? 'グレネード(' + NADES[k].name + ')'
-                    : k,
-    col = (t, g) => {
-      const L = Object.keys(g || {})
-          .filter(
-            k =>
-              Object.hasOwn(WEAPONS, k) ||
-              Object.hasOwn(NADES, k) ||
-              Object.hasOwn(SKILL, k) ||
-              k === 'rocket' ||
-              k === 'missile' ||
-              Object.hasOwn(LOB, k)
-          )
-          .map(k => [nm(k), num(g[k], 99999)])
-          .sort((x, y) => y[1] - x[1]),
-        sum = L.reduce((x, y) => x + y[1], 0),
-        d = document.createElement('div'),
-        h = document.createElement('h3');
-      h.textContent = t + 'の与ダメージ 合計' + Math.round(sum);
-      d.append(h);
-      for (const [n, v] of L) {
-        const p = document.createElement('p'),
-          i = document.createElement('i'),
-          u = document.createElement('u'),
-          x = document.createElement('span'),
-          y = document.createElement('b');
-        x.textContent = n;
-        y.textContent = Math.round(v);
-        u.style.width = (v / (L[0][1] || 1)) * 100 + '%';
-        i.append(u);
-        p.append(x, i, y);
-        d.append(p);
-      }
-      if (!L.length) {
-        const p = document.createElement('p');
-        p.textContent = 'なし';
-        d.append(p);
-      }
-      return d;
-    };
+  const col = (t, g) => {
+    const L = Object.keys(g || {})
+        .filter(
+          k =>
+            Object.hasOwn(WEAPONS, k) ||
+            Object.hasOwn(NADES, k) ||
+            Object.hasOwn(SKILL, k) ||
+            k === 'rocket' ||
+            k === 'missile' ||
+            Object.hasOwn(LOB, k)
+        )
+        .map(k => [dmgName(k), num(g[k], 99999)])
+        .sort((x, y) => y[1] - x[1]),
+      sum = L.reduce((x, y) => x + y[1], 0),
+      d = document.createElement('div'),
+      h = document.createElement('h3');
+    h.textContent = t + 'の与ダメージ 合計' + Math.round(sum);
+    d.append(h);
+    for (const [n, v] of L) {
+      const p = document.createElement('p'),
+        i = document.createElement('i'),
+        u = document.createElement('u'),
+        x = document.createElement('span'),
+        y = document.createElement('b');
+      x.textContent = n;
+      y.textContent = Math.round(v);
+      u.style.width = (v / (L[0][1] || 1)) * 100 + '%';
+      i.append(u);
+      p.append(x, i, y);
+      d.append(p);
+    }
+    if (!L.length) {
+      const p = document.createElement('p');
+      p.textContent = 'なし';
+      d.append(p);
+    }
+    return d;
+  };
   $('stat').replaceChildren(col('自分', ref.log && ref.log[a]), col(net.name, ref.log && ref.log[1 - a]));
-  $('stat').hidden = false;
 }
 const panel = (h, b) => {
-  $('stat').hidden = true;
   $('head').textContent = h;
   $('go').textContent = b;
   $('chg').hidden = net.on;
@@ -272,11 +270,7 @@ const autoEnter = () => {
   setTimeout(() => (autoTry = false), 600);
 };
 $('go').onclick = () => {
-  if (net.on && ref.phase === 'over') {
-    iAmReady('over');
-    $('go').disabled = true;
-    say(net.name + 'を待ってる…');
-  } else enter();
+  enter();
 };
 document.addEventListener('pointerlockerror', () => {
   if (!rawTry) noLock();

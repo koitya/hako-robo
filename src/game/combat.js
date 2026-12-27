@@ -427,6 +427,10 @@ function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
     life: wp.life || (wp.rocket ? 5 : wp.bounce ? 2 : 1.2),
     v: wp.speed
   });
+  if (b === my && !enemy && tag.n !== MYS.f) {
+    MYS.f = tag.n;
+    MYS.shot++;
+  }
   if (b.cu) kickC(mo, k);
   s.sm.color.set(enemy ? '#ff7a2e' : '#3ff0dc');
   s.d.copy(aim).sub(m).normalize();
@@ -520,6 +524,7 @@ const flushHits = () => {
   }
 };
 function gunHit(s, f, q) {
+  mysHit(s);
   const wp = WEAPONS[s.k],
     s0 = stop;
   let a = (s.mul / (wp.pellets || 1)) * 1.35 ** s.b;

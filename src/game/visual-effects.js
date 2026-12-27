@@ -302,7 +302,8 @@ function camera(dt) {
   fovK = damp(fovK, me.tb > 0 && !me.mel ? 1.75 : me.boost ? (me.mech === 'fast' ? 1.5 : 0.85) : 0, 7, dt);
   cam.fov = lerp(62 + fovK * (calm ? 5 : 19), W0().zoom || 62, me.ads);
   cam.updateProjectionMatrix();
-  if (!me.started) {
+  if (STG.on) STG.view();
+  else if (!me.started) {
     const a = time * 0.12 + 0.75;
     tmp.set(me.pos.x + Math.sin(a) * 27, me.pos.y + 9 + Math.sin(time * 0.2) * 3, me.pos.z - Math.cos(a) * 27);
     cam.position.copy(tmp);
@@ -336,7 +337,7 @@ function camera(dt) {
       ghost(gh);
     }
   }
-  if (me.started) {
+  if (me.started && !STG.on) {
     FPV.view(dt);
     wallCam(dt);
   }
@@ -351,7 +352,7 @@ function camera(dt) {
     my.root.visible = true;
     shake = 0;
   }
-  if (me.drn) {
+  if (me.drn && !STG.on) {
     const d = me.drn;
     cam.position.copy(d.p);
     cam.fov = 88;
@@ -382,9 +383,9 @@ function camera(dt) {
   }
   sky.position.copy(cam.position);
   const g = Math.round;
-  const sc = me.drn ? me.drn.p : me.pos;
+  const sc = STG.on ? STG.at : me.drn ? me.drn.p : me.pos;
   sun.target.position.set(g(sc.x / 4) * 4, MP.zero ? g(sc.y / 4) * 4 : 0, g(sc.z / 4) * 4);
-  DUST(!!MP.zero && me.started, me.vel);
-  HEAD(!!MP.zero && me.started && !photo, me.vel);
+  DUST(!!MP.zero && me.started && !STG.on, me.vel);
+  HEAD(!!MP.zero && me.started && !photo && !STG.on, me.vel);
   sun.position.copy(sun.target.position).addScaledVector(sunDir, 420);
 }

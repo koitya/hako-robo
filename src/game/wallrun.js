@@ -155,7 +155,7 @@ const wqA = V(),
   wqQ = new T.Quaternion();
 function pose(B, m, dt, mv, fx, fz) {
   if (B.wu) {
-    for (const f of B.wu) f();
+    for (const f of B.wu.reverse()) f();
     B.wu = null;
   }
   const w = m.wr;
@@ -169,6 +169,7 @@ function pose(B, m, dt, mv, fx, fz) {
     m.boost = b;
     B.wn = (B.wn || V()).copy(w.n);
   } else pose0(B, m, dt, mv, fx, fz);
+  twoHand(B, m, dt);
   if (m.mech === 'haya') hayaDraw(B, m, dt);
   /* 格納庫の点検(hm)では launch.js が動かす */
   if (m !== hm && B.rig && m.mech !== 'dango') {
@@ -236,7 +237,7 @@ function wallHand(B, m, dt) {
     h = g.hands && g.hands[i ? 'R' : 'L'],
     wl = h ? h.wr : i ? g.hv.R : g.hv.L,
     len = (a.f.position.length() + wl.length()) * sc,
-    U = (B.wu = []),
+    U = (B.wu = B.wu || []),
     keep = q => {
       const p = q.position.clone(),
         t = q.quaternion.clone(),

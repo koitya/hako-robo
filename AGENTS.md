@@ -40,6 +40,7 @@
 | エースの見切り(C)。数値は `MIKI` | `src/game/mikiri.js` |
 | 高速の熱視界(C)。数値は `THERM` | `src/game/thermal.js` |
 | 素骨の EMP(C)。数値は `EMP`。受けた側の `me.jam` の間は能力が使えない | `src/game/emp.js` |
+| 両手持ち(大太刀・将の刀・槍・チェーンソー)の構えと振り。構えの表は `TWP`、反対の手の位置は `TWOH` | `src/game/twohand.js` |
 | 割符の分離・相棒(C): 割れる動き、相棒の頭(動き方・撃ち方)、合体。数値は `PTN` | `src/game/aibou.js` |
 | 団子の動き: 転がり(地面の Shift)・体当たり(C)・壁歩き・当たった時の倍率。数値は `DG` | `src/game/roll.js`。見た目は `src/robots/dango.js` |
 | カスタム機のチップ(E): ワイヤー・おとり・引き寄せ。数値は `CH` | `src/game/chips.js` |

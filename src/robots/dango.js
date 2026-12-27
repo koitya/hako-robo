@@ -42,8 +42,10 @@ const DANGO = (() => {
       for (const k in this.q) {
         const P = [],
           C = [],
-          U = [];
-        for (const [v, c] of this.q[k])
+          U = [],
+          run = [];
+        for (const [v, c] of this.q[k]) {
+          run.push([P.length / 3, v.length / 3, '#' + c.getHexString(), k]);
           for (let i = 0; i < v.length; i += 9) {
             const e = [v[i + 3] - v[i], v[i + 4] - v[i + 1], v[i + 5] - v[i + 2]],
               f = [v[i + 6] - v[i], v[i + 7] - v[i + 1], v[i + 8] - v[i + 2]],
@@ -63,11 +65,13 @@ const DANGO = (() => {
               else U.push(x / 9, y / 9);
             }
           }
+        }
         if (!P.length) continue;
         const g = new T.BufferGeometry();
         g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
         g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
         g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+        g.userData.run = run;
         g.computeVertexNormals();
         const o = mesh(g, mats()[k], k !== 'lit');
         p.add(o);
@@ -605,5 +609,7 @@ const DANGO = (() => {
         50
       );
   }
-  return { make, pose, R: R0 };
+  /* 色替え用: メイン・サブ・差し色(脚の金属)。alt はメインと同じ枠で塗る色 */
+  const INKP = PAL.map(c => Object.assign([c.a, c.e, c.m], { alt: c.b }));
+  return { make, pose, R: R0, PAL: INKP };
 })();

@@ -645,3 +645,64 @@
     transition: none !important;
   }
 }
+/* ----- 色を変える ----- */
+#irp {
+  position: absolute;
+  right: 30px;
+  bottom: 156px;
+  width: 296px;
+  padding: 14px;
+  background: var(--pn);
+  border-top: 2px solid var(--ac);
+}
+#irp .sl {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+#irp button {
+  min-height: 40px;
+  padding: 4px;
+  font-size: 13px;
+  background: #ffffff14;
+  color: var(--ink);
+  border: 1px solid var(--ln);
+}
+#irp .sl i {
+  display: block;
+  height: 16px;
+  margin-bottom: 4px;
+}
+#menu #irp button[aria-pressed='true'] {
+  background: #ffffff14;
+  color: var(--ink);
+  border-color: #fff;
+  outline: 2px solid #fff;
+}
+#irp .pl {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+#irp .pl button {
+  min-height: 32px;
+}
+#irp label {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+#irp input {
+  width: 90px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--ln);
+  background: none;
+}
+#irp > button {
+  width: 100%;
+}

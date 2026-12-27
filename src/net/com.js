@@ -81,7 +81,7 @@ const CRANGE = {
   mori: 80,
   mute: 90,
   yumi: 120,
-  futa: 85
+  futa: 45
 };
 const COM = {
     on: false,

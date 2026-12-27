@@ -165,6 +165,28 @@ try {
       const ok = await S.evaluate(() => !!window.game && loaded && !document.getElementById('err'));
       check('保存した状態で開く ' + v, ok);
     }
+    const ink = await S.evaluate(() => {
+      const bad = [];
+      for (const k of MK.filter(k => k !== 'cus')) {
+        kit.mech = k;
+        show('mech');
+        for (let i = 0; i < 3; i++) game.tick(1 / 60);
+        IRO.set(k, 0, '#a03fd0');
+        my.ink(k);
+        const L = (k === 'dango' ? [my.dg.root] : my.rig.ink0).flatMap(o => {
+          const q = [];
+          o.traverse(m => m.geometry && m.geometry.userData.org && q.push(m.geometry));
+          return q;
+        });
+        const same = () => L.every(g => g.attributes.color.array.every((v, i) => v === g.userData.org[i]));
+        if (same()) bad.push(k + ' 塗れない');
+        IRO.reset(k);
+        my.ink(k);
+        if (!same()) bad.push(k + ' 戻らない');
+      }
+      return bad.join('、');
+    });
+    check('全機体の色を変えて、元に戻せる', !ink, ink);
     await S.close();
     const F = await open('F');
     const at = async (name, scr, ms = 9000) =>

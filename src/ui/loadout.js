@@ -31,7 +31,7 @@ const svg = d => `<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,
     yumi: svg(
       'M1 11h44V9h14l9 3.5-9 3.5H45v-2H28l-3 8h-6l2-8H1zM44 1c6 3 8 7 8 11.5S50 21 44 24l-1-2c4-3 5-6 5-9.500S47 6 43 3z'
     ),
-    futa: svg('M2 9h14V6h24v2h26v3H40v2h26v3H38v2H28l-3 7h-6l2-7h-8l-4 4H2z'),
+    futa: svg('M14 7h26v3h14v4H38v2h-6l-2 3h-5l-3 6h-8l4-10h-4zM16 11h30v1H16z'),
     bass: svg('M1 10h7v2h30V9l6-6 7 3 4-2 6 2-2 5 3 5-3 6-8 1-5-2-5 1-3-5v-3H8v2H1z'),
     uchi: svg('M1 13h12v-4h2v4c20 0 36-1 53-7-12 9-32 11-53 10v4h-2v-4H1z'),
     katana: svg('M1 14h13v-4h3v4c20 0 38-2 52-9-10 11-30 14-52 13v4h-3v-4H1z'),
@@ -126,8 +126,8 @@ const wk = (q, v) => (v === 'own' ? MECHS[kit.mech].mel : v);
 let armSel = 'far';
 /* 武器の分類。選ぶ画面はこの順に並ぶ */
 const GRP = [
-  ['連射', ['mg', 'rifle', 'smg', 'lmg', 'uzi', 'gat', 'coil', 'needle', 'mini', 'kugi', 'futa']],
-  ['単発', ['pistol', 'mute', 'revolver', 'burst', 'dmr', 'mori', 'yumi', 'sniper']],
+  ['連射', ['mg', 'rifle', 'smg', 'lmg', 'uzi', 'gat', 'coil', 'needle', 'mini', 'kugi']],
+  ['単発', ['pistol', 'mute', 'futa', 'revolver', 'burst', 'dmr', 'mori', 'yumi', 'sniper']],
   ['散弾', ['shotgun', 'auto']],
   ['ビーム', ['beam', 'mega', 'charge']],
   ['特殊', ['arc', 'bazooka', 'launcher', 'bounce', 'flamer']],
@@ -206,7 +206,7 @@ const INTRO = {
   haya: ['人型から飛行形態へ変形する', 'C', '変形: 見ている方へ飛び続ける。Shiftで加速'],
   tsubaki: ['影にまぎれて戦う、白磁の姉', 'C', '影分身: 自分そっくりの影が2体、走り出す'],
   todoro: ['ベースで殴る、音の機体', 'C', '大音量: 音の輪で周りの相手を吹き飛ばす'],
-  wari: ['左右に割れて、2機で戦う', 'C', '分離: 片方は相棒になる。もう一度Cで呼ぶ・合体'],
+  wari: ['左右に割れて、2機で戦う', 'C', '分離: 片方は敵へ突っ込む相棒になる。もう一度Cで呼ぶ・合体'],
   dango: ['丸まって転がり、壁を歩く', 'C', '体当たり: 当たると跳ね返る'],
   cus: ['自分で組んだ機体', 'E', 'チップの特殊能力']
 };
@@ -222,6 +222,7 @@ const cells = (n, t, i = 0) =>
   `<span class="ce" style="--r:${i}">${Array.from({ length: 10 }, (_, j) => `<i style="--i:${j}"${j < n ? ' class="on"' : ''}></i>`).join('')}</span><b>${t}</b>`;
 let pickK = '';
 function drawPick() {
+  IROP.draw();
   const k = kit.mech,
     M = MECHS[k],
     I = INTRO[k],

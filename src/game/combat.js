@@ -177,8 +177,8 @@ const SND = {
     tone('square', 1300, 260, 0.05, 0.1 * v);
   },
   futa: v => {
-    tone('sine', 1500, 620, 0.1, 0.2 * v);
-    hiss('bandpass', 2300, 900, 0.08, 0.24 * v);
+    hiss('lowpass', 3400, 420, 0.09, 0.4 * v);
+    tone('square', 480, 150, 0.06, 0.16 * v);
   },
   uzi: v => {
     hiss('highpass', 3000, 1500, 0.05, 0.16 * v);

@@ -1077,7 +1077,10 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
     const P = dg ? DANGO.PAL[TEAM ? 1 : 0] : RIGX.PAL[k][TEAM];
     if (own.inked !== key) {
       own.inked = key;
-      for (const o of L) IRO.paint(o, P, c);
+      for (const o of L) {
+        IRO.paint(o, P, c);
+        SKN.put(o, c, P);
+      }
       const e = own.eye,
         m = e && (e.userData.m0 || e.material);
       if (e && e.userData.c && m) {
@@ -1094,6 +1097,7 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
       if (o && q === k && o.inked !== key) {
         o.inked = key;
         IRO.paint(o, P, c);
+        SKN.put(o, c, P);
       }
   };
   api.fade = [];

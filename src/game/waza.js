@@ -39,6 +39,14 @@ const MOVES = {
   ],
   saw: [{}, {}, { r: 0.2 }, {}, { r: -0.2 }, {}, { s: 1, h: 7, t: 0.4, a: [0.2, 1.2] }],
   knuckle: [{ r: 0.2 }, { r: -0.2 }, { r: 0.25 }, { r: -0.25 }, { f: 1, h: 13, t: 0.4, a: [1.4], slam: 1 }],
+  /* 体術: lg=[脚(1=右 -1=左), 太ももの上げ, ひざ, 横への開き] */
+  kata: [
+    { r: 0.18, lg: [1, 1.75, -0.1, 0.1], a: [1.2], t: 0.26 },
+    { s: 1, lg: [-1, 1.35, -0.05, 0.75], a: [0.15], t: 0.32, h: 2 },
+    { s: -1, lg: [1, 1.4, -0.05, 0.8], a: [-0.2], t: 0.34, h: 5 },
+    { lg: [-1, 2.55, -0.05, 0.05], a: [1.5], t: 0.32, h: 8, slam: 1 },
+    { f: -1, s: 1, lg: [1, 1.9, 0, 0.15], a: [1.45, 0.4], t: 0.5, h: 19, slam: 1 }
+  ],
   bash: [{ r: 0.2 }, { s: 1, h: 7, t: 0.4, a: [0.1], slam: 1 }],
   drill: [{}, {}, {}, {}, {}, { s: 2, h: 6, t: 0.4, a: [0, 0.8] }]
 };
@@ -137,6 +145,7 @@ function wazaPose(B, m, dt) {
     e = 1 - (1 - u) ** 2.4,
     r = B.root,
     h = (v.h || 0) * Math.sin(Math.min(1, u * 1.02) * PI);
+  if (v.lg && B.rig) wazaKick(B, v.lg, u);
   if (v.s) r.rotateY(-v.s * PI * 2 * e);
   if (v.r) r.rotateZ(v.r * Math.sin(u * PI));
   if (v.f) {
@@ -170,6 +179,32 @@ function wazaPose(B, m, dt) {
     if (m.ground || h > 3) wazaSlam(m, v.slam);
   }
 }
+/* 蹴り: 片脚を振り上げ、もう片方で踏ん張る。元の姿勢は次のコマの前に戻す(B.wu) */
+function wazaKick(B, [sd, th, kn, op], u) {
+  const g = B.rig,
+    a = sd > 0 ? g.Rr : g.L,
+    b = sd > 0 ? g.L : g.Rr;
+  if (!a || !b || !a.th) return;
+  const U = (B.wu = B.wu || []),
+    /* ひざを抱えてから、伸ばして蹴り抜き、戻す */
+    k = Math.sin(clamp(u * 1.15, 0, 1) * PI) ** 0.7,
+    f = clamp((u - 0.12) / 0.3, 0, 1);
+  for (const o of [a.th, a.kn, a.ft, b.th, b.kn, B.torso]) {
+    const q = o.quaternion.clone();
+    U.push(() => o.quaternion.copy(q));
+  }
+  const X = V(1, 0, 0),
+    Z = V(0, 0, 1),
+    q0 = new T.Quaternion().setFromAxisAngle(Z, sd * op).multiply(new T.Quaternion().setFromAxisAngle(X, th)),
+    q1 = new T.Quaternion().setFromAxisAngle(X, lerp(-2.0, kn, f)),
+    q2 = new T.Quaternion().setFromAxisAngle(X, -0.75);
+  a.th.quaternion.slerp(q0, k);
+  a.kn.quaternion.slerp(q1, k);
+  a.ft.quaternion.slerp(q2, k);
+  b.th.quaternion.slerp(new T.Quaternion().setFromAxisAngle(X, 0.25), k * 0.6);
+  b.kn.quaternion.slerp(new T.Quaternion().setFromAxisAngle(X, -0.45), k * 0.6);
+  B.torso.quaternion.slerp(new T.Quaternion().setFromAxisAngle(X, -0.35), k * 0.7);
+}
 function wazaSlam(m, k) {
   const g = tmp.set(m.pos.x - Math.sin(m.face) * 8, m.pos.y + 0.8, m.pos.z - Math.cos(m.face) * 8).clone();
   wave(g, 20 + k * 12, mkCol(m.mech));
@@ -201,6 +236,7 @@ function wazaSlam(m, k) {
 }
 /* 当てた時の手応え: 斬った向きの光の線と、止めの一発の長い間 */
 function wazaHit(q, k, last) {
+  MYS.mel++;
   const c = mkCol(me.mech);
   for (let i = 0; i < (last ? 34 : 14); i++)
     emit(bits, q, rv(last ? 130 : 80), 0.28 + R() * 0.3, 0.9 + R() * 1.1, 0, '#ffffff', i % 2 ? c : '#ffd23c', 20, 1);

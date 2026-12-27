@@ -10477,6 +10477,8 @@ const RIG = (() => {
         );
       }
     });
+  B.kou = koboMech(HAGANE, { pal: HAGANE.pal, bk: p => /背/.test(p.n), drop: () => '' });
+  B.kouN = koboMech(HAGANE_N, { pal: HAGANE.pal, bk: p => /背/.test(p.n), drop: () => '' });
   B.saihyo = koboMech(SAIHYO, {
     pal: ['#3f4856', '#59636f', '#c9ced4', '#8feaff'],
     bk: p => /^(錨|背中)/.test(p.n),
@@ -10576,6 +10578,14 @@ const RIG = (() => {
     kishi: [
       ['#aab3bf', '#2f4a86', '#c39a45', '#9fe0ff'],
       ['#8d8a90', '#7a2c34', '#d8b45a', '#ffb070']
+    ],
+    kou: [
+      ['#cfc8b6', '#2b3a55', '#d8552e', '#8feaff'],
+      ['#5a5f6b', '#6b2630', '#e0a63a', '#ffae5a']
+    ],
+    kouN: [
+      ['#cfc8b6', '#2b3a55', '#d8552e', '#8feaff'],
+      ['#5a5f6b', '#6b2630', '#e0a63a', '#ffae5a']
     ],
     saihyo: [
       ['#3f4856', '#59636f', '#c9ced4', '#8feaff'],
@@ -11496,6 +11506,8 @@ const RIG = (() => {
     wari: [0.6, 0.7, 0.08, 0.1],
     wariL: [0.6, 0.7, 0.08, 0.1],
     wariR: [0.6, 0.7, 0.08, 0.1],
+    kou: [0.5, 0.6, 0, 0.14],
+    kouN: [0.8, 0.85, 0.2, 0.12],
     saihyo: [0.5, 0.7, 0, 0.12]
   };
   /* 腕の逆算: 手を置く場所と肘の向きから、上腕と前腕の角度を出す */

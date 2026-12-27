@@ -159,8 +159,10 @@ function winch(B, m, dt) {
     on = !!f && !!B.aL.u.parent && m.mech !== 'quad' && hasWire(m);
   if (!on) {
     if (B.win) B.win.on = B.win.g.visible = false;
+    if (B.wh2) B.wh2.g.visible = false;
     return;
   }
+  if (!B.cu && MECHS[m.mech].wire) return handWire(B, m, dt, f);
   const w = (B.win = B.win || winchMake());
   if (w.f !== f || w.g.parent !== f) {
     /* 前腕の外側の面を測る */
@@ -196,6 +198,102 @@ function winch(B, m, dt) {
   w.cl.visible = !m.wire;
   if (m.wire) w.dr.rotation.x += dt * 26;
 }
+/* 専用機の射出機: 左手そのものが変形する。ふだんは普通の手。E を押すと、こぶしを包むように筒がせり出し、
+   先の板が4枚に開いて、中の錨が飛び出す。離すと閉じて、手に戻る */
+function handWire(B, m, dt, f) {
+  if (B.win) B.win.on = B.win.g.visible = false;
+  let w = B.wh2;
+  if (!w) {
+    const g = new T.Group(),
+      sl = new T.Group(),
+      pt = [],
+      tip = new T.Object3D(),
+      cl = new T.Group(),
+      put = (p, geo, k, x, y, z, rx = 0, rz = 0) => {
+        const o = new T.Mesh(geo, winM[k]);
+        o.position.set(x, y, z);
+        o.rotation.set(rx, 0, rz);
+        o.castShadow = true;
+        geo.userData.keep = 1;
+        p.add(o);
+        return o;
+      };
+    /* 6角の筒と、内側の光る輪 */
+    put(sl, new T.CylinderGeometry(1.02, 1.12, 1.5, 6, 1, true), 'a', 0, 0, 0).material.side = T.DoubleSide;
+    put(sl, new T.CylinderGeometry(1.16, 1.16, 0.22, 6), 'c', 0, 0.62, 0);
+    put(sl, new T.CylinderGeometry(0.5, 0.62, 1.7, 12), 'b', 0, -0.1, 0);
+    const lit = new T.Mesh(
+      new T.TorusGeometry(0.72, 0.09, 6, 20).rotateX(PI / 2),
+      new T.MeshBasicMaterial({ color: '#7dffe0' })
+    );
+    lit.position.y = -0.72;
+    sl.add(lit);
+    for (let i = 0; i < 4; i++) {
+      const h = new T.Group(),
+        r = new T.Group();
+      h.rotation.y = (i / 4) * PI * 2 + PI / 4;
+      r.position.set(0, -0.7, 0.98);
+      h.add(r);
+      put(r, new T.BoxGeometry(1.15, 1.25, 0.2), 'a', 0, -0.6, 0);
+      put(r, new T.BoxGeometry(0.5, 0.9, 0.24), 'c', 0, -0.55, 0.04);
+      sl.add(h);
+      pt.push(r);
+    }
+    put(cl, new T.ConeGeometry(0.34, 1.0, 6).rotateX(PI), 'b', 0, -0.6, 0);
+    for (let i = 0; i < 3; i++) {
+      const q = new T.Group();
+      q.rotation.y = (i / 3) * PI * 2;
+      put(q, new T.BoxGeometry(0.14, 0.6, 0.14), 'b', 0.34, -0.35, 0, 0, 0.7);
+      cl.add(q);
+    }
+    sl.add(cl);
+    g.add(sl, tip);
+    w = B.wh2 = { g, sl, pt, cl, tip, lit, o: 0, f: null };
+  }
+  if (w.f !== f || w.g.parent !== f) {
+    w.g.removeFromParent();
+    f.add(w.g);
+    w.f = f;
+    const hv = B.rig && B.rig.hv && B.rig.hv.L;
+    w.l = hv ? hv.length() : 3;
+    w.d = hv ? hv.clone().normalize() : V(0, -1, 0);
+    w.g.quaternion.setFromUnitVectors(V(0, -1, 0), w.d);
+  }
+  const on = !!m.wire || (m === me && ropes[0].t > 0) || (m === ri && ropes[1].t > 0),
+    was = w.o;
+  w.o = clamp(w.o + (on ? dt * 9 : -dt * 3.2), 0, 1);
+  if (was < 0.02 && w.o > was)
+    (m === me ? n => n(1) : n => from(m.pos, 200, n))(n => tone('square', 260, 1400, 0.07, 0.14 * n));
+  w.g.visible = w.o > 0.01;
+  if (!w.g.visible) return;
+  /* 左手の銃はしまい、腕ごと錨の先へ伸ばす */
+  for (const k in B.guns) if (B.guns[k].o[1]) B.guns[k].o[1].visible = false;
+  if (m.wire && B.rig && B.rig.hv && !m.wr) {
+    const A = B.aL,
+      t = A.u.parent,
+      U = (B.wu = B.wu || []);
+    for (const o of [A.u, A.f]) {
+      const q = o.quaternion.clone();
+      U.push(() => o.quaternion.copy(q));
+    }
+    t.updateWorldMatrix(true, false);
+    const p = t.worldToLocal(m.wire.p.clone()).sub(A.u.position).normalize(),
+      l = (A.f.position.length() + B.rig.hv.L.length()) * 0.96,
+      [qu, qf] = RIG.reach(A, B.rig.hv.L, p.multiplyScalar(l).add(A.u.position), V(-0.6, -1, 0.2));
+    A.u.quaternion.slerp(qu, w.o);
+    A.f.quaternion.slerp(qf, w.o);
+  }
+  const a = clamp(w.o / 0.55, 0, 1),
+    b = clamp((w.o - 0.45) / 0.55, 0, 1),
+    e = 1 - (1 - a) ** 3;
+  /* 前腕の中から、回りながらこぶしの先へせり出す */
+  w.g.position.copy(w.d).multiplyScalar(lerp(w.l * 0.45, w.l * 1.02, e));
+  w.sl.rotation.y = (1 - e) * 2.6;
+  w.sl.scale.setScalar(lerp(0.55, 1, e));
+  for (const r of w.pt) r.rotation.x = -b * 1.15 + (on ? Math.sin(time * 60) * 0.02 : 0);
+  w.cl.visible = !m.wire;
+  w.tip.position.set(0, -1.1, 0);
+}
 /* ===== 縄の見た目 ===== */
 const ropes = [0, 1].map(i => {
   const o = mesh(
@@ -224,6 +322,7 @@ function ropeDraw(dt) {
     const e = w ? w.p : r.e,
       a = tmp2;
     if (!i && FPV.live()) a.set(-0.55, -0.62, -1.1).applyQuaternion(cam.quaternion).add(cam.position);
+    else if (B.wh2 && B.wh2.g.visible && !B.cu) B.wh2.tip.getWorldPosition(a);
     else if (B.win && B.win.on) B.win.tip.getWorldPosition(a);
     else if (B.aL && B.aL.f) B.aL.f.getWorldPosition(a);
     else a.copy(m.pos).setY(m.pos.y + 11);

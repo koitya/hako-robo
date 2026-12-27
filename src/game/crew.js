@@ -384,6 +384,7 @@ function crewDie(f, by) {
   f.o.visible = f.q.c.visible = false;
   explode(f.pos.clone(), false);
   if (by === ME()) {
+    MYS.kill++;
     hitT = 0.35;
     flashMsg = '撃破!';
     flashT = performance.now();

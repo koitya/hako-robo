@@ -806,7 +806,7 @@ function swingSnd(k) {
   } else if (k === 'pile') {
     hiss('lowpass', 3000, 200, 0.35, 0.9);
     tone('square', 160, 40, 0.3, 0.5);
-  } else if (k === 'tackle' || k === 'bash' || k === 'knuckle') {
+  } else if (k === 'tackle' || k === 'bash' || k === 'knuckle' || k === 'kata') {
     hiss('lowpass', 900, 150, 0.25, 0.6);
     tone('sine', 140, 50, 0.2, 0.4);
   } else {

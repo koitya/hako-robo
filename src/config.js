@@ -63,7 +63,7 @@ const WEAPONS={
  mori:{name:'銛撃ち銃',type:'gun',own:1,tag:'中',semi:true,dmg:36,hip:1,rate:.7,mag:4,reload:2,push:-62,spread:.008,tight:.2,zoom:42,speed:430,near:110,far:240,low:.6,info:'重い銛を1本ずつ。当てた相手を手前へ引き寄せる'},
  mute:{name:'消音ピストル',type:'gun',own:1,tag:'中',semi:true,quiet:1,dmg:17,hip:.95,rate:.25,mag:12,reload:1.3,spread:.012,tight:.2,zoom:44,speed:900,near:110,far:260,low:.5,info:'撃った音が相手にほとんど届かず、弾の光も細い。離れた所から気づかれずに撃てる'},
  yumi:{name:'弩(いしゆみ)',type:'gun',own:1,tag:'中',semi:true,hold:.65,dmg:52,hip:1,rate:.45,mag:5,reload:2,spread:.004,tight:.1,zoom:34,speed:640,near:170,far:360,low:.7,info:'長押しで弦を引き、離すと太い矢を撃つ。引ききると1本52'},
- futa:{name:'誘導ライフル',type:'gun',own:1,tag:'中',dmg:8,hip:1,rate:.15,mag:30,reload:1.7,seek:.9,spread:.02,tight:.3,zoom:40,speed:480,near:120,far:300,low:.5,info:'弾が相手の方へ少し曲がる。弾は遅め'},
+ futa:{name:'片割れピストル',type:'gun',own:1,tag:'近',semi:true,dmg:13,hip:1,rate:.34,mag:10,reload:1.4,spread:.014,tight:.25,zoom:46,speed:720,near:70,far:190,low:.4,info:'1発ずつ撃つ、軽くて弱いピストル'},
  uchi:{name:'将の刀',type:'melee',own:1,info:'パージした時だけ抜ける刀。踏み込みが一番長い、鋭い3連撃'},
  bass:{name:'青いベース',type:'melee',own:1,info:'轟だけの武器。ネックを両手で握り、胴で殴る重い3連撃'}
 };
@@ -133,7 +133,7 @@ MECHS.kishi={name:'騎士',hp:136,plate:[.7,1.25],speed:.97,dash:1.14,accel:.9,j
 /* 隼: haya=C で飛行形態へ変形する(src/game/henkei.js) */
 MECHS.haya={name:'隼',haya:1,hp:106,speed:1.08,dash:1.2,accel:.8,air:1.15,jump:1.1,tank:1.1,gun:'coil',mel:'blade',info:'Cで飛行形態へ変形する。見ている方へ飛び続け、Shiftでさらに加速。飛行中は撃てるが、急には曲がれず、少し打たれ弱い'};
 /* 割符: wari=C で左右に割れて2機になる(src/game/aibou.js)。wariL は割れた後の自分の側で、選ぶ画面には出ない(hide) */
-MECHS.wari={name:'割符',wari:1,hp:130,speed:1,dash:1.12,accel:.85,jump:1.02,gun:'futa',mel:'blade',info:'Cで左右に割れて2機になる。片方は相棒として勝手に戦う。耐久は半分ずつ。分離中のCで呼び寄せ、近くでもう一度押すと合体'};
+MECHS.wari={name:'割符',wari:1,hp:130,speed:1,dash:1.12,accel:.85,jump:1.02,gun:'futa',mel:'blade',info:'Cで左右に割れて2機になる。片方は相棒になり、敵を見つけると真っすぐ突っ込む。耐久は半分ずつ。分離中のCで呼び寄せ、近くでもう一度押すと合体'};
 MECHS.wariL={...MECHS.wari,wari:0,wa:1,hide:1,kg:.85,speed:1.08,dash:1.22};
 MECHS.wariR={...MECHS.wariL,wa:0};
 /* 椿: C で影が2体走り出す(src/game/bunshin.js)。轟: C で音の輪(src/game/oto.js)。first=固有武器が近接。1番の枠に入る */

@@ -207,6 +207,7 @@ function duel(n) {
   apply(ref);
   theirs.mech = 'std';
   theirs.b = null;
+  IRO.foe('std', null);
   solo = false;
   document.activeElement && document.activeElement.blur();
   if (net.host) goMech();
@@ -375,7 +376,11 @@ function hear(m) {
         }
         theirs.mech = 'cuo';
       }
-    } else if (m.c !== 'cuo' && Object.hasOwn(MECHS, m.c)) theirs.mech = m.c;
+    } else if (m.c !== 'cuo' && Object.hasOwn(MECHS, m.c)) {
+      theirs.mech = m.c;
+      IRO.foe(m.c, m.i);
+      op.ink();
+    }
     return;
   }
   if (m.t === 'n') {
@@ -797,7 +802,7 @@ function ready(i, p) {
     else goMech();
   } else share();
 }
-const sendK = () => send({ t: 'k', c: kit.mech, b: kit.mech === 'cus' ? CUS.mine() : 0 }),
+const sendK = () => send({ t: 'k', c: kit.mech, b: kit.mech === 'cus' ? CUS.mine() : 0, i: IRO.of(0, kit.mech) || 0 }),
   iAmReady = p => {
     sendK();
     if (net.host) ready(0, p);

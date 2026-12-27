@@ -1,5 +1,5 @@
 /* ===== 割符の C: 分離と相棒 =====
-   真ん中から左右に割れて2機になる。白い側(wariL)は今の武器のまま自分が、黒い側(wariR)は相棒として勝手に動き、割符の初期武器で撃つ。
+   真ん中から左右に割れて2機になる。白い側(wariL)は今の武器のまま自分が、黒い側(wariR)は相棒として勝手に動き、割符の初期武器(片割れピストル)で撃つ。弱くて単純で、敵が見えたら突っ込むだけ。
    分離中の C は、離れていれば呼び寄せ、近くにいれば合体。耐久は半分ずつに分かれ、相棒が倒されたら、そのラウンドは1機のまま。
    相棒の動きと射撃は持ち主の画面で計算して送る。耐久(ref.pt)は部屋主が持つ。AB[0]=自分の相棒 AB[1]=相手の相棒 */
 const PTN = {
@@ -11,8 +11,10 @@ const PTN = {
   walk: 50,
   fast: 112,
   react: 0.5,
-  dmg: 0.75,
-  err: 0.03,
+  rush: 88,
+  dmg: 0.5,
+  rate: 0.85,
+  err: 0.015,
   /* ガチョンと外れる時刻(秒)と、その時の開き。毎回、行き過ぎてから少し引き戻される */
   at: [0.3, 0.66, 1.06, 1.46],
   gap: [0.8, 2.1, 4, 8.5]
@@ -39,6 +41,7 @@ function ptnOn(i) {
     m = abOwn(i),
     B = ptnBot(i);
   if (q.f) ptnOff(i);
+  B.ink('wariR');
   Object.assign(q, { z: 0, call: 0, mg: 0, so: 0, st: 0 });
   q.f = {
     decoy: true,
@@ -271,16 +274,16 @@ function ptnThink(i, dt) {
   /* 行き先: 呼ばれたら持ち主へ。敵が見えていれば、持ち主と違う角度から撃てる所へ。何もなければ持ち主のそば */
   const g = abD,
     own = p.distanceTo(m.pos);
-  let fast = false;
+  let fast = false,
+    rush = false;
   if (q.call > 0) {
     g.copy(m.pos);
     fast = true;
     if (own < PTN.near * 0.7) q.call = 0;
-  } else if (e && own < 110) {
-    const a = Math.atan2(m.pos.x - e.pos.x, m.pos.z - e.pos.z) + f.side * 1.05,
-      r = clamp(p.distanceTo(e.pos), 45, 85);
-    g.set(e.pos.x + Math.sin(a) * r, e.pos.y, e.pos.z + Math.cos(a) * r);
-    if (R() < dt * 0.22) f.side *= -1;
+  } else if (e) {
+    /* 頭は良くない: 敵が見えたら、よけも隠れもせず真っすぐ突っ込む */
+    g.copy(e.pos);
+    rush = true;
   } else {
     g.set(
       m.pos.x + Math.cos(m.yaw) * 13 + Math.sin(m.yaw) * 7,
@@ -293,9 +296,9 @@ function ptnThink(i, dt) {
     dz = g.z - p.z;
   const far = Math.hypot(dx, dz),
     up = g.y - p.y,
-    mv = far > 5 && !(q.z > 0),
+    mv = far > (rush ? 11 : 5) && !(q.z > 0),
     /* 引き離されるほど速く追いかける */
-    sp = fast ? PTN.fast * clamp(own / 90, 1, 1.45) : PTN.walk;
+    sp = fast ? PTN.fast * clamp(own / 90, 1, 1.45) : rush ? PTN.rush : PTN.walk;
   dx /= far || 1;
   dz /= far || 1;
   if (MP.zero) {
@@ -350,7 +353,7 @@ function ptnThink(i, dt) {
       v.y = 0;
     }
   }
-  f.boost = mv && (fast || (!f.ground && !f.jet));
+  f.boost = mv && (fast || rush || (!f.ground && !f.jet));
   /* 向きと射撃 */
   let ty = Math.hypot(v.x, v.z) > 8 ? Math.atan2(-v.x, -v.z) : f.yaw,
     tp = 0;
@@ -366,15 +369,13 @@ function ptnThink(i, dt) {
       f.eo
         .copy(rv(1))
         .normalize()
-        .multiplyScalar((1.4 + d * PTN.err) * (e.boost ? 1.6 : 1));
+        .multiplyScalar((1.2 + d * PTN.err) * (e.boost ? 1.3 : 1));
     }
     a.add(f.eo);
     ty = Math.atan2(p.x - a.x, p.z - a.z);
     tp = Math.asin(clamp((a.y - eye.y) / (a.distanceTo(eye) || 1), -1, 1));
-    f.burst -= dt;
-    if (f.burst < -0.85) f.burst = 0.75 + R() * 0.5;
-    if (f.see > PTN.react && f.burst > 0 && f.cool <= 0 && d < wp.far && !(m.spt > 0)) {
-      f.cool = wp.rate * 1.25;
+    if (f.see > PTN.react && f.cool <= 0 && d < wp.far && !(m.spt > 0)) {
+      f.cool = PTN.rate;
       ptnFire(i, a, i ? PTN.dmg * CLV[COM.lv].dmg : PTN.dmg);
       if (!i && net.on && !COM.on) send({ t: 'pf', a: a.toArray().map(x => Math.round(x * 10) / 10) });
     }

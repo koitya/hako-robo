@@ -1,3 +1,9 @@
+/* 組みたての機体の部品。武器を持たせる前に集めておき、色替えで武器まで塗らないようにする */
+const inkList = g => {
+  const L = [];
+  g.hips.traverse(o => o.geometry && o.geometry.userData.run && L.push(o));
+  return L;
+};
 function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
   const root = new T.Group();
   scene.add(root);
@@ -177,7 +183,7 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
     ['mori', -9.4],
     ['mute', -6.4],
     ['yumi', -7.6],
-    ['futa', -8.2]
+    ['futa', -4.4]
   ])
     G(k, [[0.1, 0.1, 0.1, 0, 0, 0, D]], y);
   G('drone', [[0.1, 0.1, 0.1, 0, 0, 0, D]], -3);
@@ -936,6 +942,7 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
       g = rigs[k];
       if (!g) {
         g = rigs[k] = RIG.build(dg ? 'std' : k, TEAM, EYE);
+        g.ink0 = inkList(g);
         if (k === 'quad') {
           g.hy += 2.5;
           g.dk = 0.4;
@@ -1054,6 +1061,40 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
       o.position.set(i ? 3.4 : -3.4, 7.2, 2.9);
     });
     api.sk = undefined;
+    api.ink(k);
+  };
+  /* 色替え(iro.js)を、今の機体に塗る。前と同じ色なら何もしない */
+  api.ink = (k = api.inkK) => {
+    api.inkK = k;
+    const g = rigs[k === 'dango' ? 'std' : k],
+      dg = k === 'dango';
+    if (!g || (dg && !api.dg)) return;
+    const c = IRO.of(TEAM, k),
+      key = JSON.stringify(c),
+      L = dg ? [api.dg.root] : g.ink0,
+      own = dg ? api.dg : g;
+    if (own.inked === undefined) own.inked = 'null';
+    const P = dg ? DANGO.PAL[TEAM ? 1 : 0] : RIGX.PAL[k][TEAM];
+    if (own.inked !== key) {
+      own.inked = key;
+      for (const o of L) IRO.paint(o, P, c);
+      const e = own.eye,
+        m = e && (e.userData.m0 || e.material);
+      if (e && e.userData.c && m) {
+        e.userData.c1 = e.userData.c1 || e.userData.c;
+        e.userData.c = (c && c[3]) || e.userData.c1;
+        m.color.set(e.userData.c);
+      }
+      /* 飛び散る殻は、次に使う時に新しい色で切り出し直す */
+      if (g.shell) g.shell = null;
+      if (g.wt) g.wt = 0;
+    }
+    /* 機体に付いて回る、専用の武器と重装の隠し腕 */
+    for (const [o, q] of [[api.anc, 'saihyo'], [api.swd, 'kishi'], ...(api.sub || []).map(o => [o.u, 'heavy'])])
+      if (o && q === k && o.inked !== key) {
+        o.inked = key;
+        IRO.paint(o, P, c);
+      }
   };
   api.fade = [];
   const set0 = setMech;
@@ -1062,6 +1103,7 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
   api.ready = k => {
     if (rigs[k]) return;
     const g = (rigs[k] = RIG.build(k, TEAM, EYE));
+    g.ink0 = inkList(g);
     g.hips.visible = false;
     root.add(g.hips);
   };

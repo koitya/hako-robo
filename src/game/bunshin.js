@@ -69,6 +69,7 @@ function bunOn(i, p, yaw) {
         alive: true,
         t: BUN.time
       };
+    B.ink('tsubaki');
     B.root.visible = true;
     BNF[i].push(f);
     if (i) foes.push(f);

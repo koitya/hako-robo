@@ -288,7 +288,8 @@ function ringPut(k, o) {
 }
 /* 手前の機体を固めて、円の置物にする */
 const ringKeep = () => my.mech === hm.mech && ringPut(hm.mech, flatten(my.root));
-/* まだ置物がない機体を1つ作る。作り終えたら、元の機体へ戻す */
+/* まだ置物がない機体を1つ作る */
+let ringB = null;
 function ringMake() {
   /* 今の機体に近い所から作る */
   const n = RINGK.length,
@@ -296,23 +297,22 @@ function ringMake() {
     d = q => Math.min((ringIdx(q) - c + n) % n, (c - ringIdx(q) + n) % n),
     k = RINGK.filter(q => !SNAP[q].o && q !== kit.mech).sort((x, y) => d(x) - d(y))[0];
   if (!k) return false;
-  const m0 = my.mech,
-    q0 = { ...hm },
-    par = my.root.parent,
-    p0 = my.root.position.clone(),
-    r0 = my.root.rotation.clone();
+  /* 手前に立っている機体(my)を使い回すと、作るたびに姿勢がガクガクする。置物づくり専用の体を使う */
+  if (!ringB) {
+    ringB = makeBot('#f4ead8', '#1f8a86', '#ffc83d', '#39415a', '#7d8499', '#aefff2', '#7ffff0', 0);
+    scene.remove(ringB.root, ringB.ham);
+  }
+  const q0 = { ...hm };
   Object.assign(hm, { mech: k, wep: handM(k), yaw: 0, face: 0, sl: 'right', ads: 0, sw: 0, bare: false });
   hm.pos = V();
-  for (let i = 0; i < 40; i++) pose(my, hm, 1 / 20, false, 0, 0);
-  ringPut(k, flatten(my.root));
-  Object.assign(hm, q0);
-  if (!isC(m0)) {
-    my.mech = m0;
-    my.setMech(m0);
+  try {
+    if (k === 'cus') ringB.setMech('cus', CUS.mine());
+    ringB.root.visible = true;
+    for (let i = 0; i < 40; i++) pose(ringB, hm, 1 / 20, false, 0, 0);
+    ringPut(k, flatten(ringB.root));
+  } finally {
+    Object.assign(hm, q0);
   }
-  if (par) par.add(my.root);
-  my.root.position.copy(p0);
-  my.root.rotation.copy(r0);
   return true;
 }
 /* タイトルや倉庫にいる間に、少しずつ作っておく */

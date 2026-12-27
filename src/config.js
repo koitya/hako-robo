@@ -125,7 +125,7 @@ const MECHS={
  diver:{name:'潜り',hp:186,df:.85,speed:.79,dash:.84,accel:1.2,jump:.82,air:.75,tank:1.25,gun:'bazooka',mel:'tackle',info:'深海用の分厚い丸い殻。最初からバズーカを持つ。硬くて鈍い。傷ついたらCで殻を脱ぎ捨て、泳ぐように速く飛べる'},
  belle:{name:'鈴蘭',hp:104,speed:1.06,dash:1.14,accel:.85,jump:1.1,gun:'dmr',mel:'dagger',bell:1,info:'回復型。Cで足元に鈴の花を置き、輪の中にいる間だけ毎秒9回復する(7秒、再使用20秒)'},
  raid:{name:'急襲',hp:112,speed:1,dash:1.12,accel:.75,jump:1.04,gun:'shotgun',mel:'blade',raid:1,info:'使い捨ての装備で一気に攻める。Cで腕の砲を2発撃つ。背中の加速器はダッシュで減っていく。使い切った物から捨てて、どんどん速くなる'},
- saihyo:{name:'砕氷',hp:138,speed:.94,dash:1.16,accel:.8,jump:1.02,gun:'mori',mel:'blade',bow:1,info:'ふだんはゆったり、攻める時だけ鋭い。Cで船首の盾を構えて一直線に突っ込み、正面の弾を4分の1にする(横と後ろは無防備)。近接は錨の槍で、3発目は相手を引っかけて引き寄せる'},
+ saihyo:{name:'砕氷',first:1,mn:'錨の鎌',hp:138,speed:.94,dash:1.16,accel:.8,jump:1.02,gun:'mori',mel:'blade',bow:1,info:'ふだんはゆったり、攻める時だけ鋭い。Cで船首の盾を構えて一直線に突っ込み、正面の弾を4分の1にする(横と後ろは無防備)。近接は錨の槍で、3発目は相手を引っかけて引き寄せる'},
  dango:{name:'団子',hp:146,speed:.76,dash:.96,jump:1,fly:.7,air:.85,up:17,side:8,gun:'cannon',mel:'tackle',dango:1,info:'ダンゴムシ型。地面のダッシュは丸まって転がり、弾をほとんど弾く(その間は撃てない)。壁へ歩けばそのまま登れて、張り付いたまま撃てる。Cは跳ね返る体当たり。歩きは一番遅く、開いた直後と腹の下が弱点'}
 };
 /* 騎士: plate=[正面から, 背中から]受けるダメージの倍率 */
@@ -136,10 +136,11 @@ MECHS.haya={name:'隼',haya:1,hp:106,speed:1.08,dash:1.2,accel:.8,air:1.15,jump:
 MECHS.wari={name:'割符',wari:1,hp:130,speed:1,dash:1.12,accel:.85,jump:1.02,gun:'futa',mel:'blade',info:'Cで左右に割れて2機になる。片方は相棒として勝手に戦う。耐久は半分ずつ。分離中のCで呼び寄せ、近くでもう一度押すと合体'};
 MECHS.wariL={...MECHS.wari,wari:0,wa:1,hide:1,kg:.85,speed:1.08,dash:1.22};
 MECHS.wariR={...MECHS.wariL,wa:0};
-/* 椿: C で影が2体走り出す(src/game/bunshin.js)。轟: C で音の輪(src/game/amp.js)。first=近接を手に持って始まる */
+/* 椿: C で影が2体走り出す(src/game/bunshin.js)。轟: C で音の輪(src/game/oto.js)。first=固有武器が近接。1番の枠に入る */
 MECHS.tsubaki={name:'椿',bun:1,hp:98,speed:1.1,dash:1.24,accel:.78,jump:1.12,air:1.05,tank:1,gun:'needle',mel:'dagger',info:'Cで自分そっくりの影が2体、左右へ走り出す。撃たれるか7秒で消える。素早いが打たれ弱い'};
 MECHS.todoro={name:'轟',amp:1,first:1,hp:128,speed:1.02,dash:1.16,accel:.85,jump:1.06,tank:1.05,gun:'shotgun',mel:'bass',info:'青いベースで殴る機体。Cでベースを地面に叩きつけ、音の輪で周りの相手を吹き飛ばす'};
-/* 倉庫で手に持つ物 */
+/* 1番の枠の武器と、その名前 */
+const nameM=(m,k)=>(MECHS[m]&&k===MECHS[m].mel&&MECHS[m].mn)||(WEAPONS[k]||{}).name;
 const handM=k=>MECHS[k].first?MECHS[k].mel:MECHS[k].gun;
 const hidM=k=>!!(MECHS[k].pn||MECHS[k].hide);
 /* パージ(src/game/purge.js)で脱いだ後の姿。選ぶ画面には出ない。脱ぐ前は硬くて鈍く、脱ぐと全部逆になる。

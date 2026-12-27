@@ -78,7 +78,7 @@ function ampSkill(dt, lk) {
     tone('square', 200, 150, 0.1, 0.12);
     return;
   }
-  if (me.slot !== 3) pick(3);
+  if (me.wep !== 'bass') pick(0);
   me.apc = AMP.cool;
   ampUp(me, true);
   send({ t: 'y', k: 'a', p: me.pos.toArray(), y: 0 });

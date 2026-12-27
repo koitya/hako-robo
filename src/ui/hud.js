@@ -173,17 +173,20 @@ function hud() {
         o.dataset.k = t;
         o.style.display = hide ? 'none' : '';
         o.dataset.n = i === 2 ? 'C' : i + 1;
-        o.innerHTML = `${sh ? ICON.shield : ICON[k]}<span>${sh ? '盾' : k === 'none' ? '' : k === 'nade' ? NADES[me.nk].name : WEAPONS[k].name} ${q}</span>`;
+        o.innerHTML = `${sh ? ICON.shield : ICON[k]}<span>${sh ? '盾' : k === 'none' ? '' : k === 'nade' ? NADES[me.nk].name : nameM(me.mech, k)} ${q}</span>`;
       }
       const z = (i === me.slot || (S && me.slot === 0) ? 'on ' : '') + (k === 'nade' && !me.nn ? 'no' : '');
       if (o.className !== z) o.className = z;
       return;
     }
-    if (o.dataset.k !== k + me.nk) {
-      o.dataset.k = k + me.nk;
-      o.style.display = '';
+    /* 固有武器が近接の機体は、4番(近接)が1番と同じなので出さない */
+    const dup = i === 3 && !!MECHS[me.mech].first,
+      kk = k + me.nk + me.mech;
+    if (o.dataset.k !== kk) {
+      o.dataset.k = kk;
+      o.style.display = dup ? 'none' : '';
       o.dataset.n = i + 1;
-      o.innerHTML = `${ICON[k]}<span>${k === 'nade' ? NADES[me.nk].name : WEAPONS[k].name}</span>`;
+      o.innerHTML = `${ICON[k]}<span>${k === 'nade' ? NADES[me.nk].name : nameM(me.mech, k)}</span>`;
     }
     if (o.className !== c) o.className = c;
   });

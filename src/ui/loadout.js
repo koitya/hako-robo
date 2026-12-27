@@ -72,7 +72,7 @@ try {
 } catch {}
 /* 固有銃と同じ物や、2枠で同じ物は選べない。ぶつかったら別の銃にする */
 function fixKit() {
-  const g = MECHS[kit.mech].gun;
+  const g = handM(kit.mech);
   for (const [a, b] of [
     ['far', 'near'],
     ['near', 'far']
@@ -86,16 +86,11 @@ function applyKit() {
   Object.assign(me, { hid: 0, hush: 0, ce: 1, drn: null, dcd: 0, pgt: 0, pgq: 0 });
   const M = MECHS[kit.mech];
   me.mech = kit.mech;
-  me.slots = [M.gun, kit.far, kit.near, kit.mel === 'own' || M.dango ? M.mel : kit.mel, 'nade'];
+  me.slots = [handM(kit.mech), kit.far, kit.near, kit.mel === 'own' || M.dango || M.first ? M.mel : kit.mel, 'nade'];
   me.slot = me.gun = 0;
   me.back = null;
   me.spin = 0;
-  me.wep = M.gun;
-  /* 轟は、ベースを手に持って始まる */
-  if (M.first && kit.mel === 'own') {
-    me.slot = 3;
-    me.wep = M.mel;
-  }
+  me.wep = me.slots[0];
   me.nk = kit.nade;
   me.nn = NADES[kit.nade].n;
   for (const g of WK) if (WEAPONS[g].mag) me.mags[g] = WEAPONS[g].mag;
@@ -249,11 +244,12 @@ function drawPick() {
     }).join('');
   {
     const w = M.cus && CUS.load(CUS.mine().p),
-      q = (g, n) =>
-        `<div>${ICON[g] || ''}<span><small>${n}</small>${g === 'shield' ? '盾' : WEAPONS[g].name}</span></div>`;
+      q = (g, n) => `<div>${ICON[g] || ''}<span><small>${n}</small>${g === 'shield' ? '盾' : nameM(k, g)}</span></div>`;
     $('mw').innerHTML = w
       ? q(w.a, 'メイン') + (w.c ? q(w.c, 'サブ') : w.sh ? q('shield', 'サブ') : '') + (w.s ? q(w.s, '肩') : '')
-      : q(M.gun, '固有銃') + q(M.mel, '近接');
+      : M.first
+        ? q(M.mel, '固有武器')
+        : q(M.gun, '固有銃') + q(M.mel, '近接');
   }
   if (!$('mt').children.length)
     $('mt').innerHTML = MK.map(
@@ -276,7 +272,7 @@ function drawPick() {
 let armTab = 'far';
 const armSlots = () => {
   const M = MECHS[kit.mech],
-    gun = (v, x = {}) => ({ v, n: WEAPONS[v].name, i: ICON[v], w: v, ...x }),
+    gun = (v, x = {}) => ({ v, n: nameM(kit.mech, v), i: ICON[v], w: v, ...x }),
     nade = {
       id: 'nade',
       n: 'グレネード',
@@ -323,18 +319,29 @@ const armSlots = () => {
     n,
     cur: kit[id],
     g: 1,
-    l: POOL.map(v => gun(v, { off: v === M.gun, oth: kit[id === 'far' ? 'near' : 'far'] === v }))
+    l: POOL.map(v => gun(v, { off: v === handM(kit.mech), oth: kit[id === 'far' ? 'near' : 'far'] === v }))
   });
   return [
-    { id: 'own', n: '固有銃', cur: M.gun, fix: '機体ごとに決まった銃', l: [gun(M.gun)] },
+    {
+      id: 'own',
+      n: M.first ? '固有武器' : '固有銃',
+      cur: handM(kit.mech),
+      fix: '機体ごとに決まった武器',
+      l: [gun(handM(kit.mech))]
+    },
     free('far', '武器 1'),
     free('near', '武器 2'),
-    {
-      id: 'mel',
-      n: '近接',
-      cur: kit.mel,
-      l: SL.mel.filter(v => v === 'own' || !M.dango).map(v => gun(wk('mel', v), { v }))
-    },
+    /* 固有武器が近接の機体には、近接の枠を出さない */
+    ...(M.first
+      ? []
+      : [
+          {
+            id: 'mel',
+            n: '近接',
+            cur: kit.mel,
+            l: SL.mel.filter(v => v === 'own' || !M.dango).map(v => gun(wk('mel', v), { v }))
+          }
+        ]),
     nade
   ];
 };
@@ -392,7 +399,7 @@ function armShow() {
     if (armTab === 'far' || armTab === 'near') armSel = armTab;
     hm.wep =
       armTab === 'own'
-        ? MECHS[kit.mech].gun
+        ? handM(kit.mech)
         : armTab === 'mel'
           ? wk('mel', kit.mel)
           : armTab === 'nade'

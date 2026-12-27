@@ -1,5 +1,10 @@
 /* 音は全部その場で合成 */
-let AC, out, noise, jetG, jetF;
+let AC, out, noise, jetG, jetF, mainG;
+let vol = 1;
+const volume = v => {
+  vol = v;
+  if (mainG) mainG.gain.value = 0.5 * v;
+};
 function audio() {
   if (AC) {
     AC.resume();
@@ -12,7 +17,8 @@ function audio() {
   }
   out = AC.createDynamicsCompressor();
   const m = AC.createGain();
-  m.gain.value = 0.5;
+  mainG = m;
+  m.gain.value = 0.5 * vol;
   m.connect(out);
   out.connect(AC.destination);
   out = m;

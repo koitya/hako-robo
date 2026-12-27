@@ -86,6 +86,8 @@ function drop(why) {
   net.peer = net.conn = null;
   if (p) p.destroy();
   document.body.classList.remove('duel');
+  bandOff();
+  delete $('sc').dataset.k;
   dl++;
   clearN();
   foes.length = 0;
@@ -442,13 +444,15 @@ function hear(m) {
   }
   if (net.host) {
     if (m.t === 'h') judge(1, 0, m.k, num(m.a, 1), m.l, vec(V(), m.d, 1), m.i | 0);
-    else if (m.t === 'go') ready(1, m.p);
+    else if (m.t === 'go') ready(1, m.p, m.m);
     else if (m.t === 'hp') ptnDmg(0, num(m.a, 90));
     else if (m.t === 'ps') ptnRef(1, m.k);
   } else if (m.t === 'r' && m.r && Array.isArray(m.r.at)) apply(m.r, m.e);
 }
 /* 当てた側が申告 → 部屋主が判定 */
 function claim(k, a, dir, i = 0) {
+  /* 爆発する弾は、直撃でなくても命中に数える */
+  if (k === 'rocket' || k === 'missile') MYS.hit++;
   const d = dir || ri.pos.clone().sub(me.pos).normalize();
   if (net.host) judge(0, 1, k, a, ref.life[1], d, i);
   else send({ t: 'h', k, a, i, l: ref.life[0], d: d.toArray() });
@@ -694,7 +698,7 @@ function round() {
   ref.alive = [true, true];
   ref.life = ref.life.map(v => v + 1);
   /* 出撃の演出の長さ。count を3秒未満にすると演出なし(自動テスト用) */
-  ref.cs = TUNE.count < 3 ? TUNE.count : n === 1 ? LAUNCH.FULL : LAUNCH.SHORT;
+  ref.cs = TUNE.count < 3 ? TUNE.count : STG.VS + (n === 1 ? LAUNCH.FULL : LAUNCH.SHORT);
   ref.phase = 'count';
   stunOk = [0, 0];
   melOk = [0, 0];
@@ -774,6 +778,7 @@ const deadline = (f, sec) => {
   }, sec * 1000);
 };
 function goMech() {
+  chgWant = false;
   Object.assign(ref, {
     want: pickMap,
     map: '',
@@ -794,22 +799,30 @@ function goArm() {
   share();
   deadline(round, ref.secs + 1);
 }
+/* もう一回: 2人とも機体を替えないなら、武器選びから */
+let chgWant = false;
+function rematch() {
+  Object.assign(ref, { want: pickMap, map: '', score: [0, 0], round: 0, win: -1, log: [{}, {}] });
+  goArm();
+}
 /* 2人とも決定したら次へ。時間切れでも進む */
-function ready(i, p) {
+function ready(i, p, m) {
   if (p !== ref.phase || !['mech', 'arm', 'over'].includes(p)) return;
   ref.ready[i] = true;
+  if (p === 'over' && m) chgWant = true;
   if (ref.ready[0] && ref.ready[1]) {
     dl++;
     if (p === 'mech') goArm();
     else if (p === 'arm') round();
-    else goMech();
+    else if (chgWant) goMech();
+    else rematch();
   } else share();
 }
 const sendK = () => send({ t: 'k', c: kit.mech, b: kit.mech === 'cus' ? CUS.mine() : 0, i: IRO.of(0, kit.mech) || 0 }),
-  iAmReady = p => {
+  iAmReady = (p, m = 0) => {
     sendK();
-    if (net.host) ready(0, p);
-    else send({ t: 'go', p });
+    if (net.host) ready(0, p, m);
+    else send({ t: 'go', p, m });
   };
 function spawnMe(a) {
   resetLifts();
@@ -896,6 +909,7 @@ function apply(r, e) {
   const a = ME(),
     b = 1 - a;
   if (e && typeof e === 'object') {
+    if (typeof e.k === 'string') BND.k = e.k;
     const d = vec(V(), e.d, 1);
     const am = num(e.a, 500),
       st = num(e.st, 3),
@@ -1088,28 +1102,37 @@ function apply(r, e) {
   $('shu').style.width = clamp((num(r.sh[a]) / SHIELD) * 100, 0, 100) + '%';
   $('shu').style.opacity = r.brk[a] ? 0.35 : 1;
   if (r.phase !== seen.phase) phaseAt = performance.now();
-  $('hpu').style.background = r.hp[a] > r.max[a] * 0.35 ? '#3fd0a4' : '#ff5a3c';
+  $('hpu').style.background = r.hp[a] > r.max[a] * 0.35 ? '' : '#ff5b3a';
   $('kl').textContent = '自分';
   $('kn').textContent = (r.score[a] | 0) + ' - ' + (r.score[b] | 0);
   $('kr').textContent = net.name;
+  if (r.score + '' !== $('sc').dataset.k) {
+    $('sc').dataset.k = r.score + '';
+    $('scA').innerHTML = pips(r.score[a]);
+    $('scB').innerHTML = pips(r.score[b]);
+  }
   if (r.phase === 'fight' && seen.phase !== 'fight') {
     fightAt = performance.now();
     tone('square', 700, 900, 0.35, 0.2);
   }
   if (r.phase !== seen.phase) {
     if (r.phase === 'mech') {
+      bandOff();
       warm();
       unlock();
       show('mech');
       say('');
     }
     if (r.phase === 'arm') {
+      bandOff();
       unlock();
       show('arm');
       say('');
     }
     if (r.phase === 'count') {
-      if (num(r.cs) > 5) LAUNCH.start(num(r.cs));
+      bandOff();
+      if (r.round === 1) mysNew();
+      if (num(r.cs) > 5) STG.vs(num(r.cs));
       else tone('sawtooth', 90, 260, 0.5, 0.15);
       if (playing) show('none');
       else {
@@ -1117,15 +1140,15 @@ function apply(r, e) {
         autoEnter();
       }
     }
+    if (['end', 'over'].includes(r.phase)) bandShow(r);
     if (r.phase === 'over')
       timers.push(
         setTimeout(() => {
           if (!net.on || ref.phase !== 'over') return;
           unlock();
-          $('go').disabled = false;
-          panel((ref.win === a ? '勝ち! ' : '負け… ') + ref.score[a] + ' - ' + ref.score[b], 'もう一回');
-          stats(a);
-          say('2人とも「もう一回」を押したら、ロボ選びから再戦');
+          bandOff();
+          resShow(ref);
+          say('');
         }, 2400)
       );
   }
@@ -1153,7 +1176,7 @@ function banner() {
   }
   if (!PICKING() || left > 1) auto1 = false;
   if (PICKING()) big('');
-  else if (p === 'over') big(ref.win === a ? '勝利!' : '敗北…');
+  else if (p === 'over' || p === 'end') big('');
   else if (p === 'lobby') big(net.name + 'の出撃を待ってる');
   else if (p === 'count') {
     const c = Math.max(1, Math.ceil(num(ref.cs, 60) - t));
@@ -1162,8 +1185,7 @@ function banner() {
       beep = c;
       if (c < 4 && !LAUNCH.on) tone('square', 440, 440, 0.12, 0.15);
     }
-  } else if (p === 'end') big(ref.win === a ? 'ラウンド獲得!' : 'ラウンドを取られた');
-  else
+  } else
     big(
       n - flashT < 900
         ? flashMsg
@@ -1183,10 +1205,14 @@ function banner() {
                       ? '戦闘開始!'
                       : ''
     );
+  /* 上の時計: リングが縮み始めるまで。縮み始めたら赤くなり、閉じきるまで */
   if (p === 'fight') {
-    const w = Math.ceil(TUNE.ringWait - t);
-    sub = w > 0 ? 'リング縮小まで ' + w + '秒' : 'リング縮小中';
-  } else if (p !== 'lobby' && p !== 'over') sub = TUNE.winAt + '本先取・' + TUNE.lead + '本差';
+    const w = Math.ceil(TUNE.ringWait - t),
+      q = w > 0 ? w : Math.max(0, Math.ceil(TUNE.ringWait + 150 - t));
+    put('scT', ((q / 60) | 0) + ':' + String(q % 60).padStart(2, '0'));
+    if (w <= 0) sub = 'リング縮小中';
+    $('sc').classList.toggle('hot', w <= 0);
+  }
   put('sub', sub);
 }
 setInterval(() => {

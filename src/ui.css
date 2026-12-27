@@ -1,0 +1,903 @@
+/* ===== 画面の見た目(タイトル・メニュー・試合中・決着・勝者) =====
+   黄 --sun=自分、赤 --hot=相手、地の色 --deep。太い見出しは Dela Gothic One(太さは400だけ) */
+.dl,
+h1,
+#big,
+#head,
+#rw,
+#am,
+#scT,
+#vR,
+#band b,
+#band i {
+  font-family: 'Dela Gothic One', sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+/* ----- ボタン ----- */
+button {
+  align-self: flex-start;
+  min-height: 52px;
+  padding: 8px 32px;
+  border: 0;
+  background: var(--sun);
+  color: var(--deep);
+  font:
+    400 20px 'Dela Gothic One',
+    sans-serif;
+  cursor: pointer;
+}
+button:hover {
+  background: #fff;
+}
+button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.sub {
+  background: #0b1018a8;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px #f4efe455;
+  font:
+    700 18px 'Zen Kaku Gothic New',
+    sans-serif;
+}
+.sub:hover {
+  color: var(--deep);
+}
+#go,
+#make,
+#join,
+#copy,
+#reA,
+#oback {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+#go:focus-visible,
+#make:focus-visible,
+#join:focus-visible,
+#copy:focus-visible,
+#reA:focus-visible,
+#oback:focus-visible {
+  outline-color: var(--deep);
+  outline-offset: -7px;
+}
+/* ----- メニューの土台 ----- */
+#menu {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 5vh, 56px) clamp(22px, 5.2vw, 92px);
+  background: linear-gradient(90deg, #0b1018f0 0, #0b1018b4 32%, #0b101800 62%);
+  overflow: auto;
+}
+.vs #menu {
+  visibility: hidden;
+}
+#msg {
+  font-size: 14px;
+}
+/* ----- タイトル ----- */
+#title,
+#match,
+#opt,
+#ready,
+#res {
+  margin-block: auto;
+}
+h1 {
+  font-size: clamp(60px, min(11vw, 19vh), 178px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  animation: inL 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+h1 b {
+  display: table;
+  margin: 0.1em 0 0 0.04em;
+  padding: 0.04em 0.32em 0.12em 0.26em;
+  background: var(--sun);
+  color: var(--deep);
+  font-size: 0.46em;
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: 0.12em;
+}
+.mn {
+  display: grid;
+  width: min(330px, 86vw);
+  margin-top: clamp(18px, 4.4vh, 46px);
+}
+.mn button {
+  align-self: stretch;
+  min-height: clamp(42px, 6.6vh, 58px);
+  padding: 4px 18px;
+  text-align: left;
+  background: none;
+  color: var(--ink);
+  border-bottom: 2px solid #f4efe42e;
+  font:
+    700 19px 'Zen Kaku Gothic New',
+    sans-serif;
+  transition: transform 0.12s;
+  animation: inL 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.mn > :nth-child(1) {
+  animation-delay: 0.06s;
+}
+.mn > :nth-child(2) {
+  animation-delay: 0.1s;
+}
+.mn > :nth-child(4) {
+  animation-delay: 0.14s;
+}
+.mn > :nth-child(5) {
+  animation-delay: 0.18s;
+}
+.mn > :nth-child(6) {
+  animation-delay: 0.22s;
+}
+.mn > button:hover,
+.mn > button:focus-visible,
+.mn > button[aria-expanded='true'],
+.mn:not(:hover):not(:focus-within) > #vs {
+  background: var(--sun);
+  color: var(--deep);
+  border-color: var(--sun);
+  outline: 0;
+}
+.mn > button:hover {
+  transform: translateX(6px);
+}
+@keyframes inL {
+  from {
+    opacity: 0;
+    transform: translateX(-46px);
+  }
+}
+#lvs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 6px 0;
+}
+#lvs button {
+  min-height: 44px;
+  padding: 0;
+  text-align: center;
+  background: #0b1018c4;
+  border: 0;
+  font-size: 16px;
+  animation: none;
+}
+#lvs button:hover,
+#lvs button:focus-visible {
+  background: var(--sun);
+  color: var(--deep);
+  outline: 0;
+}
+/* マップ: ふだんは選んだ物だけ。乗せると全部出る */
+.mpk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.mpk button {
+  min-height: 40px;
+  padding: 4px 16px;
+  background: #0b1018c8;
+  color: var(--ink);
+  font:
+    700 15px 'Zen Kaku Gothic New',
+    sans-serif;
+}
+.mpk button:hover {
+  background: #fff;
+  color: var(--deep);
+}
+.mpk i {
+  font-style: normal;
+  font-size: 13px;
+  opacity: 0.8;
+}
+#title .mpk {
+  position: absolute;
+  right: clamp(22px, 4vw, 64px);
+  top: clamp(20px, 5vh, 52px);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+#title .mpk b {
+  font-size: 14px;
+}
+#title .mpk button {
+  display: none;
+  align-self: flex-end;
+}
+#title .mpk:hover button,
+#title .mpk:focus-within button,
+#title .mpk button[aria-pressed='true'] {
+  display: block;
+}
+#menu #title .mpk button[aria-pressed='true'] {
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  font:
+    400 30px/1.2 'Dela Gothic One',
+    sans-serif;
+}
+#title .mpk:hover button[aria-pressed='true'],
+#title .mpk:focus-within button[aria-pressed='true'] {
+  order: -1;
+}
+#title .mpk b {
+  order: -2;
+}
+#src {
+  position: fixed;
+  right: 14px;
+  bottom: 8px;
+  margin: 0;
+  font-size: 11px;
+  opacity: 0.6;
+}
+#title[hidden] ~ #src {
+  display: none;
+}
+/* ----- 合言葉・設定 ----- */
+.two > div {
+  background: #0b1018d8;
+  padding: 24px;
+  border-top: 4px solid var(--sun);
+}
+.ob {
+  max-width: 880px;
+  margin-bottom: 18px;
+}
+.ol {
+  display: grid;
+  gap: 4px;
+  padding: 14px 20px;
+  background: #0b1018d8;
+  border-top: 4px solid var(--sun);
+}
+.ol label {
+  display: grid;
+  grid-template-columns: 9em 1fr 4em;
+  gap: 16px;
+  align-items: center;
+  min-height: 40px;
+}
+.ol input[type='range'] {
+  width: 100%;
+  min-height: 0;
+  height: 28px;
+  padding: 0;
+  accent-color: var(--sun);
+}
+.ol output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ol .ck {
+  display: flex;
+}
+.ol .ck input {
+  width: 20px;
+  min-height: 20px;
+  accent-color: var(--sun);
+}
+dl {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 6px 18px;
+  max-height: 44vh;
+  margin: 2px 0 0;
+  padding: 16px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #f4efe455 #0000;
+  background: #0b1018d8;
+  font-size: 14px;
+  user-select: text;
+}
+dt {
+  font-weight: 700;
+  color: var(--sun);
+}
+#head {
+  font-size: clamp(34px, 6vw, 68px);
+  line-height: 1.15;
+  margin-bottom: 20px;
+}
+/* ----- 試合中: 上 ----- */
+#sc,
+#kills {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-weight: 700;
+}
+#sc,
+.duel #kills {
+  display: none;
+}
+.duel #sc {
+  display: flex;
+}
+#scT {
+  min-width: 108px;
+  padding: 1px 16px 5px;
+  text-align: center;
+  background: #0b1018cc;
+  font-size: 28px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+#scT:empty {
+  visibility: hidden;
+}
+#sc.hot #scT {
+  color: var(--hot);
+}
+.pp {
+  display: inline-flex;
+  gap: 6px;
+  vertical-align: middle;
+}
+.pp u {
+  width: 16px;
+  height: 16px;
+  background: #0b101880;
+  box-shadow: inset 0 0 0 2px #f4efe466;
+}
+.pp .on {
+  background: var(--sun);
+  box-shadow: none;
+}
+#scA .pp {
+  flex-direction: row-reverse;
+}
+#scB .on,
+#vB .on {
+  background: var(--hot);
+}
+#kills b {
+  font:
+    400 30px/1 'Dela Gothic One',
+    sans-serif;
+}
+#sub {
+  position: absolute;
+  top: 66px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+#tip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 96px;
+  text-align: center;
+  font-size: 15px;
+  transition: opacity 1s;
+}
+#big {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 23%;
+  text-align: center;
+  font-size: clamp(24px, 3.6vw, 42px);
+  line-height: 1.25;
+  white-space: pre-line;
+}
+/* ----- 試合中: 左下。体力は目盛り式 ----- */
+#hp {
+  position: absolute;
+  left: clamp(20px, 2.8vw, 44px);
+  bottom: 78px;
+  width: min(330px, 34vw);
+  display: none;
+}
+.duel #hp {
+  display: block;
+}
+#hp > div {
+  position: relative;
+  height: 14px;
+  margin-top: 7px;
+  background: #0b1018b0;
+  transform: skewX(-18deg);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 15 - 3px), #0000 0 calc(100% / 15));
+  mask: repeating-linear-gradient(90deg, #000 0 calc(100% / 15 - 3px), #0000 0 calc(100% / 15));
+}
+#hp u {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.12s;
+}
+#hp #bab {
+  width: 66.67%;
+  height: 11px;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), #0000 0 10%);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), #0000 0 10%);
+}
+#hp #bau {
+  background: #7cc4ff;
+}
+#hp #shb {
+  width: 50%;
+  height: 8px;
+}
+#hp #shu {
+  background: #8ff0e4;
+}
+#bat,
+#hpt {
+  display: none;
+}
+#hp.bare #bab {
+  background: #ff5b3a;
+  animation: bare 0.5s steps(2) infinite;
+}
+#skl {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 12px);
+  font-size: 15px;
+  font-weight: 700;
+}
+/* 能力: キーの札、名前、たまり具合 */
+#ckg {
+  position: absolute;
+  left: clamp(20px, 2.8vw, 44px);
+  bottom: 28px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 12px;
+  align-items: center;
+  justify-content: start;
+  font-size: 15px;
+}
+#ckg b {
+  order: 2;
+}
+#ckg i {
+  order: 1;
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  background: var(--sun);
+  color: var(--deep);
+  font-style: normal;
+  font-weight: 700;
+  text-shadow: none;
+}
+#ckg div {
+  order: 3;
+  position: relative;
+  width: 190px;
+  height: 5px;
+  background: #0b1018b0;
+}
+#ckg u {
+  display: block;
+  height: 100%;
+  background: var(--sun);
+}
+#ckg s {
+  position: absolute;
+  left: 25%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #fff;
+}
+#ckg.on i,
+#ckg.on u {
+  background: #8ff0e4;
+}
+#ckg.no i {
+  background: #0b1018c0;
+  color: #f4efe488;
+}
+#ckg.no b {
+  opacity: 0.75;
+}
+#ckg.no u {
+  background: #f4efe4a0;
+}
+#ckg.f s {
+  display: none;
+}
+#in {
+  display: none;
+  position: absolute;
+  left: clamp(20px, 2.8vw, 44px);
+  bottom: 136px;
+  font-size: 13px;
+}
+.keys #in {
+  display: block;
+}
+/* ----- 試合中: 右下 ----- */
+#arms {
+  position: absolute;
+  right: clamp(20px, 2.8vw, 44px);
+  bottom: 26px;
+  text-align: right;
+  font-weight: 700;
+}
+#amr {
+  line-height: 1;
+  white-space: nowrap;
+}
+#am {
+  font-size: clamp(64px, 11vh, 104px);
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+#am.w {
+  font-size: clamp(34px, 6vh, 54px);
+}
+#ax {
+  display: none;
+}
+#an {
+  margin-top: 4px;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.low #am {
+  color: var(--sun);
+}
+.crit #am {
+  color: var(--hot);
+  animation: bl 0.5s steps(2, jump-none) infinite;
+}
+#slots {
+  display: flex;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 8px;
+}
+#slots div {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 42px;
+  padding: 3px 4px 2px;
+  background: #0b1018b0;
+  font-size: 12px;
+  line-height: 1;
+  text-shadow: none;
+}
+#slots div::before {
+  content: attr(data-n);
+  opacity: 0.75;
+}
+#slots svg {
+  width: 48px;
+  height: 19px;
+  fill: currentColor;
+}
+#slots span {
+  display: none;
+}
+#slots [data-s] {
+  width: auto;
+  height: auto;
+}
+#slots [data-s] span {
+  display: block;
+  padding: 2px 4px;
+}
+#slots .on {
+  background: var(--sun);
+  color: var(--deep);
+}
+#slots .no {
+  opacity: 0.35;
+}
+/* ----- ラウンド前の対面 ----- */
+#vsb {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(0deg, #0b1018f0, #0b101800 46%);
+}
+.vs #hud {
+  visibility: hidden !important;
+}
+#vR {
+  z-index: 1;
+  position: absolute;
+  left: 50%;
+  top: 5vh;
+  padding: 2px 34px 8px;
+  background: var(--deep);
+  font-size: clamp(32px, 7.6vh, 72px);
+  line-height: 1.2;
+  white-space: nowrap;
+  translate: -50% 0;
+  animation: vsR 0.35s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes vsR {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+#vsb .sl {
+  position: absolute;
+  left: 50%;
+  top: -10%;
+  width: clamp(8px, 0.8vw, 14px);
+  height: 120%;
+  margin-left: -5px;
+  background: var(--sun);
+  transform: rotate(12deg);
+  animation: vsS 0.3s 0.12s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+@keyframes vsS {
+  from {
+    transform: rotate(12deg) scaleY(0);
+  }
+}
+#vA,
+#vB {
+  position: absolute;
+  bottom: 7vh;
+  left: 5vw;
+  font-weight: 700;
+  font-size: 20px;
+  animation: inL 0.45s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+#vB {
+  left: auto;
+  right: 5vw;
+  text-align: right;
+  animation-name: inR;
+}
+@keyframes inR {
+  from {
+    opacity: 0;
+    transform: translateX(46px);
+  }
+}
+#vsb .bdg {
+  width: 72px;
+  height: 72px;
+  margin: 0;
+}
+#vA .bdg polygon {
+  fill: var(--sun);
+}
+#vB .bdg {
+  margin-left: auto;
+}
+#vB .bdg polygon {
+  fill: var(--hot);
+}
+#vsb b {
+  display: block;
+  font:
+    400 clamp(36px, 9vh, 86px)/1.15 'Dela Gothic One',
+    sans-serif;
+}
+#vsb span {
+  margin-right: 16px;
+}
+#vB p {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+}
+#vB span {
+  margin: 0 0 0 16px;
+}
+#vB .pp {
+  flex-direction: row-reverse;
+}
+/* ----- 決着の帯 ----- */
+#band {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 35vh;
+  height: 26vh;
+  min-height: 150px;
+  padding: 0 7vw;
+  display: flex;
+  align-items: center;
+  gap: 4vw;
+  pointer-events: none;
+  background: #0b1018f0;
+  clip-path: polygon(0 12%, 100% 0, 100% 88%, 0 100%);
+  box-shadow: 0 0 0 100vmax #0b101855;
+  animation: bnd 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes bnd {
+  from {
+    transform: scaleY(0);
+  }
+}
+#band > * {
+  animation: inL 0.4s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+#band b {
+  font-size: clamp(48px, 12.5vh, 118px);
+  line-height: 1.1;
+  color: var(--hot);
+}
+#band.w #bdT {
+  color: var(--sun);
+}
+#band p {
+  font-weight: 700;
+  font-size: clamp(16px, 3.1vh, 28px);
+  line-height: 1.6;
+}
+#band span {
+  display: block;
+}
+#bd2 {
+  opacity: 0.75;
+}
+#band .n {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  animation-name: inR;
+}
+#band .n b {
+  color: var(--ink);
+}
+#band .n #bdA {
+  color: var(--sun);
+}
+#band i {
+  padding: 0 2vw;
+  font-size: 40px;
+  opacity: 0.5;
+}
+/* ----- 勝者 ----- */
+#rw {
+  font-size: clamp(76px, min(14vw, 25vh), 228px);
+  line-height: 1;
+  color: var(--hot);
+  animation: rw 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.w #rw {
+  color: var(--sun);
+}
+@keyframes rw {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+    transform-origin: 0 50%;
+  }
+}
+#rm {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 2vh 0;
+  font:
+    400 clamp(24px, 5.6vh, 50px)/1.2 'Dela Gothic One',
+    sans-serif;
+}
+#rm b {
+  font-weight: 400;
+}
+#rm .bdg {
+  width: 1.3em;
+  height: 1.3em;
+}
+#rm .bdg polygon {
+  fill: var(--ink);
+}
+#rm span {
+  margin-left: 22px;
+}
+#rm i {
+  font-style: normal;
+  color: var(--sun);
+}
+#rt {
+  width: min(460px, 88vw);
+  border-collapse: collapse;
+  font-size: 18px;
+  font-weight: 700;
+}
+#rt tr {
+  border-top: 2px solid #f4efe42e;
+}
+#rt td {
+  padding: clamp(4px, 1.1vh, 10px) 0;
+}
+#rt td:first-child {
+  opacity: 0.75;
+}
+#rt td:last-child {
+  text-align: right;
+}
+#rd {
+  margin: 8px 0 18px;
+}
+#rd summary {
+  width: max-content;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0.8;
+  cursor: pointer;
+}
+#stat {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  width: min(720px, 90vw);
+  max-height: 26vh;
+  padding: 12px 16px;
+  overflow-y: auto;
+  background: #0b1018d8;
+}
+#stat h3 {
+  font-size: 14px;
+}
+#stat p {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr) 2.4em;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+#stat i {
+  height: 8px;
+  background: #ffffff24;
+}
+#stat u {
+  display: block;
+  height: 100%;
+  background: var(--sun);
+}
+#stat div + div u {
+  background: var(--hot);
+}
+#stat b {
+  text-align: right;
+}
+@media (max-height: 640px) {
+  #slots div {
+    height: 36px;
+  }
+  dl {
+    max-height: 34vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu *,
+  #vsb *,
+  #band,
+  #band *,
+  #hp #bab {
+    animation: none !important;
+  }
+}

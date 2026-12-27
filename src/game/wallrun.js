@@ -128,6 +128,7 @@ function wallRun(dt, fz, ok) {
   const a = damp(v.x * w.d.x + v.z * w.d.z, WALL.v / kg, 5, dt),
     /* 隙間があれば壁へ寄せる */
     q = clamp(h.g * 12, 0, 30);
+  MYS.wall += Math.abs(a) * dt;
   v.x = w.d.x * a - h.x * q;
   v.z = w.d.z * a - h.z * q;
   v.y = damp(v.y, slip ? -34 : 0, slip ? 3.2 : 2.6, dt);

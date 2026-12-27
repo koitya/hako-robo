@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
 <script>
 /* 版の番号。src の中を直して公開するたびに 1 上げる(2人の版が違うと、対戦前に更新を案内する) */
-const VER = 103;
+const VER = 104;
 /* 読み込みの見張り。部品が1つでも欠けたり、古い index.html が残っていたりすると、ボタンが効かなくなる。
    気づいたら自動で読み直し、それでもだめなら理由を画面に出す */
 const LOST = [];
@@ -42,7 +42,7 @@ addEventListener('error', e => {
   if (loaded) trouble(t);
 });
 document.write('<script src="src/ver.js?t=' + Date.now() + '" onerror="LOST.push(\'ver\')"><\/script>');
-for(const f of['style','garage'])document.write('<link rel="stylesheet" href="src/'+f+'.css?v='+VER+'">');
+for(const f of['style','ui','garage'])document.write('<link rel="stylesheet" href="src/'+f+'.css?v='+VER+'">');
 </script>
 </head><body>
 <script>if (typeof LATEST === 'number' && LATEST !== VER) stale = reload1('古い画面(版' + VER + ')が残っている。Ctrl+F5 で読み直してね');</script>
@@ -55,23 +55,30 @@ for(const f of['style','garage'])document.write('<link rel="stylesheet" href="sr
   <path class="ra" d="M60 60A85 85 0 0 0 60-60" stroke="#20304a88" stroke-width="9"/><path id="gA" class="ra" d="M60 60A85 85 0 0 0 60-60" stroke="#8ff0e4" stroke-width="6" pathLength="100"/><text id="gT" x="93" y="9" fill="#fff6e6" font-size="27" font-weight="700"></text>
   <path id="gB" d="M-60 60A85 85 0 0 1-60-60" stroke="#ffcf4a" stroke-width="6" pathLength="100"/>
  </svg>
+ <div id="sc"><span id="scA"></span><b id="scT"></b><span id="scB"></span></div>
  <p id="kills"><span id="kl">撃破</span><b id="kn">0</b><span id="kr" style="margin-left:10px"></span></p>
- <p id="sub" style="position:absolute;top:66px;left:0;right:0;text-align:center"></p><div id="fog"></div><p id="phn">観賞カメラ: マウスで回す / ホイールで寄る / クリックで迷彩の切り替え(スナイパー) / Pで戻る</p><div id="ouch"></div><div id="zap"></div>
- <div id="arms"><p id="amr"><span id="am"></span><span id="ax"></span></p><div id="slots"></div></div><p id="in"></p><div id="ckg" hidden><b></b><div><u></u><s></s></div></div><div id="fpv" hidden><i></i><i></i><i></i><i></i><b id="fp1"></b><b id="fp2"></b><span>クリック 起爆 / 右クリック 中止 / Shift 加速</span></div><div id="rush"></div><p id="big"></p><div id="hp"><span id="bat"></span><div id="bab"><u id="bau"></u></div>本体 <span id="hpt"></span><div><u id="hpu"></u></div><div id="shb" hidden><u id="shu"></u></div><p id="skl"></p></div>
+ <p id="sub"></p><div id="fog"></div><p id="phn">観賞カメラ: マウスで回す / ホイールで寄る / クリックで迷彩の切り替え(スナイパー) / Pで戻る</p><div id="ouch"></div><div id="zap"></div>
+ <div id="arms"><p id="amr"><span id="am"></span><span id="ax"></span></p><p id="an"></p><div id="slots"></div></div><p id="in"></p><div id="ckg" hidden><b></b><i>C</i><div><u></u><s></s></div></div><div id="fpv" hidden><i></i><i></i><i></i><i></i><b id="fp1"></b><b id="fp2"></b><span>クリック 起爆 / 右クリック 中止 / Shift 加速</span></div><div id="rush"></div><p id="big"></p><div id="hp"><span id="bat"></span><div id="bab"><u id="bau"></u></div><span id="hpt"></span><div id="hpb"><u id="hpu"></u></div><div id="shb" hidden><u id="shu"></u></div><p id="skl"></p></div>
  <svg id="dirs" viewBox="-200 -200 400 400"><path d="M-34-150Q0-168 34-150L22-139Q0-152-22-139Z"/><path d="M-34-150Q0-168 34-150L22-139Q0-152-22-139Z"/><path d="M-34-150Q0-168 34-150L22-139Q0-152-22-139Z"/><path d="M-34-150Q0-168 34-150L22-139Q0-152-22-139Z"/></svg><div id="lock"></div><div id="lead"></div><div id="hitdot"></div><div id="mark"><i></i><s><u id="mh"></u></s><span id="md"></span></div>
  <p id="tip">左の黄色い弧がエネルギー。スペース長押しで上昇、Shiftでダッシュ。空中のShiftは見ている方向へ飛ぶ</p>
 </div>
+<div id="vsb" hidden><p id="vR"></p><i class="sl"></i><div id="vA"></div><div id="vB"></div></div>
+<div id="band" hidden><b id="bdT"></b><p><span id="bd1"></span><span id="bd2"></span></p><p class="n"><b id="bdA"></b><i>-</i><b id="bdB"></b></p></div>
 <div id="menu">
  <section id="title">
-  <h1>箱ロボ<br>市街戦</h1>
-  <div class="row"><label for="name">名前</label><input id="name" maxlength="10" autocomplete="off" placeholder="ロボ太郎"></div>
-  <div class="row"><button id="vs">友達と対戦</button><button id="com">COMと対戦</button><button id="solo" class="sub">的で練習</button><button id="cus0" class="sub">機体を組む</button><button id="how" class="sub" aria-expanded="false">操作方法</button></div>
+  <h1>箱ロボ<b>市街戦</b></h1>
+  <nav class="mn"><button id="vs">友達と対戦</button><button id="com" aria-expanded="false">COMと対戦</button><div id="lvs" hidden><button data-l="0">弱い</button><button data-l="1">普通</button><button data-l="2">強い</button><button data-l="3">鬼</button></div><button id="solo">的で練習</button><button id="cus0">機体を組む</button><button id="how">設定・操作</button></nav>
   <div class="mpk"><b>マップ</b></div>
-  <div id="lvs" class="row" hidden><b>強さ</b><button data-l="0" class="sub">弱い</button><button data-l="1" class="sub">普通</button><button data-l="2" class="sub">強い</button><button data-l="3" class="sub">鬼</button></div>
-  <dl id="keys" hidden><dt>WASD</dt><dd>歩く</dd><dt>スペース</dt><dd>ジャンプ。押し続けるか、空中で押し直すと、そのまま上へ噴かす。離すと落下。Shiftと同時に押すと斜めに飛ぶ</dd><dt>Shift</dt><dd>押した瞬間に大きく踏み出し、押している間はWASDの向きへ滑り続ける。空中では見ている方向へ、上にも下にも飛ぶ。空中で下を向いて押すと急降下。連撃を食らっている時は抜け出し</dd><dt>壁走り</dt><dd>空中でWを押したまま壁沿いに触れると、壁に張り付いて約3秒走る。走っている間にスペースで、反対側の斜め上へ跳ぶ。向かいの壁へ渡れば、また走れる。エネルギーは使わない</dd><dt>カスタム機</dt><dd>メインとサブは試合前の画面で選ぶ。ホイールでメイン・サブ・グレネードを持ち替え。Cで肩武器(もう一度で戻す)。盾を付けると右クリックで構えたまま撃てる。四脚ディスクは左クリックでメイン、右クリックでサブ</dd><dt>ホイール</dt><dd>武器を切り替え。1 固有銃、2 遠・中距離、3 近距離の銃、4 近接、5 グレネード。グレネードもホイールで選べる</dd><dt>左クリック</dt><dd>攻撃。鉄球、チャージ砲、パイルバンカーは長押しして離す</dd><dt>F / マウス横</dt><dd>すぐ近接。当てながら連打で連撃、終わると銃に戻る</dd><dt>右クリック</dt><dd>狙う(バズーカは捉え続けるとロックオン)。ガード機は盾。ピストルかウージーなら構えたまま撃てる</dd><dt>C(ガード機)</dt><dd>ちょい押しで盾投げ、長押しして離すと衝撃波</dd><dt>C(白磁)</dt><dd>光学迷彩を使う・解く。解いた後は、画面中央の下のゲージが満タンになるまで使えない</dd><dt>C(鈴蘭)</dt><dd>足元に鈴の花を置く。輪の中にいる間だけ回復する</dd><dt>C(急襲)</dt><dd>両腕の使い捨ての砲を1発ずつ撃つ。撃ち終わった後に押すと、背中の加速器を切り離す</dd><dt>C(潜り・重装・将)</dt><dd>脱ぐ前は硬くて鈍い。本体が6割を切ると、装甲を脱げるようになる。立ち止まったまま、足から順に約2秒かけて外れる(その間は動けない)。脱ぐと一気に速くなるが、もろくなる。1ラウンドに1回だけで、元には戻せない。的の練習では、いつでも何度でも脱いだり着直したりできる</dd><dt>C(砕氷)</dt><dd>盾を前に構えて一直線に突っ込む。正面の弾はほとんど効かないが、横と後ろは守れない</dd><dt>シールド</dt><dd>耐久の4割は青いシールド。しばらく撃たれなければ、ゆっくり戻る。本体の傷は、回復スポットでしか治らない</dd><dt>団子</dt><dd>地面のShiftで丸まって転がる。壁へ歩くとそのまま登り、上下左右に歩ける。スペースで壁から離れる。Cは跳ね返る体当たり。丸まっている間は撃てない</dd><dt>E(カスタム機)</dt><dd>チップの特殊能力。ワイヤーは押している間つながる。チップは試合前の武器選びの画面で替える</dd><dt>自爆ドローン</dt><dd>左クリックで背中から発進、もう一度クリックで起爆、右クリックで中止。Shift 加速、スペース 上昇</dd><dt>R</dt><dd>リロード</dd><dt>T</dt><dd>一人称視点と、後ろからの視点を切り替える</dd><dt>P</dt><dd>観賞カメラ(練習のみ)</dd><dt>Q</dt><dd>グレネードを持つ。左クリック長押しで狙い、離すと投げる。もう一度Qでしまう</dd></dl>
+ </section>
+ <section id="opt" hidden>
+  <h2>設定・操作</h2>
+  <div class="ob"><div class="ol"><label>マウスの感度<input id="oS" type="range" min="20" max="300" step="5"><output id="oSn"></output></label><label>音量<input id="oV" type="range" min="0" max="150" step="5"><output id="oVn"></output></label><label class="ck"><input id="oK" type="checkbox">押しているキーを試合中に表示する</label></div>
+  <dl id="keys"><dt>WASD</dt><dd>歩く</dd><dt>スペース</dt><dd>ジャンプ。押し続けるか、空中で押し直すと、そのまま上へ噴かす。離すと落下。Shiftと同時に押すと斜めに飛ぶ</dd><dt>Shift</dt><dd>押した瞬間に大きく踏み出し、押している間はWASDの向きへ滑り続ける。空中では見ている方向へ、上にも下にも飛ぶ。空中で下を向いて押すと急降下。連撃を食らっている時は抜け出し</dd><dt>壁走り</dt><dd>空中でWを押したまま壁沿いに触れると、壁に張り付いて約3秒走る。走っている間にスペースで、反対側の斜め上へ跳ぶ。向かいの壁へ渡れば、また走れる。エネルギーは使わない</dd><dt>カスタム機</dt><dd>メインとサブは試合前の画面で選ぶ。ホイールでメイン・サブ・グレネードを持ち替え。Cで肩武器(もう一度で戻す)。盾を付けると右クリックで構えたまま撃てる。四脚ディスクは左クリックでメイン、右クリックでサブ</dd><dt>ホイール</dt><dd>武器を切り替え。1 固有銃、2 遠・中距離、3 近距離の銃、4 近接、5 グレネード。グレネードもホイールで選べる</dd><dt>左クリック</dt><dd>攻撃。鉄球、チャージ砲、パイルバンカーは長押しして離す</dd><dt>F / マウス横</dt><dd>すぐ近接。当てながら連打で連撃、終わると銃に戻る</dd><dt>右クリック</dt><dd>狙う(バズーカは捉え続けるとロックオン)。ガード機は盾。ピストルかウージーなら構えたまま撃てる</dd><dt>C(ガード機)</dt><dd>ちょい押しで盾投げ、長押しして離すと衝撃波</dd><dt>C(白磁)</dt><dd>光学迷彩を使う・解く。解いた後は、左下のゲージが満タンになるまで使えない</dd><dt>C(鈴蘭)</dt><dd>足元に鈴の花を置く。輪の中にいる間だけ回復する</dd><dt>C(急襲)</dt><dd>両腕の使い捨ての砲を1発ずつ撃つ。撃ち終わった後に押すと、背中の加速器を切り離す</dd><dt>C(潜り・重装・将)</dt><dd>脱ぐ前は硬くて鈍い。本体が6割を切ると、装甲を脱げるようになる。立ち止まったまま、足から順に約2秒かけて外れる(その間は動けない)。脱ぐと一気に速くなるが、もろくなる。1ラウンドに1回だけで、元には戻せない。的の練習では、いつでも何度でも脱いだり着直したりできる</dd><dt>C(砕氷)</dt><dd>盾を前に構えて一直線に突っ込む。正面の弾はほとんど効かないが、横と後ろは守れない</dd><dt>シールド</dt><dd>耐久の4割は青いシールド。しばらく撃たれなければ、ゆっくり戻る。本体の傷は、回復スポットでしか治らない</dd><dt>団子</dt><dd>地面のShiftで丸まって転がる。壁へ歩くとそのまま登り、上下左右に歩ける。スペースで壁から離れる。Cは跳ね返る体当たり。丸まっている間は撃てない</dd><dt>E(カスタム機)</dt><dd>チップの特殊能力。ワイヤーは押している間つながる。チップは試合前の武器選びの画面で替える</dd><dt>自爆ドローン</dt><dd>左クリックで背中から発進、もう一度クリックで起爆、右クリックで中止。Shift 加速、スペース 上昇</dd><dt>R</dt><dd>リロード</dd><dt>T</dt><dd>一人称視点と、後ろからの視点を切り替える</dd><dt>P</dt><dd>観賞カメラ(練習のみ)</dd><dt>Q</dt><dd>グレネードを持つ。左クリック長押しで狙い、離すと投げる。もう一度Qでしまう</dd></dl></div>
+  <button id="oback">戻る</button>
  </section>
  <section id="match" hidden>
   <h2>友達と対戦</h2>
+  <div class="row"><label for="name">名前</label><input id="name" maxlength="10" autocomplete="off" placeholder="ロボ太郎"></div>
   <div id="lob" class="two"><div><h3>部屋を作る</h3><p>合言葉が出るので、友達に送る</p><button id="make">部屋を作る</button></div>
   <div><h3>部屋に入る</h3><p>友達からもらった合言葉を入れる</p><div class="row"><input id="code" maxlength="4" autocomplete="off" placeholder="合言葉" aria-label="合言葉"><button id="join">入る</button></div></div></div>
   <div id="wait" hidden><p>この合言葉を友達に送ってね</p><p id="room"></p><button id="copy">招待リンクをコピー</button></div>
@@ -110,7 +117,12 @@ for(const f of['style','garage'])document.write('<link rel="stylesheet" href="sr
   <div class="act"><button id="aback" class="sub">ロボ選択に戻る</button><button id="aok">出撃準備よし</button></div>
  </section>
  <section id="ready" hidden>
-  <p id="head"></p><div id="stat" hidden></div><div class="row"><button id="go">出撃</button><button id="chg" class="sub">装備を変える</button><button class="sub quit">抜ける</button></div>
+  <p id="head"></p><div class="row"><button id="go">出撃</button><button id="chg" class="sub">装備を変える</button><button id="how2" class="sub">設定・操作</button><button class="sub quit">抜ける</button></div>
+ </section>
+ <section id="res" hidden>
+  <p id="rw"></p><div id="rm"></div><table id="rt"></table>
+  <details id="rd"><summary>武器ごとのダメージ</summary><div id="stat"></div></details>
+  <div class="row"><button id="reA">もう一回</button><button id="reB" class="sub">機体を替える</button><button class="sub quit">抜ける</button></div>
  </section>
  <p id="src">渋谷マップ: 国土交通省 Project PLATEAU、国土地理院 標高タイル、<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> のデータを加工</p>
  <p id="msg" role="status">PCのキーボードとマウス専用。音が出ます</p>
@@ -186,6 +198,7 @@ for(const f of[
  'ui/hud',
  'ui/launch',
  'ui/fpv',
+ 'ui/stage',
  'main'
 ])if(!stale)document.write('<script src="src/'+f+'.js?v='+VER+'" onerror="LOST.push(\''+f+'\')"><\/script>');
 </script>

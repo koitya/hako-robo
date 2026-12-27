@@ -5,6 +5,11 @@ function tick(dt) {
   }
   /* 相手へ送る位置が、いつの物か */
   net.tk = performance.now();
+  if (STG.tick(dt)) {
+    camera(dt);
+    cam.updateMatrixWorld();
+    return;
+  }
   if (LAUNCH.tick(dt)) {
     me.started = true;
     return;
@@ -18,6 +23,7 @@ function tick(dt) {
     stop -= u;
     r = r - u + u * 0.04;
   }
+  if (net.on) r *= slow();
   holdTick(dt);
   if (sim) for (let n = Math.ceil(r / 0.0167 - 0.01), i = 0; i < n; i++) step(r / n);
   else if (!me.started) {
@@ -46,6 +52,12 @@ function draw() {
   if (hangar()) {
     halfShadow();
     ren.render(hg, hcam);
+    ren.shadowMap.autoUpdate = true;
+    return;
+  }
+  if (STG.on) {
+    halfShadow();
+    ren.render(scene, cam);
     ren.shadowMap.autoUpdate = true;
     return;
   }
@@ -97,7 +109,7 @@ const fineSet = k => {
   ren.setPixelRatio(FINE.top * k);
 };
 function fine(ms) {
-  if (FINE.off || document.hidden || !(playing || hangar()) || LAUNCH.on || ms > 200) return;
+  if (FINE.off || document.hidden || !(playing || hangar() || STG.on) || LAUNCH.on || ms > 200) return;
   FINE.t += ms;
   FINE.n++;
   if (FINE.t < 1500) return;
@@ -109,7 +121,8 @@ function fine(ms) {
     return;
   }
   FINE.was = 0;
-  if (a > 19.6 && FINE.k > 0.62) {
+  if (a > 19.6 && !DET.off) detOff();
+  else if (a > 19.6 && FINE.k > 0.62) {
     FINE.was = a;
     fineSet(FINE.k * 0.85);
   }
@@ -127,7 +140,7 @@ const loop = t => {
   fine(t - last);
   const dt = clamp((t - last) / 1000, 0, 0.05);
   last = t;
-  if (playing || net.on || !me.started || hangar()) {
+  if (playing || net.on || !me.started || hangar() || STG.on || ['title', 'match', 'opt'].includes(scr)) {
     tick(dt);
     draw();
   }
@@ -136,6 +149,7 @@ requestAnimationFrame(loop);
 /* 開発用: コンソールから調整できる */
 window.game = {
   LAUNCH,
+  STG,
   theirs,
   CUS,
   LOOKS,

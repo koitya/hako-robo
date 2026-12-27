@@ -568,6 +568,7 @@ $('chg').onclick = () => {
 };
 $('com').onclick = () => {
   $('lvs').hidden = !$('lvs').hidden;
+  $('com').setAttribute('aria-expanded', !$('lvs').hidden);
 };
 for (const b of $('lvs').querySelectorAll('button'))
   b.onclick = () => {
@@ -579,11 +580,6 @@ $('vs').onclick = () => {
   audio();
   show('match');
   say('');
-};
-$('how').onclick = () => {
-  const h = $('keys').hidden;
-  $('keys').hidden = !h;
-  $('how').setAttribute('aria-expanded', h);
 };
 addEventListener('keydown', e => {
   if (playing || e.repeat || e.target.tagName === 'INPUT') return;

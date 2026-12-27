@@ -1,0 +1,311 @@
+/* ===== 見せ場 =====
+   試合の外で、機体を街に立たせて見せる場面。
+   title=タイトル、vs=ラウンド前の対面、win=試合後の勝者。
+   場面の間は、いつもの更新(step)を止めて、専用の姿勢とカメラで描く */
+const STG = (() => {
+  /* 機体の立つ場所と、機体から見たカメラの向き。景色に奥行きがあって、顔に日が当たる所を選んである */
+  const AT = {
+    city: [-351, 0, -119, 5.24],
+    towers: [-293, 0, -3, 5.24],
+    shibuya: [-24, 7.72, -24, 5.24],
+    wild: [-148, 14, -61, 5.24],
+    moon: [316, 0, 26, 5.76],
+    orbit: [-160, 150, 225, 5.24]
+  };
+  const VS = 2.7,
+    A = { ...hm, pos: V(), vel: V() },
+    B = { ...hm, pos: V(), vel: V() },
+    at = V(),
+    f = V(),
+    s = V(),
+    ease = q => 1 - (1 - clamp(q, 0, 1)) ** 3;
+  let mode = '',
+    t = 0,
+    left = 0,
+    who = 0;
+  const titled = () => !net.on && ['title', 'match', 'opt'].includes(scr) && !(scr === 'opt' && optBack !== 'title');
+  /* 前の試合の名残(分身・相棒・変形など)を片付けて、素の機体に戻す */
+  const clean = () => {
+    for (const i of [0, 1]) {
+      ptnOff(i);
+      bunOff(i);
+    }
+    my.fw = op.fw = 0;
+    raidNew(me);
+    raidNew(ri);
+    skin(my, null);
+    skin(op, null);
+    ghost(false);
+    op.ham.visible = op.disk.visible = op.dr.visible = false;
+    for (const q of [A, B]) Object.assign(q, { pitch: 0, ads: 0, recoil: 0, rel: 0, sw: 0, mel: null, legYaw: 0 });
+    photo = false;
+  };
+  const spot = () => {
+    const q = AT[mapId] || AT.city;
+    at.set(q[0], q[1], q[2]);
+    f.set(Math.sin(q[3]), 0, Math.cos(q[3]));
+    s.set(f.z, 0, -f.x);
+    return q[3] + PI;
+  };
+  const stand = (q, m, yaw, off) => {
+    q.mech = m;
+    q.wep = handM(m);
+    q.pos.copy(at).addScaledVector(s, off);
+    q.ground = !MP.zero;
+    q.yaw = yaw;
+    if (!q.on) q.face = yaw;
+    q.on = true;
+  };
+  function enter(m) {
+    if (mode === m) return;
+    mode = m;
+    t = 0;
+    A.on = B.on = false;
+    clean();
+  }
+  function leave() {
+    if (!mode) return;
+    mode = '';
+    op.root.visible = net.on && ri.alive;
+    if (!net.on) for (const q of dummies) q.o.visible = q.alive;
+    my.root.visible = true;
+  }
+  /* 対面が終わったら、出撃の演出へ */
+  function vs(sec) {
+    left = sec;
+    enter('vs');
+    const a = ME(),
+      card = (id, m, n, won) => {
+        const e = $(id);
+        e.innerHTML = `${badge(m === 'cuo' ? 'cus' : m)}<b></b><p><span></span>${pips(won)}</p>`;
+        e.querySelector('b').textContent =
+          m === 'cus' ? CUS.mine().name || 'カスタム' : m === 'cuo' ? 'カスタム' : MECHS[m].name;
+        e.querySelector('span').textContent = n;
+      };
+    card('vA', ref.mech[a], '自分', ref.score[a]);
+    card('vB', ref.mech[1 - a], net.name, ref.score[1 - a]);
+    $('vR').textContent = 'ラウンド ' + ref.round;
+    $('vsb').hidden = false;
+    document.body.classList.add('vs');
+    hiss('bandpass', 300, 2600, 0.4, 0.5);
+    tone('sine', 90, 45, 0.5, 0.5);
+    setTimeout(
+      () => mode === 'vs' && (tone('square', 130, 60, 0.18, 0.3), hiss('highpass', 2500, 900, 0.25, 0.4)),
+      380
+    );
+  }
+  function vsEnd() {
+    $('vsb').hidden = true;
+    document.body.classList.remove('vs');
+    leave();
+  }
+  function win(w) {
+    who = w;
+    mode = '';
+    enter('win');
+    tone('square', 392, 392, 0.14, 0.16);
+    setTimeout(() => tone('square', 523, 523, 0.14, 0.16), 140);
+    setTimeout(() => tone('square', w === ME() ? 784 : 330, w === ME() ? 784 : 262, 0.5, 0.18), 280);
+  }
+  /* true の間は、場面の側で動かす */
+  function tick(dt) {
+    if (mode === 'vs' && (!net.on || ref.phase !== 'count')) vsEnd();
+    if (mode === 'win' && (!net.on || ref.phase !== 'over')) leave();
+    if (titled()) enter('title');
+    else if (mode === 'title') leave();
+    if (!mode) return false;
+    t += dt;
+    time += dt;
+    const y = spot();
+    for (const q of dummies) q.o.visible = false;
+    if (mode === 'title') {
+      stand(A, kit.mech, y - 0.25 + Math.sin(t * 0.3) * 0.12, 0);
+      A.pitch = Math.sin(t * 0.45) * 0.08;
+      pose(my, A, dt, false, 0, 0);
+      my.root.visible = true;
+      op.root.visible = false;
+    } else if (mode === 'vs') {
+      const a = ME(),
+        g = 26 * (1 - ease(t / 0.55));
+      stand(A, kit.mech, y + 0.62, -11 - g);
+      stand(B, theirs.mech, y - 0.62, 11 + g);
+      pose(my, A, dt, false, 0, 0);
+      pose(op, B, dt, false, 0, 0);
+      my.root.visible = op.root.visible = true;
+      if (t >= VS) {
+        vsEnd();
+        LAUNCH.start(left - VS);
+        return false;
+      }
+    } else {
+      const mine = who === ME(),
+        q = mine ? A : B,
+        b = mine ? my : op;
+      stand(q, mine ? kit.mech : theirs.mech, y - 0.2, 0);
+      /* 決めポーズ: 前へ構えてから、武器を空へ突き上げる */
+      const k = clamp((t - 0.55) / 0.35, 0, 1);
+      q.ads = t > 0.15 ? 0.3 : 0;
+      q.pitch = 1.02 * k * k * (3 - 2 * k) + Math.sin(t * 1.1) * 0.02 * k;
+      pose(b, q, dt, false, 0, 0);
+      my.root.visible = mine;
+      op.root.visible = !mine;
+    }
+    return true;
+  }
+  /* 場面のカメラ。機体は画面の右寄りに立つ */
+  function view() {
+    const wide = innerWidth / innerHeight > 1.25 ? 1 : 0;
+    if (mode === 'vs') {
+      const d = 45 - 6 * ease(t / 0.7) - t * 0.9;
+      cam.position.copy(at).addScaledVector(f, d);
+      cam.position.y += 5.5;
+      tmp.copy(at);
+      tmp.y += 10.5;
+      cam.fov = 40;
+    } else {
+      const w = mode === 'win',
+        a = w ? -0.5 + 0.5 * ease(t / 1.6) + Math.sin(Math.max(0, t - 1.6) * 0.16) * 0.12 : Math.sin(t * 0.13) * 0.09,
+        d = w ? 31 - 4 * ease(t / 1.6) : 27;
+      tmp2.copy(f).applyAxisAngle(tmp.set(0, 1, 0), a);
+      cam.position
+        .copy(at)
+        .addScaledVector(tmp2, d)
+        .addScaledVector(s, -6 * wide);
+      cam.position.y += w ? 2.6 : 3.6;
+      tmp.copy(at).addScaledVector(s, -7 * wide);
+      tmp.y += w ? 12.5 : 11;
+      cam.fov = wide ? 48 : 62;
+    }
+    cam.updateProjectionMatrix();
+    cam.lookAt(tmp);
+  }
+  return {
+    vs,
+    win,
+    tick,
+    view,
+    VS,
+    at,
+    get on() {
+      return !!mode;
+    },
+    get mode() {
+      return mode;
+    }
+  };
+})();
+/* 取ったラウンドの数。勝ちに必要な数だけ、四角を並べる */
+const pips = n =>
+  `<i class="pp">${Array.from({ length: Math.max(TUNE.winAt, n | 0) }, (_, i) => `<u${i < n ? ' class="on"' : ''}></u>`).join('')}</i>`;
+/* ----- 自分の記録(試合後に見せる) ----- */
+const MYS = { shot: 0, hit: 0, wall: 0, n: -1 },
+  mysNew = () => Object.assign(MYS, { shot: 0, hit: 0, wall: 0, n: -1 });
+/* 散弾や連装は、引き金1回で1発と数える */
+const mysHit = s => {
+  if (s.n === MYS.n) return;
+  MYS.n = s.n;
+  MYS.hit++;
+};
+/* ----- ラウンドの決着: 少しスローになり、帯で見せる ----- */
+const BND = { k: '', t0: -9e9 };
+const slow = () => {
+  const q = (performance.now() - BND.t0) / 1000;
+  return q > 1.15 ? 1 : lerp(0.22, 1, clamp((q - 0.7) / 0.45, 0, 1));
+};
+function bandShow(r) {
+  const a = ME(),
+    won = r.win === a,
+    w = r.win,
+    hp = Math.ceil(num(r.hp[w], 500) + num(r.bar[w], 500));
+  BND.t0 = performance.now();
+  $('bdT').textContent = won ? '撃破' : '大破';
+  $('bd1').textContent = 'ラウンド ' + r.round + (won ? ' を取った' : ' を取られた');
+  $('bd2').textContent =
+    (BND.k === 'ring' ? 'リングの外で力尽きた' : BND.k ? 'とどめ ' + dmgName(BND.k) : '') + ' / 残り体力 ' + hp;
+  $('bdA').textContent = r.score[a] | 0;
+  $('bdB').textContent = r.score[1 - a] | 0;
+  $('band').className = won ? 'w' : '';
+  $('band').hidden = false;
+  tone('sine', 110, 40, 0.7, 0.5);
+  hiss('lowpass', 1800, 120, 0.6, 0.5);
+  setTimeout(() => tone('square', won ? 660 : 220, won ? 880 : 165, 0.22, 0.14), 520);
+}
+const bandOff = () => ($('band').hidden = true);
+/* ----- 試合後の画面 ----- */
+function resShow(r) {
+  const a = ME(),
+    w = r.win === a,
+    m = r.mech[r.win],
+    L = Object.entries((r.log && r.log[a]) || {})
+      .map(([k, v]) => [k, num(v, 99999)])
+      .sort((x, y) => y[1] - x[1]),
+    row = (n, v) => `<tr><td>${n}</td><td>${v}</td></tr>`;
+  $('rw').textContent = w ? '勝利' : '敗北';
+  $('res').className = w ? 'w' : '';
+  $('rm').innerHTML =
+    `${badge(m === 'cuo' ? 'cus' : m)}<b></b><span><i>${r.score[a] | 0}</i> - ${r.score[1 - a] | 0}</span>`;
+  $('rm').querySelector('b').textContent =
+    m === 'cus' ? CUS.mine().name || 'カスタム' : m === 'cuo' ? 'カスタム' : MECHS[m].name;
+  $('rt').innerHTML =
+    row('与えたダメージ', Math.round(L.reduce((x, y) => x + y[1], 0))) +
+    row('命中', MYS.shot ? Math.min(100, Math.round((MYS.hit / MYS.shot) * 100)) + '%' : '-') +
+    row('一番当てた武器', L.length ? dmgName(L[0][0]) : '-') +
+    row('壁を走った距離', Math.round(MYS.wall) + 'm');
+  $('reA').disabled = $('reB').disabled = false;
+  $('rd').open = false;
+  show('res');
+  stats(a);
+  STG.win(r.win);
+}
+const again = chg => {
+  audio();
+  iAmReady('over', chg);
+  $('reA').disabled = $('reB').disabled = true;
+  say(net.name + 'を待ってる…');
+};
+$('reA').onclick = () => again(0);
+$('reB').onclick = () => again(1);
+/* ----- 設定と操作 ----- */
+let optBack = 'title';
+const OPT = { sens: 100, vol: 100, keys: false };
+try {
+  const o = JSON.parse(localStorage.getItem('hako-opt') || '{}');
+  if (o.sens >= 20 && o.sens <= 300) OPT.sens = +o.sens;
+  if (o.vol >= 0 && o.vol <= 150) OPT.vol = +o.vol;
+  OPT.keys = !!o.keys;
+} catch {}
+const SENS0 = TUNE.sens;
+function optApply() {
+  TUNE.sens = (SENS0 * OPT.sens) / 100;
+  volume(OPT.vol / 100);
+  document.body.classList.toggle('keys', OPT.keys);
+  $('oS').value = OPT.sens;
+  $('oV').value = OPT.vol;
+  $('oK').checked = OPT.keys;
+  $('oSn').textContent = OPT.sens + '%';
+  $('oVn').textContent = OPT.vol + '%';
+}
+for (const [id, k] of [
+  ['oS', 'sens'],
+  ['oV', 'vol'],
+  ['oK', 'keys']
+])
+  $(id).oninput = e => {
+    OPT[k] = k === 'keys' ? e.target.checked : +e.target.value;
+    optApply();
+    try {
+      localStorage.setItem('hako-opt', JSON.stringify(OPT));
+    } catch {}
+  };
+$('oV').onchange = () => {
+  audio();
+  tone('square', 440, 660, 0.12, 0.2);
+};
+const optOpen = () => {
+  optBack = scr;
+  say('');
+  show('opt');
+};
+$('how').onclick = $('how2').onclick = optOpen;
+$('oback').onclick = () => show(optBack);
+optApply();

@@ -36,6 +36,7 @@ function reload() {
 function pick(i) {
   me.back = null;
   if (me.lag > 0) return;
+  if (i === 3 && MECHS[me.mech].first) i = 0;
   if (me.cs) {
     if (i === 1 && me.s2) i = 0;
     if (i === 3) {

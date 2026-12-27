@@ -147,7 +147,47 @@ try {
   check('COMが動く', moved > 5, moved.toFixed(0));
   await shot(C, 'com');
 
-  console.log('4. 2人対戦');
+  console.log('4. 画面のボタン');
+  check(
+    '版の番号がそろっている(index.html の VER と src/ver.js)',
+    /VER = (\d+)/.exec(fs.readFileSync('index.html', 'utf8'))[1] ===
+      /LATEST = (\d+)/.exec(fs.readFileSync('src/ver.js', 'utf8'))[1]
+  );
+  {
+    const F = await open('F');
+    const at = async (name, scr, ms = 9000) =>
+      check(
+        name,
+        await F.waitForFunction(s => game.scr === s, scr, { timeout: ms }).then(
+          () => true,
+          () => false
+        )
+      );
+    const press = q => F.evaluate(q => document.querySelector(q).click(), q);
+    await press('#vs');
+    await press('#match .quit');
+    await at('友達と対戦 → 戻る', 'title');
+    await press('#solo');
+    await press('#mech .quit');
+    await at('ロボ選択 → 抜ける', 'title');
+    await press('#solo');
+    await press('#mok');
+    await at('練習: このロボで出る', 'arm');
+    await press('#aok');
+    await at('練習: 出撃準備よし', 'none');
+    await F.evaluate(() => unlock());
+    await F.evaluate(() => game.show('mech'));
+    await press('#mech .quit');
+    await at('遊んだ後に抜ける', 'title');
+    await press('#lvs [data-l="1"]');
+    await at('COM: 強さを選ぶ', 'mech');
+    await press('#mok');
+    await at('COM: このロボで出る', 'arm');
+    await press('#aok');
+    await at('COM: 出撃準備よし', 'none', 20000);
+  }
+
+  console.log('5. 2人対戦');
   const B = await open('B');
   const D = await open('D');
   for (const q of [B, D]) await q.evaluate(() => Object.assign(game.TUNE, { count: 1, pick: 30 }));

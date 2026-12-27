@@ -658,7 +658,7 @@ function comStep(dt) {
       g: true,
       e: 100,
       over: false,
-      wep: M.gun,
+      wep: M.first ? b.far : M.gun,
       mag: {},
       rel: 0,
       cool: 0.6,
@@ -702,7 +702,7 @@ function comStep(dt) {
       tv: V(),
       jk: 1
     });
-    for (const k of [M.gun, b.far, b.near]) if (WEAPONS[k].mag) b.mag[k] = WEAPONS[k].mag;
+    for (const k of M.first ? [b.far, b.near] : [M.gun, b.far, b.near]) if (WEAPONS[k].mag) b.mag[k] = WEAPONS[k].mag;
     f.lockT = 0;
     f.drn = null;
     f.guard = false;
@@ -801,7 +801,7 @@ function comStep(dt) {
     b.wt = 1.1 + R() * 1.4;
     let best = null,
       bs = -9;
-    for (const k of [M.gun, b.far, b.near]) {
+    for (const k of M.first ? [b.far, b.near] : [M.gun, b.far, b.near]) {
       if (k === 'drone' ? b.dcd > 0 || dist < 55 || dist > 450 : b.mag[k] <= 0) continue;
       let q = -Math.abs(Math.log(Math.max(8, dist) / CRANGE[k])) + (k === M.gun ? 0.35 : 0) + R() * 0.3;
       if (k === 'sniper' && dist < 70) q -= 2;
@@ -1482,9 +1482,9 @@ $('code').onkeydown = e => {
 for (const b of document.querySelectorAll('.quit'))
   b.onclick = () => {
     send({ t: 'bye' });
-    const w = net.on || scr === 'ready' || scr === 'mech' || (scr === 'match' && $('wait').hidden);
+    /* どの画面からでも、必ずタイトルへ戻る */
     setTimeout(() => {
-      if (w) scr = 'title';
+      scr = 'title';
       drop('PCのキーボードとマウス専用。音が出ます');
     }, 80);
   };

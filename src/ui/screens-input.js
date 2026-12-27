@@ -309,7 +309,12 @@ addEventListener(
     else {
       /* 銃・近接・グレネードを順に回す。残り0個のグレネードは飛ばす */
       const L = (me.cs ? (me.disc ? [0, 2, 4] : [0, 1, 4]) : [0, 1, 2, 3, 4]).filter(
-          i => i === me.slot || (me.slots[i] !== 'none' && !(i === 1 && me.cs && me.s2) && (i < 4 || me.nn > 0))
+          i =>
+            i === me.slot ||
+            (!(i === 3 && MECHS[me.mech].first) &&
+              me.slots[i] !== 'none' &&
+              !(i === 1 && me.cs && me.s2) &&
+              (i < 4 || me.nn > 0))
         ),
         i = L.indexOf(me.slot),
         q = i < 0 ? me.hd : L[(i + (e.deltaY > 0 ? 1 : L.length - 1)) % L.length];

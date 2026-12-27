@@ -52,7 +52,7 @@ const WEAPONS={
  nade:{name:'グレネード',type:'nade'},
  gat:{name:'ハンドガトリング',type:'gun',tag:'中',dmg:4.3,hip:1,rate:.06,mag:120,reload:3.4,spin:.7,spread:.036,tight:.6,zoom:46,speed:700,near:90,far:240,low:.45,info:'0.7秒で回りきり、毎秒20発。弾が多く、撃ち続けて押さえ込む'},
  coil:{name:'電磁機銃',type:'gun',tag:'中',dmg:5,hip:1,rate:.1,mag:44,reload:2.6,heat:true,surge:.7,spread:.02,tight:.25,zoom:38,speed:1500,near:160,far:400,low:.6,info:'撃ち続けるほど威力が上がる(最大1.7倍)。止めると冷えて弾が戻る'},
- needle:{name:'ニードルガン',type:'gun',tag:'近',dmg:3.2,hip:1,rate:.08,mag:32,reload:1.5,seek:1.5,stick:[8,20],spread:.03,tight:.4,zoom:48,speed:330,near:100,far:220,low:.5,info:'針が相手へ少し曲がる。8本刺さると破裂して、追加で20ダメージ'},
+ needle:{name:'ニードルガン',type:'gun',tag:'近',dmg:3.2,hip:1,rate:.08,mag:32,reload:1.5,seek:.7,cone:.3,stick:[8,20],spread:.03,tight:.4,zoom:48,speed:330,near:100,far:220,low:.5,info:'針が相手へわずかに曲がる。8本刺さると破裂して、追加で20ダメージ'},
  arc:{name:'アーク放電銃',type:'gun',tag:'近',dmg:4,hip:1,rate:.08,mag:70,reload:2,cone:.2,zap:1.8,life:.05,spread:.004,zoom:54,speed:1300,near:60,far:66,low:.3,info:'60mまでの相手へ勝手につながる電撃。シールドに1.8倍、本体には弱い'},
  katana:{name:'大太刀',type:'melee',info:'重い2連撃。間合いが広いが、空振りの隙が大きい'},
  spear:{name:'槍',type:'melee',info:'遠くから一直線に突く3連撃。狙える幅は狭い'},

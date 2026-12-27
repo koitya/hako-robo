@@ -130,8 +130,25 @@ const panel = (h, b) => {
   $('chg').hidden = net.on;
   show('ready');
 };
+/* 離した知らせが届かない時の見張り。キーを押し続けると、同じキーの知らせがくり返し届く。
+   ほかのキーに触っていないのに、それが急に止まったら、もう離している(歩き続けるのを防ぐ) */
+const HOLD1 = { c: '', n: 0, w: 0 };
+const holdSee = (c, rep) => {
+  HOLD1.n = rep && HOLD1.c === c ? HOLD1.n + 1 : 0;
+  HOLD1.c = c;
+  HOLD1.w = 0;
+};
+const holdTick = dt => {
+  /* 画面が固まっていた時間は数えない */
+  if (HOLD1.n < 4 || !key[HOLD1.c]) return;
+  HOLD1.w += Math.min(dt, 0.05);
+  if (HOLD1.w < 0.7) return;
+  key[HOLD1.c] = 0;
+  HOLD1.n = 0;
+};
 const quiet = () => {
   for (const k in key) key[k] = 0;
+  HOLD1.n = 0;
   btn.l = btn.r = 0;
   aimN = false;
   atkQ = dashQ = false;
@@ -370,7 +387,12 @@ addEventListener('keydown', e => {
   if (!playing) return;
   if (e.code === 'Escape' && free) return pause();
   if (['Space', 'Tab'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault();
-  if (e.repeat) return;
+  holdSee(e.code, e.repeat);
+  if (e.repeat) {
+    /* くり返し届くのは、本当に押している証拠 */
+    if (/^(Key[WASD]|Arrow\w+)$/.test(e.code) && !e.metaKey && !e.altKey && !e.ctrlKey) key[e.code] = 1;
+    return;
+  }
   if (e.metaKey || e.altKey) {
     quiet();
     return;

@@ -18,6 +18,7 @@ function tick(dt) {
     stop -= u;
     r = r - u + u * 0.04;
   }
+  holdTick(dt);
   if (sim) for (let n = Math.ceil(r / 0.0167 - 0.01), i = 0; i < n; i++) step(r / n);
   else if (!me.started) {
     time += dt;

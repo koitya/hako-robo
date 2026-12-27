@@ -41,6 +41,7 @@ function step(dt) {
   raidSkill(dt, lk);
   bowSkill(dt, lk);
   hayaSkill(lk);
+  mikiSkill(dt, lk);
   purgeSkill(dt, lk);
   chipSkill(dt, lk);
   const L0 = btn.l;

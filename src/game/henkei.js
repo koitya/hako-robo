@@ -98,14 +98,14 @@ function hayaDraw(B, m, dt) {
   S.rotation.set(-PI * n, 0, 0);
   hyX.set(0, py, 1.5);
   S.position.copy(p0).sub(hyX).applyQuaternion(S.quaternion).add(hyX);
-  S.position.z -= 1.1 * n;
-  S.position.y -= 0.8 * n;
+  S.position.z -= 0.1 * n;
+  S.position.y -= 1.0 * n;
   for (const [q, s] of [
     [D.WL, -1],
     [D.WR, 1]
   ]) {
     const u = q.userData.p0 || (q.userData.p0 = q.position.clone());
-    q.rotation.set(0, 0, s * (0.12 + 1.02 * k));
+    q.rotation.set(0, 0, s * (0.1 + 0.95 * k));
     hyX.set(s * 1.5, 14.5 - 11, 1.9);
     q.position.copy(u).sub(hyX).applyQuaternion(q.quaternion).add(hyX);
   }
@@ -125,16 +125,18 @@ function hayaDraw(B, m, dt) {
     [g.L, -1],
     [g.Rr, 1]
   ]) {
-    to(L.th, 0.06, 0, s * -0.12);
-    to(L.kn, -0.12);
-    to(L.ft, -1.05);
+    /* 太ももを腹へ引き上げ、すねを後ろへ折り返す。すねがそのまま推進器になる */
+    to(L.th, 2.75, 0, s * -0.02);
+    to(L.kn, -2.78);
+    to(L.ft, -1.2);
   }
   for (const [A, s] of [
     [g.aL, -1],
     [g.aR, 1]
   ]) {
-    to(A.u, 3.06, 0, s * 0.02);
-    to(A.f, 0.12);
+    /* 腕は脇に畳む。銃は前を向く */
+    to(A.u, -0.35, 0, s * 0.02);
+    to(A.f, 3.05);
   }
   const G = B.guns[m.wep];
   if (G)

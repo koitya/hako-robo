@@ -6,7 +6,12 @@ const TRAIL = Array.from({ length: 14 }, () => ({
 }));
 let tn = 0;
 function trail(B, me, dt, sp) {
-  if (!B.rig || !(me.boost && sp > (me.tb > 0 ? 40 : me.mech === 'fast' ? 55 : me.mech === 'lady' ? 60 : 999)) || B.sk)
+  me.mkb = Math.max(0, (me.mkb || 0) - dt);
+  if (
+    !B.rig ||
+    !(me.mkb > 0 || (me.boost && sp > (me.tb > 0 ? 40 : me.mech === 'fast' ? 55 : me.mech === 'lady' ? 60 : 999))) ||
+    B.sk
+  )
     return;
   B.tr = (B.tr || 0) - dt;
   if (B.tr > 0) return;

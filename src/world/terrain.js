@@ -266,6 +266,11 @@ const detOff = () => {
           m.needsUpdate = true;
         }
   });
+  for (const k in RIG.X.mats)
+    if (RIG.X.mats[k].envMap) {
+      RIG.X.mats[k].envMap = null;
+      RIG.X.mats[k].needsUpdate = true;
+    }
 };
 const detail = (m, k) => {
   if (!DET.off) m.bumpMap = m.map;

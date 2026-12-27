@@ -314,7 +314,7 @@ function pose0(B, me, dt, mv, fx, fz) {
       const R1 = k === 'dagger' && odd,
         A = R1 ? aR : aL,
         x = R1 ? -1 : 1;
-      if (hi === 2 && ml.k !== 'knuckle') {
+      if (hi === 2 && ml.k !== 'knuckle' && ml.k !== 'kata') {
         A.u.rotation.set(lerp(3, 0.4, e), 0, 0);
       } else
         A.u.rotation.set(

@@ -39,6 +39,7 @@ const svg = d => `<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,
     saw: svg(
       'M2 7h20v3h42a4 4 0 0 1 0 8H22v3H2zM26 7l2-3 2 3zM34 7l2-3 2 3zM42 7l2-3 2 3zM50 7l2-3 2 3zM26 21l2 3 2-3zM34 21l2 3 2-3zM42 21l2 3 2-3zM50 21l2 3 2-3z'
     ),
+    kata: svg('M8 4l9 3 8 7 21-3 14 2v3l-14 2-19 3-9-4-7 8h-6l6-11-6-6z'),
     knuckle: svg('M10 6h12v5h2V6h10v5h2V6h10v5h2V7h9v13H46v3H18v-3h-8z'),
     swarm: svg('M2 3h24v21H2zM30 4h22l8 3-8 3H30zM30 11h26l8 3-8 3H30zM30 18h22l8 3-8 3H30z'),
     drone: svg('M4 5h20v3H4zM46 5h20v3H46zM12 8h4v5h12l3-4h8l3 4h12V8h4v8H44l-4 6H30l-4-6H12z'),
@@ -131,7 +132,7 @@ const GRP = [
   ['散弾', ['shotgun', 'auto']],
   ['ビーム', ['beam', 'mega', 'charge']],
   ['特殊', ['arc', 'bazooka', 'launcher', 'bounce', 'flamer']],
-  ['近接', ['blade', 'saber', 'katana', 'uchi', 'bass', 'spear', 'saw', 'knuckle', 'drill', 'hammer', 'pile']],
+  ['近接', ['blade', 'saber', 'katana', 'uchi', 'bass', 'kata', 'spear', 'saw', 'knuckle', 'drill', 'hammer', 'pile']],
   ['その他', ['shield', 'none']]
 ];
 /* 数値から出す簡単なスペック: [名前, 棒の長さ0〜1, 表示] */
@@ -207,6 +208,7 @@ const INTRO = {
   tsubaki: ['影にまぎれて戦う、白磁の姉', 'C', '影分身: 自分そっくりの影が2体、走り出す'],
   todoro: ['ベースで殴る、音の機体', 'C', '大音量: 音の輪で周りの相手を吹き飛ばす'],
   yoru: ['ワイヤーで街を飛び回る忍び', 'E', 'ワイヤー: 押している間、壁へつないで飛ぶ'],
+  kou: ['無骨な箱の下に、流れる体', 'C', '装甲パージ: 傷ついたら脱いで、身軽に。脱ぐと E でワイヤー'],
   shinkai: ['暗がりで獲物を探す、深海の体', 'C', '熱視界: 4秒だけ、壁の向こうの相手が見える'],
   wari: ['左右に割れて、2機で戦う', 'C', '分離: 片方は敵へ突っ込む相棒になる。もう一度Cで呼ぶ・合体'],
   dango: ['丸まって転がり、壁を歩く', 'C', '体当たり: 当たると跳ね返る'],

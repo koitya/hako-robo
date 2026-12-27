@@ -65,10 +65,11 @@ const WEAPONS={
  yumi:{name:'弩(いしゆみ)',type:'gun',own:1,tag:'中',semi:true,hold:.65,dmg:52,hip:1,rate:.45,mag:5,reload:2,spread:.004,tight:.1,zoom:34,speed:640,near:170,far:360,low:.7,info:'長押しで弦を引き、離すと太い矢を撃つ。引ききると1本52'},
  futa:{name:'片割れピストル',type:'gun',own:1,tag:'近',semi:true,dmg:13,hip:1,rate:.34,mag:10,reload:1.4,spread:.014,tight:.25,zoom:46,speed:720,near:70,far:190,low:.4,info:'1発ずつ撃つ、軽くて弱いピストル'},
  uchi:{name:'将の刀',type:'melee',own:1,info:'パージした時だけ抜ける刀。踏み込みが一番長い、鋭い3連撃'},
- bass:{name:'青いベース',type:'melee',own:1,info:'轟だけの武器。ネックを両手で握り、胴で殴る重い3連撃'}
+ bass:{name:'青いベース',type:'melee',own:1,info:'轟だけの武器。ネックを両手で握り、胴で殴る重い3連撃'},
+ kata:{name:'体術',type:'melee',own:1,info:'武器を持たず、長い脚で戦う5連撃。回し蹴り、後ろ回し、かかと落とし、宙返り'}
 };
 /* 近接の動きの種類。書いていない物は自分の名前のまま */
-const MELB={katana:'blade',uchi:'blade',bass:'blade',knuckle:'dagger'},melBase=k=>MELB[k]||k,HELD=['drill','saw'];
+const MELB={katana:'blade',uchi:'blade',bass:'blade',knuckle:'dagger',kata:'dagger'},melBase=k=>MELB[k]||k,HELD=['drill','saw'];
 /* 近接。hits が連撃の1発ごと: d=威力 st=スタン kb=吹き飛ばし。gap=次が出るまで rec=当てた後の隙 miss=空振りの隙 wind=溜め */
 const MEL={
  saber:{range:115,speed:255,reach:29,hits:[{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:20,st:.36,kb:110}],gap:.27,rec:.5,miss:.85,cool:2.6},
@@ -83,6 +84,7 @@ const MEL={
  spear:{range:125,speed:300,reach:30,cone:.38,hits:[{d:16,st:.4,kb:10},{d:16,st:.4,kb:10},{d:24,st:.36,kb:130}],gap:.36,rec:.6,miss:1.05,cool:2.7},
  saw:{range:80,speed:190,reach:21,hits:[{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:14,st:.34,kb:70}],gap:.13,rec:.55,miss:.8,cool:2},
  knuckle:{range:80,speed:270,reach:19,hits:[{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:18,st:.3,kb:90}],gap:.17,rec:.36,miss:.5,cool:1.4},
+ kata:{range:100,speed:285,reach:25,hits:[{d:9,st:.34,kb:10},{d:10,st:.36,kb:12},{d:10,st:.36,kb:14},{d:12,st:.4,kb:16},{d:19,st:.34,kb:135}],gap:.26,rec:.44,miss:.62,cool:1.9},
  pile:{range:70,speed:290,reach:20,hits:[{d:300,st:.6,kb:150}],rec:.7,miss:1.3,cool:2.6}
 };
 /* 特技の数値: run=ダッシュ中と空中の散り方の倍率 push=近くで当てた時の押し返し ramp=撃ち続けた時の間隔の倍率
@@ -113,7 +115,7 @@ const MECHS={
  fast:{name:'高速',hp:93,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',therm:1,info:'Cで熱視界。4秒だけ、壁の向こうの相手が熱で光って見え、光学迷彩も見破る。使うと相手に気づかれる。速さは別格だが、装甲は紙'},
  heavy:{name:'重装',hp:200,df:.85,speed:.78,dash:.82,accel:1.25,jump:.82,fly:.5,air:.65,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。硬くて鈍い。傷ついたらCで装甲を全部捨てて、2本腕の速い機体になれる。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。装甲は一番厚い'},
  guard:{name:'ガード',hp:138,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
- lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'mute',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
+ lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'mute',mel:'kata',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
  quad:{name:'四脚',kg:1.3,hp:150,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
  drone:{name:'ドローン',hp:118,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'},
  ace:{name:'エース',hp:118,speed:1.06,dash:1.08,air:1.12,jump:1.05,gun:'beam',mel:'blade',miki:1,info:'Cで見切り。押した瞬間だけ攻撃をかわし、成功すると一気に加速して、すぐまた使える。外すと6秒待つ'},
@@ -137,11 +139,12 @@ MECHS.wari={name:'割符',wari:1,hp:130,speed:1,dash:1.12,accel:.85,jump:1.02,gu
 MECHS.wariL={...MECHS.wari,wari:0,wa:1,hide:1,kg:1.05,speed:.9,dash:.98,accel:1,jump:.9,tank:.65};
 MECHS.wariR={...MECHS.wariL,wa:0};
 /* 椿: C で影が2体走り出す(src/game/bunshin.js)。轟: C で音の輪(src/game/oto.js)。first=固有武器が近接。1番の枠に入る */
-MECHS.tsubaki={name:'椿',bun:1,hp:98,speed:1.1,dash:1.24,accel:.78,jump:1.12,air:1.05,tank:1,gun:'needle',mel:'dagger',info:'Cで自分そっくりの影が2体、左右へ走り出す。撃たれるか7秒で消える。素早いが打たれ弱い'};
+MECHS.tsubaki={name:'椿',bun:1,hp:98,speed:1.1,dash:1.24,accel:.78,jump:1.12,air:1.05,tank:1,gun:'needle',mel:'kata',info:'Cで自分そっくりの影が2体、左右へ走り出す。撃たれるか7秒で消える。素早いが打たれ弱い。近接は、長い脚の体術'};
 MECHS.todoro={name:'轟',amp:1,first:1,hp:128,speed:1.02,dash:1.16,accel:.85,jump:1.06,tank:1.05,gun:'shotgun',mel:'bass',info:'青いベースで殴る機体。Cでベースを地面に叩きつけ、音の輪で周りの相手を吹き飛ばす'};
 /* 夜釉: wire=E でワイヤー(src/game/chips.js。カスタムのチップと同じ動き)。深海: therm=C で熱視界(src/game/thermal.js) */
 MECHS.yoru={name:'夜釉',wire:1,hp:95,speed:1.12,dash:1.26,accel:.76,jump:1.12,air:1.15,tank:1.05,gun:'uzi',mel:'dagger',info:'Eを押している間、狙った壁へワイヤーを撃ち込んで振り子で飛ぶ。離した勢いで壁走りへつながる。素早いが打たれ弱い'};
 MECHS.shinkai={name:'深海',therm:1,hp:148,speed:.93,dash:1.06,accel:.95,jump:.98,tank:1.15,gun:'arc',mel:'tackle',info:'Cで熱視界。4秒だけ、壁の向こうの相手が熱で光って見え、光学迷彩も見破る。使うと相手に気づかれる。少し重くて丈夫'};
+MECHS.kou={name:'鋼凪',hp:158,df:.9,speed:.9,dash:.98,accel:1.05,jump:.92,air:.85,gun:'burst',mel:'pile',info:'初期の無骨な箱の装甲の下に、流線型の体を隠した機体。Cで装甲を脱ぐと、身軽になってE でワイヤーも使える'};
 /* 1番の枠の武器と、その名前 */
 const nameM=(m,k)=>(MECHS[m]&&k===MECHS[m].mel&&MECHS[m].mn)||(WEAPONS[k]||{}).name;
 const handM=k=>MECHS[k].first?MECHS[k].mel:MECHS[k].gun;
@@ -151,6 +154,7 @@ const hidM=k=>!!(MECHS[k].pn||MECHS[k].hide);
 const PGK={
  diver:{df:1.2,kg:.8,speed:1.16,dash:1.46,accel:.7,jump:1.16,air:1.22},
  heavy:{df:1.2,kg:.8,speed:1.12,dash:1.4,accel:.75,jump:1.14,fly:1,air:1.08,side:undefined,up:undefined,gun:'revolver'},
+ kou:{df:1.2,kg:.7,wire:1,mel:'uchi',speed:1.2,dash:1.42,accel:.7,jump:1.16,air:1.18},
  chief:{df:1.2,kg:.76,mel:'uchi',speed:1.2,dash:1.48,accel:.68,jump:1.15,air:1.15}
 };
 for(const k in PGK){MECHS[k].pg=1;MECHS[k+'N']={...MECHS[k],...PGK[k],pg:0,pn:k};}

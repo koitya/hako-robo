@@ -1,4 +1,5 @@
 function tick(dt) {
+  SKN.T0.value = time;
   if (hangar()) {
     hangarTick(dt);
     return;
@@ -146,6 +147,7 @@ const loop = t => {
     draw();
   }
 };
+SKN.init();
 requestAnimationFrame(loop);
 /* 開発用: コンソールから調整できる */
 window.game = {

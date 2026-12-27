@@ -44,6 +44,7 @@ function show(v) {
   const h0 = hangar();
   scr = v;
   if (h0 !== hangar()) fineNew();
+  if (v === 'sel') setTimeout(drawModes);
   setTimeout(() => {
     if (scr === v) drawMaps();
   });

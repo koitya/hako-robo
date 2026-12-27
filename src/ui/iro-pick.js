@@ -11,12 +11,18 @@ const IROP = (() => {
     if (!can) open = false;
     p.hidden = !open;
     $('iro').setAttribute('aria-expanded', open);
-    $('iro').textContent = open ? '色を閉じる' : '色を変える';
+    $('iro').textContent = open ? '閉じる' : 'スキン・色';
     if (!open) return;
     const now = IRO.of(0, k) || [],
       org = IRO.org(k),
       L = slot === 3 ? CUS.EYES : CUS.MAIN;
+    const sk = now[4] | 0;
     p.innerHTML =
+      `<div class="sk">${SKINS.map((s, i) => {
+        if (!s) return `<button data-k="0" aria-pressed="${!sk}">元の色</button>`;
+        const ok = YARI.open(s);
+        return `<button data-k="${i}" aria-pressed="${sk === i}" ${ok ? '' : 'disabled'} style="--a:${s.c[0]};--b:${s.c[1]};--c:${s.c[2]}"><i></i>${s.n}${ok ? '' : `<small>${YARI.need(s)}</small>`}</button>`;
+      }).join('')}</div>` +
       `<div class="sl">${IRO.SLOT.map((n, i) => `<button data-s="${i}" aria-pressed="${i === slot}"><i style="background:${now[i] || org[i]}"></i>${n}</button>`).join('')}</div>` +
       `<div class="pl">${L.map(c => `<button data-c="${c}" aria-label="色 ${c}" aria-pressed="${now[slot] === c}" style="background:${c}"></button>`).join('')}` +
       `<label>自由な色<input type="color" value="${now[slot] || org[slot]}"></label></div>` +
@@ -41,7 +47,12 @@ const IROP = (() => {
   p.onclick = e => {
     const b = e.target.closest('button');
     if (!b || deciding) return;
-    if (b.dataset.s) slot = +b.dataset.s;
+    if (b.dataset.k) {
+      const i = +b.dataset.k;
+      if (i) IRO.wear(kit.mech, i);
+      else IRO.reset(kit.mech);
+      apply();
+    } else if (b.dataset.s) slot = +b.dataset.s;
     else if (b.dataset.c) put(b.dataset.c);
     else if (b.dataset.r) {
       IRO.reset(kit.mech);

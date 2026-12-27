@@ -12,6 +12,7 @@ const IRO = (() => {
   const clean = a => {
     if (!Array.isArray(a)) return null;
     const q = SLOT.map((_, i) => (typeof a[i] === 'string' && OK.test(a[i]) ? a[i] : null));
+    if (SKINS[a[4] | 0]) q.push(a[4] | 0);
     return q.some(Boolean) ? q : null;
   };
   const mine = {};
@@ -89,6 +90,11 @@ const IRO = (() => {
       const z = clean(q);
       if (z) mine[k] = z;
       else delete mine[k];
+      save();
+    },
+    /* 柄つきのスキンを着せる。4色もいっしょに変わる */
+    wear(k, i) {
+      mine[k] = clean([...SKINS[i].c, i]);
       save();
     },
     reset(k) {

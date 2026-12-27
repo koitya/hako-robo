@@ -268,8 +268,8 @@ const STG = (() => {
 const pips = n =>
   `<i class="pp">${Array.from({ length: Math.max(TUNE.winAt, n | 0) }, (_, i) => `<u${i < n ? ' class="on"' : ''}></u>`).join('')}</i>`;
 /* ----- 自分の記録(試合後に見せる) ----- */
-const MYS = { shot: 0, hit: 0, wall: 0, n: -1 },
-  mysNew = () => Object.assign(MYS, { shot: 0, hit: 0, wall: 0, n: -1 });
+const MYS = { shot: 0, hit: 0, wall: 0, n: -1, mel: 0, kill: 0 },
+  mysNew = () => Object.assign(MYS, { shot: 0, hit: 0, wall: 0, n: -1, mel: 0, kill: 0 });
 /* 散弾や連装は、引き金1回で1発と数える */
 const mysHit = s => {
   if (s.n === MYS.n) return;
@@ -329,6 +329,7 @@ function resShow(r) {
     row('壁を走った距離', Math.round(MYS.wall) + 'm');
   $('reA').disabled = $('reB').disabled = false;
   $('rd').open = false;
+  $('ryr').innerHTML = YARI.end(r);
   show('res');
   stats(a);
   STG.win(wn);
@@ -385,6 +386,7 @@ const optOpen = () => {
 $('how').onclick = $('how2').onclick = optOpen;
 /* ----- 遊び方を選ぶ画面 ----- */
 function drawModes() {
+  YARI.draw();
   $('mds').innerHTML = Object.entries(MODES)
     .map(([k, m]) => `<button data-m="${k}" aria-pressed="${k === pickMode}">${MIC[k]}<b>${m.name}</b></button>`)
     .join('');

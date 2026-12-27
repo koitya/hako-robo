@@ -7,6 +7,7 @@ const volume = v => {
 };
 function audio() {
   if (AC) {
+    SMP.load();
     AC.resume();
     return;
   }
@@ -36,6 +37,7 @@ function audio() {
   jetG.gain.value = 0;
   n.connect(jetF).connect(jetG).connect(out);
   n.start();
+  SMP.load();
 }
 let panV = 0;
 const dest = () => {

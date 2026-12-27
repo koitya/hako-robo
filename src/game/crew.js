@@ -46,8 +46,8 @@ function lite(g, z) {
   A.forEach((k, j) => o.setAttribute(k, new T.Float32BufferAttribute(out[j], g.attributes[k].itemSize)));
   return o;
 }
-function crewBody(k, team) {
-  let q = CPOOL.find(c => !c.on && c.k === k && c.team === team);
+function crewBody(k, team, make) {
+  let q = make ? null : CPOOL.find(c => !c.on && c.k === k && c.team === team);
   if (!q) {
     const B = makeBot(
       '#f4ead8',
@@ -70,6 +70,10 @@ function crewBody(k, team) {
     scene.add(c);
     q = { B, k, team, c };
     CPOOL.push(q);
+    if (make) {
+      c.visible = false;
+      return q;
+    }
   }
   q.on = true;
   return q;
@@ -91,9 +95,21 @@ function crewSync() {
   const L = net.on && Array.isArray(ref.crew) && ['count', 'fight', 'over'].includes(ref.phase) ? ref.crew : [],
     k = JSON.stringify(L);
   if (k === crewK) return;
+  const mine = teamOf(ME());
+  /* 足りない機体は、秒読みの間に1コマ1機ずつ組む(全部まとめて組むと、始まりで固まる) */
+  if (ref.phase === 'count') {
+    const need = {};
+    for (const c of L.slice(0, 8)) {
+      const m = CMECH.includes(c[0]) ? c[0] : 'std',
+        t = (c[1] | 0) === mine ? 0 : 1,
+        n = (need[m + t] = (need[m + t] || 0) + 1);
+      if (CPOOL.filter(q => q.k === m && q.team === t).length >= n) continue;
+      crewBody(m, t, true).B.root.visible = false;
+      return;
+    }
+  }
   crewNew();
   crewK = k;
-  const mine = teamOf(ME());
   L.slice(0, 8).forEach((c, i) => {
     const mk = CMECH.includes(c[0]) ? c[0] : 'std',
       team = c[1] | 0,
@@ -220,7 +236,13 @@ function crewThink(dt) {
     if (e) {
       ty = Math.atan2(p.x - e.pos.x, p.z - e.pos.z);
       tp = Math.asin(clamp((e.pos.y - p.y - 2) / (d || 1), -1, 1));
-      if (f.see > 0.45 && f.cool <= 0 && f.stun <= 0 && d < G.rng * 2.2) crewFire(f, e, d, G);
+      if (
+        f.see > (ref.mode === 'royale' && performance.now() - fightAt < 4000 ? 9 : 0.45) &&
+        f.cool <= 0 &&
+        f.stun <= 0 &&
+        d < G.rng * 2.2
+      )
+        crewFire(f, e, d, G);
     }
     const df = Math.atan2(Math.sin(ty - f.yaw), Math.cos(ty - f.yaw));
     f.yaw += clamp(df, -6 * dt, 6 * dt);
@@ -239,11 +261,18 @@ function crewFire(f, e, d, G) {
     f.am = 0;
     f.cool = 1.1 + R();
   }
-  const s = e.vel ? e.vel.length() : 0,
+  /* 同じ人を何機もで狙っている時は、当たりにくくする(袋だたきで一瞬に倒れないように) */
+  const foc = e.bot ? 1 : 1 / Math.sqrt(CRW.filter(c => c.alive && c.tg === e).length || 1),
+    s = e.vel ? e.vel.length() : 0,
     lv = COM.on ? [0.55, 0.75, 1, 1.2][COM.lv] || 1 : 0.9,
     hit =
       R() <
-      G.acc * lv * clamp(1.15 - s / 190, 0.35, 1) * clamp(1.25 - d / (G.rng * 2.4), 0.25, 1) * (f.boost ? 0.75 : 1),
+      G.acc *
+        lv *
+        clamp(1.15 - s / 190, 0.35, 1) *
+        clamp(1.25 - d / (G.rng * 2.4), 0.25, 1) *
+        (f.boost ? 0.75 : 1) *
+        foc,
     a = V(e.pos.x, e.pos.y + 9, e.pos.z).add(rv(hit ? 2 : 13));
   crewShot(f, a);
   if (!COM.on) send({ t: 'bs', i: f.i, a: a.toArray().map(v => Math.round(v * 10) / 10) });

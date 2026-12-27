@@ -157,7 +157,7 @@ function step(dt) {
       hiss('bandpass', 2400, 300, 0.45, 0.6);
       tone('sawtooth', 300, 70, 0.4, 0.2);
     } else if (dashQ && free1 && me.gauge > TUNE.useDash) {
-      me.gauge -= (TUNE.useDash * (air ? TUNE.airUse : 1)) / tankOf();
+      me.gauge = Math.max(0, me.gauge - (TUNE.useDash * (air ? TUNE.airUse : 1)) / tankOf());
       const q = Math.min(190, top * TUNE.kick);
       v.x = dx * q * puC;
       v.z = dz * q * puC;
@@ -166,7 +166,8 @@ function step(dt) {
       if (air) me.tb = 0.32;
       fovK = 1.35;
       bump(0.45);
-      hiss('bandpass', 300, 2200, 0.35, 0.6);
+      SMP.play('jet', 0.9, 1.25, 0.42);
+      hiss('bandpass', 300, 2200, 0.35, 0.35);
       tone('sine', 120, 50, 0.25, 0.4);
       for (let i = 0; i < 12; i++)
         emit(
@@ -375,7 +376,8 @@ function step(dt) {
         landV = clamp(-v.y / 60, 0.25, 1.3);
         me.crouch = landV;
         bump(landV * 1.1);
-        hiss('lowpass', 500, 60, 0.4, landV);
+        SMP.play('plate', landV * 0.8, 0.85);
+        hiss('lowpass', 500, 60, 0.4, landV * 0.6);
         tone('sine', 90, 30, 0.35, landV * 0.8);
         for (let i = 0; i < 18; i++) {
           const a = (i / 18) * PI * 2;

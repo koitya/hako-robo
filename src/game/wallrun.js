@@ -183,6 +183,7 @@ function pose(B, m, dt, mv, fx, fz) {
     RIG.gimbal(rs, B.gs2, m, dt, B.root.visible && !(B === my && FPV.live()));
   }
   wazaPose(B, m, dt);
+  EGG.head(B);
   B.ww = damp(B.ww || 0, w ? 1 : 0, 11, dt);
   if (B.ww < 0.01 || !B.wn) return;
   wqA.set(B.wn.z, 0, -B.wn.x);

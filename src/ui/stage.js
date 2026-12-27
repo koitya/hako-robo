@@ -11,7 +11,9 @@ const STG = (() => {
     shibuya: [-24, 7.72, -24, 5.24],
     wild: [-148, 14, -61, 5.24],
     moon: [316, 0, 26, 5.76],
-    orbit: [-160, 150, 225, 5.24]
+    orbit: [-160, 150, 225, 5.24],
+    grave: [110, 172, 90, 0.885],
+    fort: [-330, 150, -200, 4.17]
   };
   const VS = 2.7,
     A = { ...hm, pos: V(), vel: V() },
@@ -125,6 +127,9 @@ const STG = (() => {
     if (mode === 'title') {
       stand(A, kit.mech, y - 0.25 + Math.sin(t * 0.3) * 0.12, 0);
       A.pitch = Math.sin(t * 0.45) * 0.08;
+      A.crouch = 0;
+      const dz = EGG.dance(dt, A);
+      A.yaw += dz;
       pose(my, A, dt, false, 0, 0);
       my.root.visible = true;
       op.root.visible = false;

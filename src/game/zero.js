@@ -47,7 +47,7 @@ function zeroFly(dt, fx, fz, on, shift, able) {
   let use = 0;
   if (dashQ && able && !me.over && me.gauge > TUNE.useDash) {
     /* 踏み出し: 横や逆へ流れている分を半分消してから足すので、曲がりたい方へ曲がれる */
-    me.gauge -= TUNE.useDash / tankOf();
+    me.gauge = Math.max(0, me.gauge - TUNE.useDash / tankOf());
     const a = v.dot(zD);
     zO.copy(v).addScaledVector(zD, -a);
     v.addScaledVector(zO, -0.5).addScaledVector(zD, ZERO.kick * m + Math.max(0, -a));

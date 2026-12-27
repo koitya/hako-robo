@@ -145,7 +145,7 @@ function dangoMove(dt, v, fx, fz, mv, shift, free) {
     } else if (!d.c && me.gauge > TUNE.useDash) {
       const q = Math.min(182, TUNE.boost * DG.top * TUNE.kick),
         l = Math.hypot(dx, dz);
-      me.gauge -= TUNE.useDash / tankOf();
+      me.gauge = Math.max(0, me.gauge - TUNE.useDash / tankOf());
       v.x = l > 0.1 ? dx * q : -sy * q;
       v.z = l > 0.1 ? dz * q : -cy * q;
       fovK = 1.3;

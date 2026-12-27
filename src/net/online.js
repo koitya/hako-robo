@@ -411,8 +411,11 @@ function hear(m) {
     return;
   }
   if (m.t === 'bk') {
-    if (Object.hasOwn(WR.r, m.k) && WORLD[mapId].wreck)
-      wreckHit(vec(V(), m.p), WR.r[m.k], Array.isArray(m.d) ? vec(V(), m.d, 1) : null, WR.deep);
+    if (Object.hasOwn(WR.r, m.k)) {
+      const p = vec(V(), m.p);
+      wreckHit(p, WR.r[m.k], Array.isArray(m.d) ? vec(V(), m.d, 1) : null, WR.deep);
+      horiHit(m.k, p);
+    }
     return;
   }
   if (m.t === 'x') {

@@ -424,10 +424,10 @@ const wrRub = (() => {
 const wrFall = [];
 /* 壊す側(撃った人。COM の弾は部屋主)だけが決めて、相手へ同じ値を送る */
 function wreckBy(k, p, d = null) {
-  if (!WORLD[mapId].wreck || !WR.r[k]) return;
+  if (!WR.r[k]) return;
   const q = V(...p.toArray().map(v => Math.round(v * 100) / 100)),
     e = d && V(...d.toArray().map(v => Math.round(v * 1000) / 1000));
-  if (wreckHit(q, WR.r[k], e, WR.deep)) send({ t: 'bk', k, p: q.toArray(), d: e ? e.toArray() : 0 });
+  if (wreckHit(q, WR.r[k], e, WR.deep) + horiHit(k, q)) send({ t: 'bk', k, p: q.toArray(), d: e ? e.toArray() : 0 });
 }
 /* p から d の向きへ len の長さ、半径 r のセルを壊す */
 function wreckHit(p, r, d = null, len = 0) {
@@ -650,6 +650,7 @@ function wreckTick(dt) {
 }
 /* 全部のビルを新品に戻す */
 function wreckReset() {
+  horiReset();
   wrRub.clear();
   for (const f of wrFall) f.t = 9;
   for (const b of WORLD[mapId].wreck || []) {

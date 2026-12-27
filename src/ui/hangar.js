@@ -30,6 +30,28 @@ const hm = {
   ham: null,
   chg: 0
 };
+/* 足元の作業員 */
+const HFOLK = [
+  [-9.5, -7, '#e8782c'],
+  [-12.5, -3, '#e8ecf4'],
+  [11, -8, '#4a86c8'],
+  [14, -4.5, '#e8782c']
+].map(([x, z, c]) => {
+  const f = folkMake(c);
+  f.g.position.set(x, 0.06, z);
+  f.g.rotation.y = Math.atan2(-x, -z) + PI + 0.5;
+  hg.add(f.g);
+  return f;
+});
+{
+  const f = folkMake('#e0913a', true);
+  f.g.position.set(7.5, 0.06, -11);
+  f.g.rotation.y = 0.6;
+  hg.add(f.g);
+  /* 猫は、たまにしか来ない */
+  f.rare = Math.random() < 0.35;
+  HFOLK.push(f);
+}
 let hEye = 1,
   hT = 0,
   hFlash = 9,
@@ -435,6 +457,13 @@ function hangarTick(dt) {
     s.g.userData.m.color.set(on ? markC(k) : '#5d7096');
     s.g.userData.m.opacity = on ? 0.95 : 0.35;
   }
+  /* 作業員: 決定した時は大喜び。機体を替えると、驚いて跳ぶ */
+  for (const f of HFOLK) {
+    f.g.visible = scr !== 'cus' && f.rare !== false;
+    if (HFOLK.k !== hm.mech) folkJump(f, 8);
+    folkTick(f, dt, hFlash < 2.4 ? 2 : 0);
+  }
+  HFOLK.k = hm.mech;
   /* マーク */
   holoT += dt;
   holo.visible = scr !== 'cus';

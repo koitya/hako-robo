@@ -164,6 +164,11 @@ const areaHit = (k, c) => {
     }
 };
 function popN(k, c, ang, own) {
+  if (!['smoke', 'flash', 'therm'].includes(k)) {
+    const v = clamp(1.4 - c.distanceTo(me.pos) / 300, 0.1, 1.2);
+    SMP.play('boom', v, k === 'missile' ? 1.3 : 0.9);
+    SMP.play('low', v * 0.8, 0.85);
+  }
   if (own || COM.on) wreckBy(k, c);
   const near = clamp(1.4 - c.distanceTo(me.pos) / 240, 0.15, 1.2);
   if (k === 'smoke') {

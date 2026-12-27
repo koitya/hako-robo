@@ -1,6 +1,6 @@
 /* 丸い障害物(小惑星)の当たり。{x,y,z,r}。今のマップの分だけが入る */
 const balls = [];
-/* ===== 宇宙空間: 地面のない戦場。2つに折れた輸送船と、小惑星の帯 =====
+/* ===== 宇宙空間: 地面のない戦場。真ん中で折れた筒形の宇宙都市と、小惑星の帯 =====
    当たりのある物は全部、中心(0,CY,0)に対して点対称(上下はそのまま)に2つずつ置く */
 function mkOrbit(W, sol) {
   const CY = 150,
@@ -39,121 +39,29 @@ function mkOrbit(W, sol) {
         L.push([...s, ...c, rnd() < 0.05 ? or : pick(hull)]);
       }
   }
-  /* 船体の片割れ: 中を通り抜けられる四角い筒。折れ口はギザギザ */
-  both(26, 118, (cx, cz, s) => {
-    const len = 168,
-      w = 100,
-      h = 74,
-      z = o => cz + s * o,
-      X = o => cx + s * o;
-    plate(cx, CY - h / 2, cz, w, 7, len);
-    for (const [a, b] of [
-      [-60, 48],
-      [36, 60]
-    ])
-      plate(cx, CY + h / 2, z(a + b / 2 - 0), w, 7, b);
-    /* 横の壁は窓のように開いていて、外と出入りできる */
-    for (const q of [-1, 1])
-      for (const [a, b] of q > 0
-        ? [
-            [-84, 34],
-            [-12, 40],
-            [62, 22]
-          ]
-        : [
-            [-84, 60],
-            [18, 66]
-          ])
-        plate(X(q * (w / 2 - 3.5)), CY, z(a + b / 2), 7, h - 7, b);
-    /* 肋骨と、中の明かり */
-    for (let o = -70; o <= 80; o += 25) {
-      for (const q of [-1, 1]) {
-        L.push([3, h - 4, 3.4, X(q * (w / 2 - 8)), CY, z(o), md]);
-        glow.push([0.6, 9, 0.8, X(q * (w / 2 - 9.8)), CY + 6, z(o), rnd() < 0.3 ? '#ff6a3c' : '#ffd9a0']);
-      }
-      L.push([w - 10, 3, 3.4, cx, CY + h / 2 - 5, z(o), md]);
-      L.push([w - 10, 2, 3.4, cx, CY - h / 2 + 4.5, z(o), md]);
-    }
-    /* 折れ口の裂けた骨 */
-    for (let i = 0; i < 34; i++) {
-      const a = rnd() * PI * 2,
-        ex = Math.abs(Math.cos(a)) > 0.7,
-        px = ex ? Math.sign(Math.cos(a)) * (w / 2 - 3) : (rnd() - 0.5) * (w - 8),
-        py = ex ? (rnd() - 0.5) * (h - 6) : Math.sign(Math.sin(a)) * (h / 2),
-        l = 4 + rnd() * 13;
-      L.push([
-        1 + rnd() * 2.6,
-        1 + rnd() * 2.6,
-        l,
-        X(px),
-        CY + py,
-        z(-84 - l / 2 + 1),
-        rnd() < 0.4 ? or : dk,
-        0.7,
-        (rnd() - 0.5) * 0.5,
-        0
-      ]);
-    }
-    /* 艦橋 */
-    const by = CY + h / 2 + 3.5;
-    plate(X(-22), by + 15, z(56), 40, 30, 44);
-    plate(X(-22), by + 37, z(52), 56, 14, 26);
-    for (let i = -3; i < 4; i++) glow.push([5.4, 2.6, 0.4, X(-22 + i * 7.4), by + 38, z(52 - 13.6), '#8fdcff']);
-    L.push(
-      [1.2, 34, 1.2, X(-36), by + 60, z(58), md],
-      [14, 1, 1, X(-36), by + 68, z(58), md],
-      [8, 1, 1, X(-36), by + 62, z(58), md]
-    );
-    glow.push([1.6, 1.6, 1.6, X(-36), by + 78, z(58), '#ff5a4a']);
-    /* 船尾の噴射口。片方だけ、まだくすぶっている */
-    for (const [ox, oy] of [
-      [-26, 14],
-      [26, 14],
-      [-26, -18],
-      [26, -18]
-    ]) {
-      L.push([24, 24, 16, X(ox), CY + oy, z(91), md, 1], [27, 27, 7, X(ox), CY + oy, z(102), dk]);
-      S(X(ox), CY + oy, z(95), 25, 25, 22);
-      glow.push([18, 18, 0.6, X(ox), CY + oy, z(105.7), ox * oy > 0 ? '#ff7a2c' : '#26303e']);
-    }
-    /* 外側の管と箱 */
-    for (let i = 0; i < 46; i++) {
-      const q = rnd() < 0.5 ? -1 : 1,
-        l = 4 + rnd() * 16,
-        o = (rnd() - 0.5) * (len - 20);
-      if (rnd() < 0.5)
-        L.push([
-          2 + rnd() * 5,
-          1 + rnd() * 2,
-          l,
-          X((rnd() - 0.5) * (w - 12)),
-          CY - h / 2 - 4,
-          z(o),
-          pick([md, dk, or])
-        ]);
-      else
-        L.push([
-          1 + rnd() * 1.4,
-          1.5 + rnd() * 5,
-          l,
-          X(q * (w / 2 + 0.6)),
-          CY + (rnd() < 0.5 ? -1 : 1) * (h / 2 - 5 - rnd() * 4),
-          z(o),
-          pick([md, dk])
-        ]);
-    }
-  });
-  /* 船からこぼれたコンテナ。隠れ場所になる */
+  /* 真ん中で折れた、筒形の宇宙都市 */
+  const gs = [];
+  both(0, 0, (a, b, s) => colony(W, { S, L, glow, gs, CY, pick }, s));
+  /* 筒の壁にめり込む物は置かない */
+  const free = (x, y, z, r) => {
+    const q = Math.abs(z),
+      d = Math.hypot(x - COLONY.x * Math.sign(z || 1), y - CY),
+      R9 = COLONY.r + 8;
+    return q + r < 14 || q - r > COLONY.z1 + 12 || d - r > R9;
+  };
+  /* こぼれたコンテナ。隠れ場所になる */
   const box = ['#b5532e', '#2f5f8f', '#c79a35', '#4d7358', '#8a8f98'];
   for (const [x, y, z, r] of [
-    [96, 128, 10, 0],
-    [132, 176, 40, 1],
-    [150, 120, -40, 1],
-    [84, 196, -58, 0],
+    [30, 120, 6, 1],
+    [-46, 186, 2, 0],
+    [196, 176, 40, 1],
+    [214, 116, 128, 0],
+    [186, 220, 190, 1],
     [190, 150, -96, 0],
-    [120, 88, 92, 1],
-    [210, 208, 60, 0],
-    [60, 84, -20, 1]
+    [230, 208, 60, 0],
+    [176, 80, -30, 1],
+    [90, 150, 300, 1],
+    [10, 196, 318, 0]
   ])
     both(x, z, (a, b, s) => {
       const w = r ? 34 : 15,
@@ -168,7 +76,7 @@ function mkOrbit(W, sol) {
     });
   /* 太陽電池の板。薄くて広い盾 */
   for (const [x, y, z, w] of [
-    [-170, 214, 30, 76],
+    [-226, 214, 30, 76],
     [250, 96, 130, 64]
   ])
     both(x, z, (a, b) => {
@@ -183,6 +91,7 @@ function mkOrbit(W, sol) {
   both(-420, -60, (a, b) => orbitDock(O, a, b));
   both(190, -400, (a, b, s) => orbitGun(O, a, b, s));
   /* 小惑星 */
+  /* 筒の両わきに岩のかたまりを作り、岩づたいに回り込めるようにする */
   for (const [x, y, z, r] of [
     [-470, 210, 190, 44],
     [-330, 90, 430, 40],
@@ -190,24 +99,36 @@ function mkOrbit(W, sol) {
     [60, 230, 440, 34],
     [330, 60, 250, 26],
     [-120, 40, 470, 28],
-    [-150, 150, 130, 46],
-    [-250, 90, 40, 34],
-    [-290, 200, 190, 40],
-    [-96, 236, 210, 24],
     [-190, 262, -40, 27],
-    [-120, 66, 190, 28],
-    [-330, 150, -70, 30],
-    [-214, 178, 268, 22],
-    [-60, 60, 290, 32],
+    /* かたまり1: 右 */
+    [230, 166, 206, 44],
+    [286, 118, 150, 34],
+    [262, 226, 130, 30],
+    [214, 84, 236, 28],
+    [300, 196, 262, 32],
+    /* かたまり2: 左 */
+    [-214, 150, 96, 44],
+    [-262, 92, 150, 36],
+    [-238, 214, 170, 34],
+    [-300, 160, 60, 30],
+    [-196, 70, 210, 28],
+    [-318, 232, 120, 26],
+    /* かたまり3: 筒の先 */
+    [-90, 120, 352, 40],
+    [-30, 196, 380, 32],
+    [-176, 190, 340, 34],
+    [150, 90, 350, 36],
     [-300, 52, 290, 38],
-    [-130, 60, -30, 19],
-    [40, 262, 40, 18],
-    [-338, 268, 60, 24]
+    [-338, 268, 60, 24],
+    /* 切れ目の近くの小さい岩 */
+    [104, 210, 4, 13],
+    [-88, 92, 2, 12]
   ])
-    both(x, z, (a, b, s) => {
-      balls0.push({ x: a, y, z: b, r });
-      rock.push([a, y, b, r, s]);
-    });
+    if (free(x, y, z, r) && free(-x, y, -z, r))
+      both(x, z, (a, b, s) => {
+        balls0.push({ x: a, y, z: b, r });
+        rock.push([a, y, b, r, s]);
+      });
   const RM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
   const mk = (x, y, z, r, det) => {
     const g = new T.IcosahedronGeometry(1, det),
@@ -285,7 +206,190 @@ function mkOrbit(W, sol) {
       rnd() * 3
     ]);
   }
-  W.add(mesh(boxes(L)));
+  W.add(
+    mesh(
+      fuse([[boxes(L), 0], ...gs]),
+      detail(new T.MeshLambertMaterial({ vertexColors: true, map: grimeTex(true) }), 3)
+    )
+  );
   W.add(new T.Mesh(boxes(glow), new T.MeshBasicMaterial({ vertexColors: true })));
   return { h: new Float32Array(GN1 * GN1).fill(-600), top: -590, balls: balls0 };
+}
+/* 折れた筒形の都市の片割れ。軸は z の向き。S=当たりの箱(中心と大きさ)、L=箱の見た目、gs=形の見た目(fuse 用)。
+   外周を60度ずつ、陸の帯3本(1本は真下)と、開いた窓の帯3本に分ける。窓の帯から中と外を出入りできる */
+const COLONY = { r: 118, t: 7, z0: 34, z1: 262, x: 34 };
+function colony(W, { S, L, glow, gs, CY, pick }, s) {
+  const { r: R0, t, z0, z1, x: X0 } = COLONY,
+    cx = X0 * s,
+    N = 72,
+    st = (PI * 2) / N,
+    hull = ['#a9adb3', '#9b9fa7', '#b5b7ba', '#8f949d'],
+    land = ['#6f8a56', '#7d9460', '#5f7a50', '#a08f68', '#8a8f86'],
+    /* i 番目の角度。0=真下。+x 側へ回る */
+    at = (r, a, z) => [cx + Math.sin(a) * r * s, CY - Math.cos(a) * r, z * s],
+    isLand = i => (((i + 6) % 24) + 24) % 24 < 12,
+    /* 折れ口のギザギザ */
+    cut = Array.from({ length: N }, (_, i) => z0 + 7 + 15 * Math.sin(i * 1.7) * Math.sin(i * 0.61 + 1) + rnd() * 9),
+    P = [],
+    C = [],
+    k = new T.Color(),
+    quad = (a, b, c, d, col, inn) => {
+      const u = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
+        v = V(d[0] - a[0], d[1] - a[1], d[2] - a[2]),
+        n = u.cross(v),
+        m = V((a[0] + c[0]) / 2 - cx, (a[1] + c[1]) / 2 - CY, 0),
+        ok = typeof inn === 'object' ? n.dot(inn) > 0 : n.dot(m) > 0 !== inn;
+      k.set(col);
+      for (const q of ok ? [a, b, c, a, c, d] : [a, c, b, a, d, c]) {
+        P.push(...q);
+        C.push(k.r, k.g, k.b);
+      }
+    };
+  /* 曲がった板: 角度 a0〜a1、z は b0〜b1。当たりは、見た目の面からはみ出しにくい小さめの箱 */
+  const arcS = (r, a0, a1, th, b0, b1) => {
+    const am = (a0 + a1) / 2,
+      [x, y, z] = at(r + th / 2, am, (b0 + b1) / 2),
+      l = (a1 - a0) * r,
+      c = Math.abs(Math.cos(am)),
+      q = Math.abs(Math.sin(am));
+    S(x, y, z, Math.max(3, l * c + th * q * (0.4 + 0.6 * q)), Math.max(3, l * q + th * c * (0.4 + 0.6 * c)), b1 - b0);
+  };
+  for (let i = 0; i < N; i++) {
+    const a = (i - 0.5) * st,
+      b = (i + 0.5) * st;
+    if (!isLand(i)) continue;
+    arcS(R0, a, b, t, cut[i], z1);
+    const m = 15;
+    for (let j = 0; j < m; j++) {
+      const p = lerp(cut[i], z1, j / m),
+        q = lerp(cut[i], z1, (j + 1) / m),
+        /* 内側は畑と町、外側は外板 */
+        g = land[(Math.floor(i / 3) * 5 + Math.floor(j / 2) * 3 + ((i / 3) | 0) * j) % 5];
+      quad(at(R0, a, p), at(R0, b, p), at(R0, b, q), at(R0, a, q), g, true);
+      quad(
+        at(R0 + t, a, p),
+        at(R0 + t, b, p),
+        at(R0 + t, b, q),
+        at(R0 + t, a, q),
+        rnd() < 0.05 ? '#c8702e' : pick(hull),
+        false
+      );
+    }
+    quad(at(R0, a, cut[i]), at(R0, b, cut[i]), at(R0 + t, b, cut[i]), at(R0 + t, a, cut[i]), '#3c414b', V(0, 0, -s));
+    /* 帯のふち */
+    for (const [e, w] of [
+      [a, i - 1],
+      [b, i + 1]
+    ])
+      if (!isLand((w + N) % N))
+        quad(
+          at(R0, e, cut[i]),
+          at(R0 + t, e, cut[i]),
+          at(R0 + t, e, z1),
+          at(R0, e, z1),
+          '#626873',
+          V(Math.cos(e) * s, Math.sin(e), 0).multiplyScalar(w < i ? -1 : 1)
+        );
+  }
+  /* 窓の帯に残った、輪の骨 */
+  for (const z of [86, 142, 198, 250])
+    for (let i = 0; i < 36; i++) {
+      const a = (i - 0.25) * st * 2,
+        b = a + st * 2;
+      if (isLand(Math.round((a + b) / 2 / st)) || (z < 90 && i % 5 === 2)) continue;
+      arcS(R0, a, b, 5, z - 3, z + 3);
+      const f = (r, e, y) => at(r, e, y);
+      for (const [r, inn] of [
+        [R0, true],
+        [R0 + 5, false]
+      ])
+        quad(f(r, a, z - 3), f(r, b, z - 3), f(r, b, z + 3), f(r, a, z + 3), '#626873', inn);
+      for (const y of [-3, 3])
+        quad(f(R0, a, z + y), f(R0, b, z + y), f(R0 + 5, b, z + y), f(R0 + 5, a, z + y), '#55595f', V(0, 0, y * s));
+    }
+  /* 奥のふた。真ん中に、通り抜けられる丸い港 */
+  const hole = 40,
+    out = R0 + t;
+  for (let i = 0; i < N; i++) {
+    const a = (i - 0.5) * st,
+      b = (i + 0.5) * st;
+    for (let j = 0; j < 5; j++) {
+      const p = lerp(hole, out, j / 5),
+        q = lerp(hole, out, (j + 1) / 5);
+      for (const [z, d] of [
+        [z1, -1],
+        [z1 + 8, 1]
+      ])
+        quad(at(p, a, z), at(p, b, z), at(q, b, z), at(q, a, z), j === 0 ? '#c8702e' : pick(hull), V(0, 0, d * s));
+    }
+    quad(at(hole, a, z1), at(hole, b, z1), at(hole, b, z1 + 8), at(hole, a, z1 + 8), '#c8702e', true);
+    quad(at(out, a, z1), at(out, b, z1), at(out, b, z1 + 8), at(out, a, z1 + 8), '#626873', false);
+  }
+  for (let y = -out + 5; y < out; y += 10) {
+    const w = Math.sqrt(Math.max(0, out * out - y * y)),
+      h = Math.abs(y) < hole ? Math.sqrt(hole * hole - y * y) : 0;
+    if (w < 4) continue;
+    if (!h) S(cx, CY + y, (z1 + 4) * s, w * 2, 10, 8);
+    else for (const q of [-1, 1]) S(cx + (q * (w + h)) / 2, CY + y, (z1 + 4) * s, w - h, 10, 8);
+  }
+  for (let i = 0; i < 12; i++) {
+    const [x, y, z] = at(hole + 4, (i / 12) * PI * 2, z1 + 8.6);
+    glow.push([2.4, 2.4, 0.8, x, y, z, i % 2 ? '#ffb04a' : '#8fdcff']);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+  gs.push([g, 0]);
+
+  /* 軸を通る、昼の明かりの棒。先は折れている */
+  S(cx, CY, 172 * s, 7, 7, 176);
+  L.push([5, 5, 176, cx, CY, 172 * s, '#626873']);
+  for (let i = 0; i < 7; i++) if (i !== 2) glow.push([6.4, 6.4, 18, cx, CY, (96 + i * 25) * s, '#fff0cf']);
+
+  /* 真下の陸に残った町。平らな床の上に、ビルが並ぶ */
+  const fl = CY - R0 + 16;
+  S(cx, fl - 4, 154 * s, 112, 8, 212);
+  L.push([112, 8, 212, cx, fl - 4, 154 * s, '#7c7a72'], [22, 0.5, 208, cx, fl + 0.2, 154 * s, '#54565c']);
+  for (let i = 0; i < 12; i++) L.push([0.9, 0.3, 9, cx, fl + 0.6, (60 + i * 17) * s, '#e8dcb4']);
+  const K = bldgKit(W, [], [], [], 0.1);
+  for (const [x, z, w, h, d, c] of [
+    [-33, 82, 26, 46, 34, '#a39d90'],
+    [34, 98, 28, 66, 36, '#93a09c'],
+    [-34, 138, 28, 30, 34, '#b39a80'],
+    [33, 156, 26, 38, 34, '#bdb19c'],
+    [-33, 194, 28, 74, 36, '#93a09c'],
+    [34, 214, 28, 50, 38, '#a39d90']
+  ]) {
+    S(cx + x * s, fl + h / 2, z * s, w, h, d);
+    K.walls4(cx + x * s, z * s, w, h, d, c, fl);
+    L.push([w + 0.8, 1.6, d + 0.8, cx + x * s, fl + h, z * s, '#6f6c66']);
+  }
+  const q = new T.BufferGeometry();
+  for (const [n, a, m] of [
+    ['position', K.PO, 3],
+    ['normal', K.NO, 3],
+    ['uv', K.UV, 2],
+    ['color', K.CO, 3]
+  ])
+    q.setAttribute(n, new T.Float32BufferAttribute(a, m));
+  W.add(mesh(q, K.wallM));
+  /* 折れ口に垂れた骨 */
+  for (let i = 0; i < 40; i++) {
+    const a = rnd() * PI * 2;
+    if (!isLand(Math.round(a / st) % N)) continue;
+    const [x, y, z] = at(R0 + 3, a, z0 + 2 - rnd() * 6),
+      l = 8 + rnd() * 16;
+    L.push([
+      1 + rnd() * 2,
+      1 + rnd() * 2,
+      l,
+      x,
+      y,
+      z,
+      rnd() < 0.4 ? '#c8702e' : '#3c414b',
+      0.7,
+      (rnd() - 0.5) * 0.6,
+      0
+    ]);
+  }
 }

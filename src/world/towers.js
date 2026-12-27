@@ -535,7 +535,7 @@ function bldgKit(W, sol, roofs, TRIM, lights = 0.13) {
       TRIM.push([w + 0.7, 8, 0.7, x, 4, z + (s * d) / 2, dark], [0.7, 8, d + 0.7, x + (s * w) / 2, 4, z, dark]);
     }
   }
-  return { PO, NO, UV, CO, wallM, wreck, solidB, bldg };
+  return { PO, NO, UV, CO, walls4, wallM, wreck, solidB, bldg };
 }
 /* 真ん中の空中アリーナ: 丸い床を高い壁で囲む。内側の壁は途切れず1周つながっていて、ずっと走れる。
    入口は東西の2つ(昇降機つき)。上からも飛び込める。床の下は通り抜けられる */

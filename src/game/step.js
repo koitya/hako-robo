@@ -36,12 +36,15 @@ function step(dt) {
     if (!on) me.cloakS = 0;
     me.cloak = damp(me.cloak, on, on ? 3.5 : 14, dt);
   }
+  jamTick(dt);
   cloakSkill(dt, lk);
   bellSkill(dt, lk);
   raidSkill(dt, lk);
   bowSkill(dt, lk);
   hayaSkill(lk);
   mikiSkill(dt, lk);
+  thermSkill(dt, lk);
+  empSkill(dt, lk);
   purgeSkill(dt, lk);
   chipSkill(dt, lk);
   const L0 = btn.l;
@@ -294,7 +297,8 @@ function step(dt) {
   } else {
     me.gauge = Math.min(
       100,
-      me.gauge + TUNE.recover * (me.ground ? 1 : MP.zero ? 0.75 : me.wr ? TUNE.wallRec : 0) * dt
+      me.gauge +
+        TUNE.recover * (me.jam > EMP.jam / 2 ? 0 : me.ground ? 1 : MP.zero ? 0.75 : me.wr ? TUNE.wallRec : 0) * dt
     );
     if (me.over && me.gauge > 45) me.over = false;
   }

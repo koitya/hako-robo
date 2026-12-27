@@ -100,7 +100,7 @@ const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:
 const BLAST={...NADES,rocket:{r:25,dmg:50},missile:{r:15,dmg:10},drone:{r:32,dmg:82},...LOB},NK=Object.keys(NADES);
 const MECHS={
  std:{name:'標準',hp:125,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。本体が半分を切ると8秒間、赤熱化して速くなる'},
- fast:{name:'高速',hp:93,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',info:'水平方向の速さだけは別格。エネルギーは6割しかなく、装甲は紙'},
+ fast:{name:'高速',hp:93,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',therm:1,info:'Cで熱視界。4秒だけ、壁の向こうの相手が熱で光って見え、光学迷彩も見破る。使うと相手に気づかれる。速さは別格だが、装甲は紙'},
  heavy:{name:'重装',hp:200,df:.85,speed:.78,dash:.82,accel:1.25,jump:.82,fly:.5,air:.65,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。硬くて鈍い。傷ついたらCで装甲を全部捨てて、2本腕の速い機体になれる。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。装甲は一番厚い'},
  guard:{name:'ガード',hp:138,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
  lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
@@ -108,7 +108,7 @@ const MECHS={
  drone:{name:'ドローン',hp:118,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'},
  ace:{name:'エース',hp:118,speed:1.06,dash:1.08,air:1.12,jump:1.05,gun:'beam',mel:'blade',miki:1,info:'Cで見切り。押した瞬間だけ攻撃をかわし、成功すると一気に加速して、すぐまた使える。外すと6秒待つ'},
  edge:{name:'疾刃',hp:98,speed:1.12,dash:1.34,accel:.8,air:1.2,jump:1.1,tank:.9,gun:'smg',mel:'blade',info:'走り撃ちと斬り込みが得意。空中のダッシュは一番伸びるが、装甲は薄い'},
- proto:{name:'素骨',hp:92,speed:1.14,dash:1.2,jump:1.08,tank:1.45,gun:'burst',mel:'dagger',info:'装甲を捨てて炉を載せた骨組み。エネルギーは一番多く、長く飛び続けられる'},
+ proto:{name:'素骨',hp:92,speed:1.14,dash:1.2,jump:1.08,tank:1.45,gun:'burst',mel:'dagger',emp:1,info:'CでEMP。残りのエネルギーを全部使い、近くの相手のエネルギーとシールドを消して、能力を3秒止める。装甲を捨てた骨組みで、エネルギーは一番多い'},
  patrol:{name:'現場番',hp:132,speed:1,jump:1,tank:1.15,gun:'revolver',mel:'tackle',info:'丈夫で燃費がいい現場の機体。近づいてリボルバーで仕留める'},
  grunt:{name:'重歩兵',hp:160,speed:.89,dash:1.02,accel:1.05,jump:.95,gun:'auto',mel:'tackle',info:'撃ち続けるほど速くなる散弾で押し込む。硬いが足は遅い'},
  chief:{name:'将',hp:180,df:.85,speed:.81,dash:.86,accel:1.2,jump:.84,air:.75,pw:1.1,gun:'lmg',mel:'blade',info:'全部の攻撃が1割強い。硬くて鈍い。傷ついたらCで鎧を脱ぎ捨て、足の速い斬り込み役に変わる'},

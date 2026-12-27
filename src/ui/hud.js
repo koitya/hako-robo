@@ -207,7 +207,22 @@ function hud() {
     const o = $('ckg'),
       M = MECHS[me.mech],
       ch = me.cs && me.chip,
-      on = !me.dead && !!(M.cloak || M.bell || M.raid || M.bow || M.dango || M.pg || M.pn || M.haya || M.miki || ch);
+      on =
+        !me.dead &&
+        !!(
+          M.cloak ||
+          M.bell ||
+          M.raid ||
+          M.bow ||
+          M.dango ||
+          M.pg ||
+          M.pn ||
+          M.haya ||
+          M.miki ||
+          M.therm ||
+          M.emp ||
+          ch
+        );
     o.hidden = !on;
     if (on) {
       let e, c, t;
@@ -246,6 +261,23 @@ function hud() {
             : d.b > 0
               ? 'C 加速器を切り離す'
               : '全部捨てた! 身軽';
+      } else if (me.jam > 0) {
+        e = me.jam / EMP.jam;
+        c = 'no f';
+        t = 'EMP 能力が使えない';
+      } else if (M.therm) {
+        e = me.tv > 0 ? me.tv / THERM.time : 1 - (me.tvc || 0) / THERM.cool;
+        c = me.tv > 0 ? 'on f' : me.tvc > 0 ? 'no f' : 'f';
+        t = me.tv > 0 ? '熱視界' : me.tvc > 0 ? '熱視界 あと' + Math.ceil(me.tvc) + '秒' : 'C 熱視界 使える';
+      } else if (M.emp) {
+        e = 1 - (me.epc || 0) / EMP.cool;
+        c = me.ec > 0 ? 'on f' : me.epc > 0 || me.gauge < EMP.need || me.over ? 'no f' : 'f';
+        t =
+          me.epc > 0
+            ? 'EMP あと' + Math.ceil(me.epc) + '秒'
+            : me.gauge < EMP.need
+              ? 'EMP エネルギー不足'
+              : 'C EMP 使える';
       } else if (M.miki) {
         e = 1 - (me.mkc || 0) / MIKI.cool;
         c = me.mk > 0 ? 'on f' : me.mkc > 0 ? 'no f' : 'f';

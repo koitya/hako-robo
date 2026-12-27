@@ -67,6 +67,10 @@ function grabScreen() {
   ren.copyFramebufferToTexture(Z2, grab);
 }
 function sceneDraw() {
+  bodyDraw();
+  TH.draw();
+}
+function bodyDraw() {
   ren.render(scene, cam);
   if (!((my.sk === CLOAK && my.root.visible) || (op.sk === CLOAK && op.root.visible))) return;
   /* 迷彩中の機体だけ、描き終わった画面を写してから重ねて描く */

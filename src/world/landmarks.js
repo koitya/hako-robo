@@ -60,42 +60,6 @@ function cityHighway(W, sol, lifts, st, haz) {
     mkLift(W, sol, lifts, s * -52, s * 465, 20, 0, H);
   }
 }
-/* 荒野: 峡谷をまたぐ岩のアーチ。R=半径、r=太さ、y0=足元の高さ */
-function rockArch(K, sol, x, z, R0, r, y0, cs) {
-  K.both(s => {
-    const g = new T.TorusGeometry(R0, r, 9, 26, PI),
-      p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const X = p.getX(i),
-        Y = p.getY(i),
-        Z = p.getZ(i),
-        n = Math.sin(X * 0.13 + Y * 0.07) * Math.sin(Y * 0.11 + Z * 0.2);
-      p.setXYZ(i, X * (1 + n * 0.05), Y * 0.74 * (1 + n * 0.05), Z * (1.15 + n * 0.16));
-    }
-    g.translate(s * x, y0, s * z);
-    K.rs.push([g, y => cs[Math.floor(Math.abs(y + 400) / 9) % cs.length]]);
-    /* 当たり: 曲がりに沿って並べた箱 */
-    const N = 24,
-      l = (PI * R0) / N;
-    for (let i = 0; i < N; i++) {
-      const a = (PI * (i + 0.5)) / N,
-        S = Math.abs(Math.sin(a)),
-        C = Math.abs(Math.cos(a)),
-        cx = s * x + Math.cos(a) * R0,
-        cy = y0 + Math.sin(a) * R0 * 0.74,
-        w = S * l + C * r * 1.8,
-        t = C * l * 0.74 + S * r * 1.5;
-      sol.push({
-        x0: cx - w / 2,
-        x1: cx + w / 2,
-        z0: s * z - r * 1.05,
-        z1: s * z + r * 1.05,
-        y0: cy - t / 2,
-        h: cy + t / 2
-      });
-    }
-  });
-}
 /* 荒野: 陸上戦艦の残骸。長さ250。横腹の穴から入って、中を走り抜けられる */
 function landShip(K, x, z) {
   const y = K.gy(x, z) - 4,

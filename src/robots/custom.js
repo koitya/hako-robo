@@ -673,7 +673,8 @@ const CUS = (() => {
         TL = SG.reduce((a, q) => a + q[2], 0);
       let off = 0;
       const step = (dt, sp) => {
-        off = (off + sp * dt * 0.6) % TL;
+        /* 後ろへ下がる時もマイナスにしない(板がレールの外へ飛び出す) */
+        off = (((off + sp * dt * 0.6) % TL) + TL) % TL;
         for (const [g, r] of wh) g.rotation.x -= (sp * dt * 0.6) / r;
         for (let i = 0; i < n; i++) {
           let d = ((i / n) * TL + off) % TL,

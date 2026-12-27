@@ -82,7 +82,12 @@ const HB = {
     kishi: [6, 5.6, 17.8]
   },
   HB0 = [6, 5, 17.2],
-  bodyBox = f => (f.mech === 'drone' && f.drn ? [6, 5, 13] : isC(f.mech) ? MECHS[f.mech].hb || HB0 : HB[f.mech] || HB0);
+  bodyBox = f => {
+    if (f.mech === 'drone' && f.drn) return [6, 5, 13];
+    if (!isC(f.mech)) return HB[f.mech] || HB0;
+    const B = f === me ? my : f === ri ? op : null;
+    return (B && B.cu && B.cu.hb) || MECHS[f.mech].hb || HB0;
+  };
 const fbox0 = f => {
   const [w, d, h] = bodyBox(f),
     c = Math.abs(Math.cos(f.yaw || 0)),

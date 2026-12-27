@@ -88,85 +88,7 @@ function mkCanyon(W, sol) {
     rs = '#8b4a3c',
     ct = ['#4f7480', '#a8743a', '#8b4a3c', '#66764f'];
 
-  /* 崖。F=前の縁の点、B=奥の縁の点。見た目のでこぼこは、当たりの面より内側へだけへこませる */
-  const cliff = (F, B, t, lo = 0) => {
-    for (const s of [-1, 1]) {
-      const f = F.map(p => [p[0] * s, p[1] * s]),
-        b = B.map(p => [p[0] * s, p[1] * s]),
-        n = f.length - 1,
-        P = [],
-        C = [],
-        k = new T.Color(),
-        quad = (a, b2, c, d, col, out) => {
-          /* 外向きになる順で貼る */
-          const u = tv(b2, a),
-            v = tv(d, a),
-            N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
-            L = N[0] * out[0] + N[1] * out[1] + N[2] * out[2] > 0 ? [a, b2, c, a, c, d] : [a, c, b2, a, d, c];
-          k.set(col);
-          for (const q of L) {
-            P.push(...q);
-            C.push(k.r, k.g, k.b);
-          }
-        };
-      const tv = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
-      for (let i = 0; i < n; i++)
-        sol.push(prism([f[i], f[i + 1], b[i + 1], b[i]], t, j => (j === 1 && i < n - 1) || (j === 3 && i > 0)));
-      /* 端の面も含めて一周する */
-      const path = [b[0], ...f, b[n]];
-      for (let i = 0; i < path.length - 1; i++) {
-        const a = path[i],
-          e = path[i + 1],
-          j = clamp(i - 1, 0, n - 1),
-          mx = (f[j][0] + f[j + 1][0] + b[j][0] + b[j + 1][0]) / 4,
-          mz = (f[j][1] + f[j + 1][1] + b[j][1] + b[j + 1][1]) / 4,
-          l = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1;
-        let nx = (e[1] - a[1]) / l,
-          nz = -(e[0] - a[0]) / l;
-        if (nx * ((a[0] + e[0]) / 2 - mx) + nz * ((a[1] + e[1]) / 2 - mz) < 0) {
-          nx = -nx;
-          nz = -nz;
-        }
-        const m = Math.max(1, Math.round(l / 9)),
-          base = Math.min(gy(a[0], a[1]), gy(e[0], e[1]), lo || 1e9) - 3,
-          /* 段は決まった高さで切る(地層がまっすぐ通って見えるように) */
-          ys = [base];
-        for (let q = Math.floor(base / 7.5) + 1; q * 7.5 < t - 2; q++) ys.push(q * 7.5);
-        ys.push(t);
-        const rows = ys.length - 1,
-          at = (u, r) => {
-            const x = lerp(a[0], e[0], u / m),
-              z = lerp(a[1], e[1], u / m),
-              y = ys[r],
-              X = x * s,
-              Z = z * s,
-              /* 縦の溝と、横の硬い層 */
-              g =
-                r === rows || u === 0 || u === m
-                  ? 0
-                  : 1.1 * (0.5 + 0.5 * Math.sin(X * 0.21 + Z * 0.27)) +
-                    0.9 * (0.5 + 0.5 * Math.sin(ys[r] * 0.32 + X * 0.03));
-            return [x - nx * g, y, z - nz * g];
-          };
-        for (let u = 0; u < m; u++)
-          for (let r = 0; r < rows; r++)
-            quad(at(u, r), at(u + 1, r), at(u + 1, r + 1), at(u, r + 1), band((ys[r] + ys[r + 1]) / 2), [nx, 0, nz]);
-      }
-      for (let i = 0; i < n; i++)
-        quad(
-          [f[i][0], t, f[i][1]],
-          [f[i + 1][0], t, f[i + 1][1]],
-          [b[i + 1][0], t, b[i + 1][1]],
-          [b[i][0], t, b[i][1]],
-          '#d8a871',
-          [0, 1, 0]
-        );
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-      g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
-      K.rs.push([g, 0]);
-    }
-  };
+  const cliff = (F, B, t) => cliffWall(K, sol, F, B, t, { band, cap: '#d8a871' });
   /* 右の崖の、z=a から z=b までの点。o=前へのせり出し、T=厚さ */
   const face = (a, b, o, T0) => {
     const n = Math.max(1, Math.round(Math.abs(b - a) / 44)),
@@ -467,4 +389,91 @@ function rockSpan(K, sol, x, z, R0, r, H, y0, cs) {
       });
     }
   });
+}
+/* 崖や岸の壁。まっすぐな面なので走れる。F=前の縁の点、B=奥の縁の点(右側だけ渡すと、点対称に2つ作る)、t=上の高さ、
+   band=高さごとの色、cap=上の面の色、amp=でこぼこの強さ。見た目のでこぼこは、当たりの面より内側へだけへこませる */
+function cliffWall(K, sol, F, B, t, { band, cap, amp = 1 }) {
+  const { gy } = K;
+  for (const s of [-1, 1]) {
+    const f = F.map(p => [p[0] * s, p[1] * s]),
+      b = B.map(p => [p[0] * s, p[1] * s]),
+      n = f.length - 1,
+      P = [],
+      C = [],
+      k = new T.Color(),
+      quad = (a, b2, c, d, col, out) => {
+        /* 外向きになる順で貼る */
+        const u = tv(b2, a),
+          v = tv(d, a),
+          N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+          L = N[0] * out[0] + N[1] * out[1] + N[2] * out[2] > 0 ? [a, b2, c, a, c, d] : [a, c, b2, a, d, c];
+        k.set(col);
+        for (const q of L) {
+          P.push(...q);
+          C.push(k.r, k.g, k.b);
+        }
+      };
+    const tv = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+    /* 地面より低い所から立つ壁(運河)は、底の高さも決める */
+    const lowest = Math.min(...F.map(q => gy(q[0], q[1])));
+    for (let i = 0; i < n; i++) {
+      const q = prism([f[i], f[i + 1], b[i + 1], b[i]], t, j => (j === 1 && i < n - 1) || (j === 3 && i > 0));
+      if (lowest < 0) q.y0 = lowest - 3;
+      sol.push(q);
+    }
+    /* 端の面も含めて一周する */
+    const path = [b[0], ...f, b[n]];
+    for (let i = 0; i < path.length - 1; i++) {
+      const a = path[i],
+        e = path[i + 1],
+        j = clamp(i - 1, 0, n - 1),
+        mx = (f[j][0] + f[j + 1][0] + b[j][0] + b[j + 1][0]) / 4,
+        mz = (f[j][1] + f[j + 1][1] + b[j][1] + b[j + 1][1]) / 4,
+        l = Math.hypot(e[0] - a[0], e[1] - a[1]) || 1;
+      let nx = (e[1] - a[1]) / l,
+        nz = -(e[0] - a[0]) / l;
+      if (nx * ((a[0] + e[0]) / 2 - mx) + nz * ((a[1] + e[1]) / 2 - mz) < 0) {
+        nx = -nx;
+        nz = -nz;
+      }
+      const m = Math.max(1, Math.round(l / 9)),
+        base = Math.min(gy(a[0], a[1]), gy(e[0], e[1])) - 3,
+        /* 段は決まった高さで切る(地層がまっすぐ通って見えるように) */
+        ys = [base];
+      for (let q = Math.floor(base / 7.5) + 1; q * 7.5 < t - 2; q++) ys.push(q * 7.5);
+      ys.push(t);
+      const rows = ys.length - 1,
+        at = (u, r) => {
+          const x = lerp(a[0], e[0], u / m),
+            z = lerp(a[1], e[1], u / m),
+            y = ys[r],
+            X = x * s,
+            Z = z * s,
+            /* 縦の溝と、横の硬い層 */
+            g =
+              r === rows || u === 0 || u === m
+                ? 0
+                : amp *
+                  (1.1 * (0.5 + 0.5 * Math.sin(X * 0.21 + Z * 0.27)) +
+                    0.9 * (0.5 + 0.5 * Math.sin(ys[r] * 0.32 + X * 0.03)));
+          return [x - nx * g, y, z - nz * g];
+        };
+      for (let u = 0; u < m; u++)
+        for (let r = 0; r < rows; r++)
+          quad(at(u, r), at(u + 1, r), at(u + 1, r + 1), at(u, r + 1), band((ys[r] + ys[r + 1]) / 2), [nx, 0, nz]);
+    }
+    for (let i = 0; i < n; i++)
+      quad(
+        [f[i][0], t, f[i][1]],
+        [f[i + 1][0], t, f[i + 1][1]],
+        [b[i + 1][0], t, b[i + 1][1]],
+        [b[i][0], t, b[i][1]],
+        cap,
+        [0, 1, 0]
+      );
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+    K.rs.push([g, 0]);
+  }
 }

@@ -1,3 +1,8 @@
+/* いまのマップの当たり判定の箱と、的を置く屋上 */
+const solids = [],
+  roofs = [];
+/* 中心から端までの長さ。マップごとに maps.js の lim で変わる */
+let LIM = 545;
 const T = THREE,
   $ = i => document.getElementById(i),
   R = Math.random,

@@ -393,7 +393,10 @@ function rockSpan(K, sol, x, z, R0, r, H, y0, cs) {
 /* 崖や岸の壁。まっすぐな面なので走れる。F=前の縁の点、B=奥の縁の点(右側だけ渡すと、点対称に2つ作る)、t=上の高さ、
    band=高さごとの色、cap=上の面の色、amp=でこぼこの強さ。見た目のでこぼこは、当たりの面より内側へだけへこませる */
 function cliffWall(K, sol, F, B, t, { band, cap, amp = 1 }) {
-  const { gy } = K;
+  const { gy } = K,
+    /* 足元ほど暗く(日の当たりにくい所) */
+    shade = (y, lo) =>
+      '#' + new T.Color(band(y)).multiplyScalar(lerp(0.6, 1, clamp((y - lo - 3) / 26, 0, 1))).getHexString();
   for (const s of [-1, 1]) {
     const f = F.map(p => [p[0] * s, p[1] * s]),
       b = B.map(p => [p[0] * s, p[1] * s]),
@@ -460,7 +463,11 @@ function cliffWall(K, sol, F, B, t, { band, cap, amp = 1 }) {
         };
       for (let u = 0; u < m; u++)
         for (let r = 0; r < rows; r++)
-          quad(at(u, r), at(u + 1, r), at(u + 1, r + 1), at(u, r + 1), band((ys[r] + ys[r + 1]) / 2), [nx, 0, nz]);
+          quad(at(u, r), at(u + 1, r), at(u + 1, r + 1), at(u, r + 1), shade((ys[r] + ys[r + 1]) / 2, base), [
+            nx,
+            0,
+            nz
+          ]);
     }
     for (let i = 0; i < n; i++)
       quad(

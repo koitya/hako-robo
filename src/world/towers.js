@@ -381,13 +381,16 @@ function bldgKit(W, sol, roofs, TRIM, lights = 0.13) {
       }
     }
   }
-  const wallM = new T.MeshLambertMaterial({
-      map: face,
-      vertexColors: true,
-      emissive: '#fff',
-      emissiveMap: glowT,
-      emissiveIntensity: 0.55
-    }),
+  const wallM = detail(
+      new T.MeshLambertMaterial({
+        map: face,
+        vertexColors: true,
+        emissive: '#fff',
+        emissiveMap: glowT,
+        emissiveIntensity: 0.55
+      }),
+      4
+    ),
     wreck = [];
   /* 入れるビル。壊れるように、飾りも升目ごとに切って持たせる(wreck.js) */
   function solidB(x, z, w, h, d, c, tower, cuts) {

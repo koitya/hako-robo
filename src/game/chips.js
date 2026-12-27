@@ -252,6 +252,7 @@ function decoyDraw(dt) {
 function gadgets(dt) {
   if (!me.started) return;
   bellDraw(dt);
+  empDraw(dt);
   raidDraw(dt);
   purgeDraw(dt);
   wreckTick(dt);

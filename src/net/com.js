@@ -727,14 +727,14 @@ function comStep(dt) {
         dq.pos.distanceTo(p) - 12;
   b.fool = Math.max(0, (b.fool || 0) - dt);
   b.blind = Math.max(0, (b.blind || 0) - dt);
-  const hidden = (me.cloak > 0.35 && dist > 32) || smoky(eye, me.pos) || fooled || b.blind > 0.25,
+  const hidden = (me.cloak > 0.35 && dist > 32 && !(f.tv > 0)) || smoky(eye, me.pos) || fooled || b.blind > 0.25,
     see = !hidden && cast(eye, to, dist) > dist - 6;
   b.see = see ? b.see + dt : Math.max(0, b.see - dt * 3);
   b.lost = see ? 0 : b.lost + dt;
   /* 相手の居場所: 見えた時と、近くの音だけで知る。見失ったら最後の場所を探し、長引いたら大まかに気付く */
   b.sr -= dt;
   if (fooled) b.lk.copy(dq.pos);
-  else if (see) b.lk.copy(me.pos);
+  else if (see || f.tv > 0) b.lk.copy(me.pos);
   else if (b.sr <= 0) {
     b.sr = 0.8;
     const loud = me.boost || me.recoil > 0.3,
@@ -853,6 +853,51 @@ function comStep(dt) {
       from(p, 300, n => hiss('bandpass', 260, 2600, 0.6, 0.8 * n));
     }
   } else f.bow = null;
+  /* EMP を受けている間は、能力を使わせない */
+  if (f.jam > 0) {
+    if (f.jam > EMP.jam - 0.1) {
+      b.e = 0;
+      b.over = true;
+    }
+    for (const q of ['wcd', 'mkc', 'bcd', 'rcd', 'tvc', 'epc']) b[q] = Math.max(b[q] || 0, f.jam);
+    b.hid = 0;
+    if (f.fm) hayaSet(f, false);
+    b.ft = Math.max(b.ft || 0, f.jam);
+  }
+  /* 高速: 見失って困ったら、熱視界で探す */
+  if (M.therm) {
+    b.tvc = Math.max(0, (b.tvc === undefined ? 6 : b.tvc) - dt);
+    b.tvt = Math.max(0, (b.tvt || 0) - dt);
+    if (act && fight && b.lost > 3 && b.tvc <= 0 && !(f.jam > 0) && R() < dt) {
+      b.tvt = THERM.time;
+      b.tvc = THERM.cool;
+    }
+    thermSeen(b.tvt > 0 && fight);
+  } else f.tv = 0;
+  /* 素骨: 近くで撃ち合いになったら、EMP を放つ */
+  if (M.emp) {
+    b.epc = Math.max(0, (b.epc === undefined ? 4 : b.epc) - dt);
+    if (b.ept > 0) {
+      empSpark(f, dt, 160);
+      b.ept -= dt;
+      if (b.ept <= 0 && act) {
+        b.e = 0;
+        judge(1, 0, 'emp', 1, ref.life[0], V(0, 1, 0));
+      }
+    } else if (
+      act &&
+      fight &&
+      see &&
+      dist < EMP.r * 0.75 &&
+      b.epc <= 0 &&
+      b.e > EMP.need &&
+      R() < dt * (0.6 + L.ag * 2)
+    ) {
+      b.ept = EMP.wind;
+      b.epc = EMP.cool;
+      from(p, 300, n => tone('sawtooth', 120, 1500, EMP.wind, 0.24 * n));
+    }
+  }
   /* エース: 撃たれている時に、ときどき見切る */
   if (M.miki) {
     b.mkc = Math.max(0, (b.mkc || 2) - dt);
@@ -1132,7 +1177,10 @@ function comStep(dt) {
       b.over = true;
     }
   } else {
-    b.e = Math.min(100, b.e + TUNE.recover * (b.g ? 1 : zt ? 0.75 : f.wr ? TUNE.wallRec : 0) * dt);
+    b.e = Math.min(
+      100,
+      b.e + TUNE.recover * (f.jam > EMP.jam / 2 ? 0 : b.g ? 1 : zt ? 0.75 : f.wr ? TUNE.wallRec : 0) * dt
+    );
     if (b.over && b.e > 45) b.over = false;
   }
   const wasG = b.g,

@@ -249,6 +249,7 @@ function hear(m) {
     ri.tb = b & 2048 ? 1 : 0;
     if (!COM.on) ri.bow = b & 4096 && MECHS[ri.mech] && MECHS[ri.mech].bow ? { t: 0.2 } : null;
     if (!COM.on) ri.mk = b & 16384 && (MECHS[ri.mech] || {}).miki ? 0.12 : 0;
+    if (!COM.on) thermSeen(!!(b & 32768) && !!(MECHS[ri.mech] || {}).therm);
     if (!COM.on) hayaSet(ri, !!(b & 8192) && !!MECHS[ri.mech] && !!MECHS[ri.mech].haya);
     /* 壁走り: 壁の外向き */
     ri.wr = null;
@@ -432,7 +433,7 @@ function share(e) {
   send({ t: 'r', r: c, e });
   apply(c, e);
 }
-const RULE = { ...WEAPONS, ...BLAST, ...SKILL, ring: { dmg: TUNE.ringDmg } };
+const RULE = { ...WEAPONS, ...BLAST, ...SKILL, ring: { dmg: TUNE.ringDmg }, emp: { dmg: 0 } };
 let worn = false;
 function wear(i, k) {
   if (ref.phase !== 'fight' || !ONE[k] || ref.brk[i] || !MECHS[ref.mech[i]].guard) return;
@@ -447,6 +448,7 @@ function wear(i, k) {
 }
 function judge(by, to, k, a, life, d, i = 0) {
   if (ref.phase !== 'fight' || !ref.alive[to] || life !== ref.life[to] || !Object.hasOwn(RULE, k)) return;
+  if (k === 'emp') return empJudge(by, to);
   const M = MEL[k],
     hi = M ? clamp(i, 0, M.hits.length - 1) : 0,
     H = M && M.hits[hi],
@@ -781,6 +783,7 @@ function spawnMe(a) {
   me.bow = ri.bow = null;
   me.fm = ri.fm = false;
   me.mk = ri.mk = me.mkc = 0;
+  me.tv = ri.tv = me.tvc = me.ec = me.epc = me.jam = ri.jam = 0;
   mkAt = [0, 0];
   my.fw = op.fw = 0;
   me.dg = ri.dg = null;
@@ -880,6 +883,8 @@ function apply(r, e) {
       stop = 0.08;
       tone('square', 2200, 900, 0.25, 0.3);
       hiss('highpass', 4000, 1500, 0.3, 0.5);
+    } else if (e.emp) {
+      empHit(e, e.to === a);
     } else if (e.mk) {
       mikiHit(e.to === a);
     } else if (e.heal) {
@@ -1165,7 +1170,8 @@ setInterval(() => {
       (me.tb > 0 && !me.mel ? 2048 : 0) |
       (bowOn(me) ? 4096 : 0) |
       (me.fm ? 8192 : 0) |
-      (me.mk > 0 ? 16384 : 0),
+      (me.mk > 0 ? 16384 : 0) |
+      (me.tv > 0 ? 32768 : 0),
     o: me.tos ? [0, ...me.tos.p.toArray().map(f)] : 0,
     h: me.ham ? [me.ham.ph === 'spin' ? 0 : me.ham.ph === 'out' ? 1 : 2, ...me.ham.p.toArray().map(f)] : 0,
     j: MP.zero && me.pw > 0 && me.th ? [...me.th.toArray().map(f), f(me.pw)] : 0,

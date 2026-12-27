@@ -2,7 +2,7 @@
    人型 ⇄ 飛行形態。飛行形態は、見ている方へ自動で前へ飛び続ける。速いが、急には曲がれない。撃つこともできる。
    近接を押すと、変形を解きながらそのまま斬り込む。エネルギーが切れるか、壁に強くぶつかると人型へ戻る。
    m.fm=飛行形態かどうか、m.fd=飛んでいる向き、B.fw=変形の進み具合(0〜1)。飛行中は受けるダメージが df 倍 */
-const HAYA = { v: 122, fast: 155, turn: 2.3, use: 15, use2: 30, cool: 0.7, min: 16, df: 1.15, time: 0.34 };
+const HAYA = { v: 122, fast: 155, turn: 2.3, use: 15, use2: 30, cool: 8, min: 16, df: 1.15, time: 0.34 };
 function hayaSet(m, on) {
   if (!!m.fm === on) return;
   m.fm = on;
@@ -43,7 +43,8 @@ function hayaSkill(lk) {
 }
 function hayaEnd(cd) {
   hayaSet(me, false);
-  me.fcd = cd;
+  /* 人型に戻ったら、満タンまで貯まるまで変形できない */
+  me.fcd = Math.max(cd, HAYA.cool);
 }
 /* 飛行中の動き。使うエネルギー(毎秒)を返す。人型なら -1 */
 function hayaMove(dt, v, shift, brake) {

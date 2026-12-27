@@ -729,7 +729,7 @@ function comStep(dt) {
     dist = to.length();
   to.normalize();
   /* おとりを出されたら、しばらくそちらを追いかける */
-  const dq = DC[0] && DC[0].f,
+  const dq = (DC[0] && DC[0].f) || bunLure(),
     fooled =
       !!dq &&
       dist > 24 &&
@@ -827,7 +827,7 @@ function comStep(dt) {
       b.ce -= dt / M.cloak;
     } else {
       b.ce = Math.min(1, b.ce + dt / 13);
-      if (b.ce > 0.8 && act && R() < dt * (b.lost > 1 ? 0.8 : ref.hp[1] < ref.max[1] * 0.5 ? 0.4 : 0.06)) b.hid = 7;
+      if (b.ce >= 0.99 && act && R() < dt * (b.lost > 1 ? 0.8 : ref.hp[1] < ref.max[1] * 0.5 ? 0.4 : 0.06)) b.hid = 7;
     }
     f.cloakTo = b.hid > 0 ? 1 : 0;
   }
@@ -885,7 +885,7 @@ function comStep(dt) {
       b.e = 0;
       b.over = true;
     }
-    for (const q of ['wcd', 'mkc', 'bcd', 'rcd', 'tvc', 'epc']) b[q] = Math.max(b[q] || 0, f.jam);
+    for (const q of ['wcd', 'mkc', 'bcd', 'rcd', 'tvc', 'epc', 'bnc', 'apc']) b[q] = Math.max(b[q] || 0, f.jam);
     b.hid = 0;
     if (f.fm) hayaSet(f, false);
     b.ft = Math.max(b.ft || 0, f.jam);
@@ -900,6 +900,40 @@ function comStep(dt) {
     }
     thermSeen(b.tvt > 0 && fight);
   } else f.tv = 0;
+  /* 椿: 撃ち合いになったら、影を走らせる */
+  if (M.bun) {
+    b.bnc = Math.max(0, (b.bnc === undefined ? 3 : b.bnc) - dt);
+    if (act && fight && see && b.bnc <= 0 && !(f.jam > 0) && R() < dt * (0.5 + L.ag)) {
+      b.bnc = BUN.cool;
+      bunOn(1, p, f.yaw);
+    }
+  }
+  /* 轟: 近くまで寄ったら、音の輪で吹き飛ばす */
+  if (M.amp) {
+    b.apc = Math.max(0, (b.apc === undefined ? 3 : b.apc) - dt);
+    if (f.amp > 0) {
+      b.apt -= dt;
+      if (!act) f.amp = 0;
+      else if (b.apt <= 0) {
+        f.amp = -0.001;
+        ampWave(f, false);
+        if (dist < AMP.r && fight)
+          judge(1, 0, 'amp', clamp(1.15 - (dist / AMP.r) * 0.65, 0.45, 1), ref.life[0], to.clone());
+      }
+    } else if (
+      act &&
+      fight &&
+      dist < AMP.r * 0.75 &&
+      b.apc <= 0 &&
+      !b.ml &&
+      !(f.jam > 0) &&
+      R() < dt * (0.6 + L.ag * 2)
+    ) {
+      b.apc = AMP.cool;
+      b.apt = AMP.wind;
+      ampUp(f, false);
+    }
+  }
   /* 素骨: 近くで撃ち合いになったら、EMP を放つ */
   if (M.emp) {
     b.epc = Math.max(0, (b.epc === undefined ? 4 : b.epc) - dt);
@@ -940,7 +974,7 @@ function comStep(dt) {
     const go = fight && act && !b.ml && b.e > 30 && !b.over && !b.g && dist > 150 && b.v.length() > 60;
     if (f.fm ? !act || b.ml || b.over || b.g || dist < 95 : go && !b.ft) {
       hayaSet(f, !f.fm);
-      b.ft = 1.5;
+      b.ft = f.fm ? 1.5 : HAYA.cool;
     }
   } else f.fm = false;
   /* 行き先 */

@@ -64,10 +64,11 @@ const WEAPONS={
  mute:{name:'消音ピストル',type:'gun',own:1,tag:'中',semi:true,quiet:1,dmg:17,hip:.95,rate:.25,mag:12,reload:1.3,spread:.012,tight:.2,zoom:44,speed:900,near:110,far:260,low:.5,info:'撃った音が相手にほとんど届かず、弾の光も細い。離れた所から気づかれずに撃てる'},
  yumi:{name:'弩(いしゆみ)',type:'gun',own:1,tag:'中',semi:true,hold:.65,dmg:52,hip:1,rate:.45,mag:5,reload:2,spread:.004,tight:.1,zoom:34,speed:640,near:170,far:360,low:.7,info:'長押しで弦を引き、離すと太い矢を撃つ。引ききると1本52'},
  futa:{name:'誘導ライフル',type:'gun',own:1,tag:'中',dmg:8,hip:1,rate:.15,mag:30,reload:1.7,seek:.9,spread:.02,tight:.3,zoom:40,speed:480,near:120,far:300,low:.5,info:'弾が相手の方へ少し曲がる。弾は遅め'},
- uchi:{name:'将の刀',type:'melee',own:1,info:'パージした時だけ抜ける刀。踏み込みが一番長い、鋭い3連撃'}
+ uchi:{name:'将の刀',type:'melee',own:1,info:'パージした時だけ抜ける刀。踏み込みが一番長い、鋭い3連撃'},
+ bass:{name:'青いベース',type:'melee',own:1,info:'轟だけの武器。ネックを両手で握り、胴で殴る重い3連撃'}
 };
 /* 近接の動きの種類。書いていない物は自分の名前のまま */
-const MELB={katana:'blade',uchi:'blade',knuckle:'dagger'},melBase=k=>MELB[k]||k,HELD=['drill','saw'];
+const MELB={katana:'blade',uchi:'blade',bass:'blade',knuckle:'dagger'},melBase=k=>MELB[k]||k,HELD=['drill','saw'];
 /* 近接。hits が連撃の1発ごと: d=威力 st=スタン kb=吹き飛ばし。gap=次が出るまで rec=当てた後の隙 miss=空振りの隙 wind=溜め */
 const MEL={
  saber:{range:115,speed:255,reach:29,hits:[{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:20,st:.36,kb:110}],gap:.27,rec:.5,miss:.85,cool:2.6},
@@ -78,6 +79,7 @@ const MEL={
  drill:{range:95,speed:210,reach:22,hits:[{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:14,st:.36,kb:80}],gap:.15,rec:.5,miss:.6,cool:1.6},
  katana:{range:88,speed:200,reach:30,hits:[{d:24,st:.46,kb:30},{d:36,st:.42,kb:150}],gap:.5,rec:.75,miss:1.25,cool:3.1},
  uchi:{range:125,speed:290,reach:27,hits:[{d:15,st:.42,kb:12},{d:15,st:.42,kb:12},{d:28,st:.38,kb:130}],gap:.3,rec:.5,miss:.85,cool:2.3},
+ bass:{range:95,speed:230,reach:27,hits:[{d:16,st:.46,kb:30},{d:16,st:.46,kb:30},{d:28,st:.42,kb:170}],gap:.4,rec:.62,miss:1.0,cool:2.7},
  spear:{range:125,speed:300,reach:30,cone:.38,hits:[{d:16,st:.4,kb:10},{d:16,st:.4,kb:10},{d:24,st:.36,kb:130}],gap:.36,rec:.6,miss:1.05,cool:2.7},
  saw:{range:80,speed:190,reach:21,hits:[{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:14,st:.34,kb:70}],gap:.13,rec:.55,miss:.8,cool:2},
  knuckle:{range:80,speed:270,reach:19,hits:[{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:18,st:.3,kb:90}],gap:.17,rec:.36,miss:.5,cool:1.4},
@@ -104,7 +106,7 @@ const NADES={
 const ONE={pistol:5,uzi:1.1,rifle:2.2,revolver:9,bounce:3,flamer:1.4,mg:1.9,smg:1.3,burst:3.2,dmr:7,auto:6,beam:4.4,coil:1.8,needle:1,arc:1};
 /* 撃ち出す爆発物。弾は手投げのグレネードと同じ計算で飛ぶ */
 const LOB={gl:{fuse:1.2,r:28,dmg:42,v:190,gv:1},ms:{fuse:9,r:36,dmg:58,gv:2.5,hit:1}};
-const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45},pull:{name:'引き寄せ',dmg:6},ram:{name:'砕氷前進',dmg:34,stun:.5,push:120},purge:{name:'装甲パージ',dmg:14,push:125},roll:{name:'転がり体当たり',dmg:32,stun:.45,push:130}};
+const SKILL={toss:{name:'盾投げ',dmg:44,stun:.5},shock:{name:'衝撃波',dmg:62,stun:.45},pull:{name:'引き寄せ',dmg:6},ram:{name:'砕氷前進',dmg:34,stun:.5,push:120},purge:{name:'装甲パージ',dmg:14,push:125},amp:{name:'大音量',dmg:32,stun:.5,push:150},roll:{name:'転がり体当たり',dmg:32,stun:.45,push:130}};
 const BLAST={...NADES,rocket:{r:25,dmg:50},missile:{r:15,dmg:10},drone:{r:32,dmg:82},...LOB},NK=Object.keys(NADES);
 const MECHS={
  std:{name:'標準',hp:125,speed:1,jump:1,gun:'rifle',mel:'blade',rage:8,info:'素直に当たるライフルと、追い込まれてからの逆転。本体が半分を切ると8秒間、赤熱化して速くなる'},
@@ -134,6 +136,11 @@ MECHS.haya={name:'隼',haya:1,hp:106,speed:1.08,dash:1.2,accel:.8,air:1.15,jump:
 MECHS.wari={name:'割符',wari:1,hp:130,speed:1,dash:1.12,accel:.85,jump:1.02,gun:'futa',mel:'blade',info:'Cで左右に割れて2機になる。片方は相棒として勝手に戦う。耐久は半分ずつ。分離中のCで呼び寄せ、近くでもう一度押すと合体'};
 MECHS.wariL={...MECHS.wari,wari:0,wa:1,hide:1,kg:.85,speed:1.08,dash:1.22};
 MECHS.wariR={...MECHS.wariL,wa:0};
+/* 椿: C で影が2体走り出す(src/game/bunshin.js)。轟: C で音の輪(src/game/amp.js)。first=近接を手に持って始まる */
+MECHS.tsubaki={name:'椿',bun:1,hp:98,speed:1.1,dash:1.24,accel:.78,jump:1.12,air:1.05,tank:1,gun:'needle',mel:'dagger',info:'Cで自分そっくりの影が2体、左右へ走り出す。撃たれるか7秒で消える。素早いが打たれ弱い'};
+MECHS.todoro={name:'轟',amp:1,first:1,hp:128,speed:1.02,dash:1.16,accel:.85,jump:1.06,tank:1.05,gun:'shotgun',mel:'bass',info:'青いベースで殴る機体。Cでベースを地面に叩きつけ、音の輪で周りの相手を吹き飛ばす'};
+/* 倉庫で手に持つ物 */
+const handM=k=>MECHS[k].first?MECHS[k].mel:MECHS[k].gun;
 const hidM=k=>!!(MECHS[k].pn||MECHS[k].hide);
 /* パージ(src/game/purge.js)で脱いだ後の姿。選ぶ画面には出ない。脱ぐ前は硬くて鈍く、脱ぐと全部逆になる。
    df=受けるダメージの倍率。本体の残りの上限とシールドも減る(PURGE の low と cut) */

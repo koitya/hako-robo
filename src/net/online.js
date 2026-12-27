@@ -343,7 +343,13 @@ function hear(m) {
   if (m.t === 'y') {
     if (!ri.alive) return;
     if (m.k === 'd' && ri.mech === 'cuo') decoyOn(false, vec(V(), m.p), num(m.y));
-    else if (m.k === 'p') {
+    else if (m.k === 'b' && (MECHS[ri.mech] || {}).bun) bunOn(1, vec(V(), m.p), num(m.y));
+    else if (m.k === 'a' && (MECHS[ri.mech] || {}).amp) {
+      if (num(m.y) > 0) {
+        ri.amp = -0.001;
+        ampWave(ri, false);
+      } else ampUp(ri, false);
+    } else if (m.k === 'p') {
       ropeFx(1, vec(V(), m.p));
       from(ri.pos, 260, n => tone('square', 1300, 260, 0.14, 0.2 * n));
     }
@@ -812,6 +818,9 @@ function spawnMe(a) {
   me.dg = ri.dg = null;
   ptnOff(0);
   ptnOff(1);
+  bunOff(0);
+  bunOff(1);
+  me.amp = ri.amp = me.apc = me.bnc = 0;
   me.spt = me.spc = 0;
   me.wcd = 0;
   me.bcd = me.xcd = 0;

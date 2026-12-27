@@ -7,7 +7,7 @@ const PTN = {
   merge: 0.55,
   near: 24,
   call: 7,
-  cool: 5,
+  cool: 12,
   walk: 50,
   fast: 112,
   react: 0.5,
@@ -209,7 +209,10 @@ function ptnHud(M) {
     j = ME(),
     k = net.on ? clamp(num(ref.pt[j], 500) / (num(ref.pm[j], 500) || 1), 0, 1) : 1;
   if (me.spt > 0) return [1 - me.spt / PTN.split, 'on f', '分離中…'];
-  if (M.wari) return me.spc > 0 ? [1 - me.spc / PTN.cool, 'no f', '分離'] : [1, 'f', 'C 分離 使える'];
+  if (M.wari)
+    return me.spc > 0
+      ? [1 - me.spc / PTN.cool, 'no f', '分離 あと' + Math.ceil(me.spc) + '秒']
+      : [1, 'f', 'C 分離 使える'];
   if (!f) return [0, 'no f', '相棒なし'];
   const d = Math.round(f.pos.distanceTo(me.pos)),
     t = '相棒 ' + Math.ceil(k * 100) + '%  ';

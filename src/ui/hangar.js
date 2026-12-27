@@ -301,7 +301,7 @@ function ringMake() {
     par = my.root.parent,
     p0 = my.root.position.clone(),
     r0 = my.root.rotation.clone();
-  Object.assign(hm, { mech: k, wep: MECHS[k].gun, yaw: 0, face: 0, sl: 'right', ads: 0, sw: 0, bare: false });
+  Object.assign(hm, { mech: k, wep: handM(k), yaw: 0, face: 0, sl: 'right', ads: 0, sw: 0, bare: false });
   hm.pos = V();
   for (let i = 0; i < 40; i++) pose(my, hm, 1 / 20, false, 0, 0);
   ringPut(k, flatten(my.root));
@@ -343,7 +343,7 @@ function enterHangar(v) {
   hEye = v === 'mech' ? 0.12 : 1;
   my.root.visible = true;
   hm.mech = kit.mech;
-  hm.wep = v === 'mech' ? MECHS[kit.mech].gun : kit.far;
+  hm.wep = v === 'mech' ? handM(kit.mech) : kit.far;
   hm.sl = 'right';
   hm.ads = 0;
   hm.bare = false;

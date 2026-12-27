@@ -1239,7 +1239,7 @@ function comStep(dt) {
   } else {
     b.e = Math.min(
       100,
-      b.e + TUNE.recover * (f.jam > EMP.jam / 2 ? 0 : b.g ? 1 : zt ? 0.75 : f.wr ? TUNE.wallRec : 0) * dt
+      b.e + TUNE.recover * (f.jam > EMP.jam / 2 ? 0 : b.g ? 1 : zt ? 0.75 : f.wr ? TUNE.wallRec : TUNE.airRec) * dt
     );
     if (b.over && b.e > 45) b.over = false;
   }

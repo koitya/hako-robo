@@ -4,7 +4,7 @@ const TUNE={
  wind:.15, accel:.8,                 // ダッシュの溜め秒 / 最高速までの秒
  jump:48, jet:95, gravity:62,        // ジャンプ / 上昇の力 / 重力
  flyV:50, rise:36, useBoost:22, useJet:36, useDash:9, airUse:1.4,  // ゲージ消費(airUse=空中でダッシュする時の倍率)
- recover:60, wallRec:.12,             // ゲージ回復(足が地面についている時だけ) / 壁走り中の回復の割合。空中では戻らない
+ recover:60, wallRec:.3, airRec:.3,   // ゲージ回復(地面) / 壁走り中と空中の割合(噴射していない時だけ)
  kick:1.43, fall:195,                // 踏み出しの速さ(ダッシュ比)、急降下の速さ
  shake:1, sens:.0021, targets:14,
  slide:1.1, brake:2.4,                // 走りより速い時の勢いの減り方。進む向きへ押している時 / 手を離した時(小さいほど長く滑る)
@@ -134,7 +134,7 @@ MECHS.kishi={name:'騎士',hp:136,plate:[.7,1.25],speed:.97,dash:1.14,accel:.9,j
 MECHS.haya={name:'隼',haya:1,hp:106,speed:1.08,dash:1.2,accel:.8,air:1.15,jump:1.1,tank:1.1,gun:'coil',mel:'blade',info:'Cで飛行形態へ変形する。見ている方へ飛び続け、Shiftでさらに加速。飛行中は撃てるが、急には曲がれず、少し打たれ弱い'};
 /* 割符: wari=C で左右に割れて2機になる(src/game/aibou.js)。wariL は割れた後の自分の側で、選ぶ画面には出ない(hide) */
 MECHS.wari={name:'割符',wari:1,hp:130,speed:1,dash:1.12,accel:.85,jump:1.02,gun:'futa',mel:'blade',info:'Cで左右に割れて2機になる。片方は相棒になり、敵を見つけると真っすぐ突っ込む。耐久は半分ずつ。分離中のCで呼び寄せ、近くでもう一度押すと合体'};
-MECHS.wariL={...MECHS.wari,wari:0,wa:1,hide:1,kg:.85,speed:1.08,dash:1.22};
+MECHS.wariL={...MECHS.wari,wari:0,wa:1,hide:1,kg:1.05,speed:.9,dash:.98,accel:1,jump:.9,tank:.65};
 MECHS.wariR={...MECHS.wariL,wa:0};
 /* 椿: C で影が2体走り出す(src/game/bunshin.js)。轟: C で音の輪(src/game/oto.js)。first=固有武器が近接。1番の枠に入る */
 MECHS.tsubaki={name:'椿',bun:1,hp:98,speed:1.1,dash:1.24,accel:.78,jump:1.12,air:1.05,tank:1,gun:'needle',mel:'dagger',info:'Cで自分そっくりの影が2体、左右へ走り出す。撃たれるか7秒で消える。素早いが打たれ弱い'};

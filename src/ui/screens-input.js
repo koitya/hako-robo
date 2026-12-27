@@ -270,6 +270,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) quiet();
 });
 addEventListener('blur', () => {
+  /* 窓を離れると、キーを離した知らせが届かない。押しっぱなしのまま歩き続けないようにする */
+  quiet();
   if (playing) {
     pause();
     if (locked) document.exitPointerLock();

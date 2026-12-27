@@ -13,6 +13,18 @@ function rival(dt) {
     return;
   }
   f.o.visible = true;
+  if (!COM.on && smoAt(smoO)) {
+    /* 人が相手: 届いた動きをなぞる(smooth.js) */
+    f.pos.copy(smoO.p);
+    f.pos.y = Math.max(-90, f.pos.y);
+    f.vel.copy(smoO.v);
+    f.yaw = smoO.yaw;
+    f.pitch = smoO.pitch;
+  } else rivalOld(f, dt);
+  rivalRest(f, dt);
+}
+/* COM の動き、と、まだ何も届いていない時 */
+function rivalOld(f, dt) {
   const age = Math.min((performance.now() - f.nt) / 1000 + 0.03, 0.25);
   tmp.copy(f.np).addScaledVector(f.nv, age);
   /* しばらく何も届かない時は、その場で止める */
@@ -27,6 +39,8 @@ function rival(dt) {
   f.vel.lerp(f.nv, 1 - Math.exp(-18 * dt));
   f.yaw += Math.atan2(Math.sin(f.nyaw - f.yaw), Math.cos(f.nyaw - f.yaw)) * (1 - Math.exp(-20 * dt));
   f.pitch = damp(f.pitch, f.npitch, 18, dt);
+}
+function rivalRest(f, dt) {
   f.cool -= dt;
   f.hit -= dt;
   if (f.mel && f.mel.swing >= 0) f.mel.swing += dt;

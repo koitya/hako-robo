@@ -147,4 +147,4 @@ function glow0(c) {
   return p;
 }
 /* 滑る屋根の数値(処理は collision.js の slideOff)。マップは読み込み中に建つことがあるので、collision.js より前のここに置く */
-const SLICK = { k: 0.2, from: 100, c: [0.42, 0.52, 0.6], v0: 20, a: 74, v1: 135 };
+const SLICK = { k: 0.2, from: 210, c: [0.42, 0.52, 0.6], v0: 20, a: 74, v1: 135 };

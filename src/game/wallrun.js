@@ -170,6 +170,7 @@ function pose(B, m, dt, mv, fx, fz) {
     B.wn = (B.wn || V()).copy(w.n);
   } else pose0(B, m, dt, mv, fx, fz);
   twoHand(B, m, dt);
+  winch(B, m, dt);
   if (m.mech === 'haya') hayaDraw(B, m, dt);
   /* 格納庫の点検(hm)では launch.js が動かす */
   if (m !== hm && B.rig && m.mech !== 'dango') {

@@ -52,7 +52,7 @@ const WEAPONS={
  nade:{name:'グレネード',type:'nade'},
  gat:{name:'ハンドガトリング',type:'gun',tag:'中',dmg:4.3,hip:1,rate:.06,mag:120,reload:3.4,spin:.7,spread:.036,tight:.6,zoom:46,speed:700,near:90,far:240,low:.45,info:'0.7秒で回りきり、毎秒20発。弾が多く、撃ち続けて押さえ込む'},
  coil:{name:'電磁機銃',type:'gun',tag:'中',dmg:5,hip:1,rate:.1,mag:44,reload:2.6,heat:true,surge:.7,spread:.02,tight:.25,zoom:38,speed:1500,near:160,far:400,low:.6,info:'撃ち続けるほど威力が上がる(最大1.7倍)。止めると冷えて弾が戻る'},
- needle:{name:'ニードルガン',type:'gun',tag:'近',dmg:3.2,hip:1,rate:.08,mag:32,reload:1.5,seek:.7,cone:.3,stick:[8,20],spread:.03,tight:.4,zoom:48,speed:330,near:100,far:220,low:.5,info:'針が相手へわずかに曲がる。8本刺さると破裂して、追加で20ダメージ'},
+ needle:{name:'ニードルガン',type:'gun',tag:'近',dmg:3.2,hip:1,rate:.08,mag:32,reload:1.5,stick:[8,20],spread:.03,tight:.4,zoom:48,speed:330,near:100,far:220,low:.5,info:'まっすぐ飛ぶ針。8本刺さると破裂して、追加で20ダメージ'},
  arc:{name:'アーク放電銃',type:'gun',tag:'近',dmg:4,hip:1,rate:.08,mag:70,reload:2,cone:.2,zap:1.8,life:.05,spread:.004,zoom:54,speed:1300,near:60,far:66,low:.3,info:'60mまでの相手へ勝手につながる電撃。シールドに1.8倍、本体には弱い'},
  katana:{name:'大太刀',type:'melee',info:'重い2連撃。間合いが広いが、空振りの隙が大きい'},
  spear:{name:'槍',type:'melee',info:'遠くから一直線に突く3連撃。狙える幅は狭い'},
@@ -86,7 +86,7 @@ const MEL={
  pile:{range:70,speed:290,reach:20,hits:[{d:300,st:.6,kb:150}],rec:.7,miss:1.3,cool:2.6}
 };
 /* 特技の数値: run=ダッシュ中と空中の散り方の倍率 push=近くで当てた時の押し返し ramp=撃ち続けた時の間隔の倍率
-   surge=撃ち続けた時の威力アップ stick=[本数, 破裂の追加ダメージ] seek=曲がる速さ cone=勝手に狙う角度 zap=シールドへの倍率
+   surge=撃ち続けた時の威力アップ stick=[本数, 破裂の追加ダメージ] cone=勝手に狙う角度 zap=シールドへの倍率
    trio=3発当てた時の追加(1発分に対する割合) streak=続けて当てるごとの威力アップ still=止まって撃つ時の威力アップ
    mg(マシンガン)と bounce(跳弾ガン)は選べる銃から外した。番号が通信に使われるので表には残す */
 /* 当たりの申告が1を超えてよい銃と、その上限 */
@@ -139,8 +139,8 @@ MECHS.wariR={...MECHS.wariL,wa:0};
 /* 椿: C で影が2体走り出す(src/game/bunshin.js)。轟: C で音の輪(src/game/oto.js)。first=固有武器が近接。1番の枠に入る */
 MECHS.tsubaki={name:'椿',bun:1,hp:98,speed:1.1,dash:1.24,accel:.78,jump:1.12,air:1.05,tank:1,gun:'needle',mel:'dagger',info:'Cで自分そっくりの影が2体、左右へ走り出す。撃たれるか7秒で消える。素早いが打たれ弱い'};
 MECHS.todoro={name:'轟',amp:1,first:1,hp:128,speed:1.02,dash:1.16,accel:.85,jump:1.06,tank:1.05,gun:'shotgun',mel:'bass',info:'青いベースで殴る機体。Cでベースを地面に叩きつけ、音の輪で周りの相手を吹き飛ばす'};
-/* 夜釉: wire=C でワイヤー(src/game/chips.js。カスタムのチップと同じ動き)。深海: therm=C で熱視界(src/game/thermal.js) */
-MECHS.yoru={name:'夜釉',wire:1,hp:95,speed:1.12,dash:1.26,accel:.76,jump:1.12,air:1.15,tank:1.05,gun:'uzi',mel:'dagger',info:'Cを押している間、狙った壁へワイヤーを撃ち込んで振り子で飛ぶ。離した勢いで壁走りへつながる。素早いが打たれ弱い'};
+/* 夜釉: wire=E でワイヤー(src/game/chips.js。カスタムのチップと同じ動き)。深海: therm=C で熱視界(src/game/thermal.js) */
+MECHS.yoru={name:'夜釉',wire:1,hp:95,speed:1.12,dash:1.26,accel:.76,jump:1.12,air:1.15,tank:1.05,gun:'uzi',mel:'dagger',info:'Eを押している間、狙った壁へワイヤーを撃ち込んで振り子で飛ぶ。離した勢いで壁走りへつながる。素早いが打たれ弱い'};
 MECHS.shinkai={name:'深海',therm:1,hp:148,speed:.93,dash:1.06,accel:.95,jump:.98,tank:1.15,gun:'arc',mel:'tackle',info:'Cで熱視界。4秒だけ、壁の向こうの相手が熱で光って見え、光学迷彩も見破る。使うと相手に気づかれる。少し重くて丈夫'};
 /* 1番の枠の武器と、その名前 */
 const nameM=(m,k)=>(MECHS[m]&&k===MECHS[m].mel&&MECHS[m].mn)||(WEAPONS[k]||{}).name;

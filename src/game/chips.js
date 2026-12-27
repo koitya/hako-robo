@@ -1,5 +1,5 @@
 /* ===== カスタム機の特殊能力チップ(E) =====
-   夜釉は、C でワイヤーを使う(MECHS の wire)。
+   夜釉も、E でワイヤーを使う(MECHS の wire)。ワイヤーを持つ機体は、左腕に射出機(winch)が付く。
    wire=壁に撃ち込んで振り子で飛ぶ / decoy=自分そっくりの残像を走らせる / pull=相手を手前へ引き寄せる */
 const CH = {
   wire: { reach: 230, reel: 52, max: 4, cool: 1.2 },
@@ -10,7 +10,7 @@ const nope = () => tone('square', 200, 150, 0.1, 0.12);
 function chipSkill(dt, lk) {
   me.xcd = Math.max(0, (me.xcd || 0) - dt);
   const W = MECHS[me.mech].wire,
-    x = !!(W ? key.KeyC : key.KeyE) && !lk && !(W && me.jam > 0),
+    x = !!key.KeyE && !lk && !(W && me.jam > 0),
     hit = x && !me.kx;
   me.kx = x;
   const c = me.cs ? me.chip : W ? 'wire' : null;
@@ -103,6 +103,99 @@ function wirePull(dt, p, v) {
   }
   v.clampLength(0, 175);
 }
+/* ===== ワイヤーの射出機 =====
+   左の前腕の外側に付く、巻き取り機と三つ爪。縄が出ている間は爪が消え、巻き取り機が回る。
+   前腕の太さは機体ごとに違うので、付ける時に測る。機体を組み直したら付け直す */
+const hasWire = m =>
+  isC(m.mech) ? ((m.mech === 'cus' ? CUS.mine() : theirs.b) || {}).chip === 'wire' : !!(MECHS[m.mech] || {}).wire;
+const winM = {
+  a: new T.MeshStandardMaterial({ color: '#2b3038', roughness: 0.6, metalness: 0.35 }),
+  b: new T.MeshStandardMaterial({ color: '#8b939c', roughness: 0.4, metalness: 0.6 }),
+  c: new T.MeshStandardMaterial({ color: '#d98a2b', roughness: 0.6 })
+};
+function winchMake() {
+  const g = new T.Group(),
+    dr = new T.Group(),
+    cl = new T.Group(),
+    tip = new T.Object3D(),
+    put = (p, geo, m, x, y, z, rx = 0, rz = 0) => {
+      const o = new T.Mesh(geo, winM[m]);
+      o.position.set(x, y, z);
+      o.rotation.set(rx, 0, rz);
+      o.castShadow = true;
+      geo.userData.keep = 1;
+      p.add(o);
+      return o;
+    };
+  /* 外側が +x、手の先が -y。土台、巻き取り機、筒、爪 */
+  put(g, new T.BoxGeometry(0.34, 2.3, 1.15), 'a', 0.1, 0, 0);
+  for (const y of [0.95, -0.95]) put(g, new T.BoxGeometry(0.42, 0.22, 1.3), 'c', 0.12, y, 0);
+  dr.position.set(0.55, 0.35, 0);
+  g.add(dr);
+  put(dr, new T.CylinderGeometry(0.5, 0.5, 0.5, 16), 'b', 0, 0, 0, 0, PI / 2);
+  for (const x of [-0.27, 0.27]) put(dr, new T.CylinderGeometry(0.66, 0.66, 0.1, 18), 'a', x, 0, 0, 0, PI / 2);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * PI * 2;
+    put(dr, new T.CylinderGeometry(0.1, 0.1, 0.08, 8), 'c', 0.34, Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0, PI / 2);
+  }
+  put(g, new T.CylinderGeometry(0.26, 0.32, 1.5, 12), 'b', 0.55, -0.95, 0);
+  put(g, new T.CylinderGeometry(0.36, 0.36, 0.2, 12), 'c', 0.55, -1.62, 0);
+  cl.position.set(0.55, -1.75, 0);
+  g.add(cl);
+  put(cl, new T.CylinderGeometry(0.12, 0.2, 0.4, 8), 'a', 0, -0.1, 0);
+  for (let i = 0; i < 3; i++) {
+    const q = new T.Group();
+    q.rotation.y = (i / 3) * PI * 2;
+    cl.add(q);
+    put(q, new T.BoxGeometry(0.13, 0.55, 0.13), 'b', 0.24, -0.35, 0, 0, 0.6);
+    put(q, new T.ConeGeometry(0.1, 0.42, 6), 'b', 0.3, -0.7, 0, 0, PI - 0.5);
+  }
+  tip.position.set(0.55, -1.8, 0);
+  g.add(tip);
+  return { g, dr, cl, tip, f: null, on: false };
+}
+function winch(B, m, dt) {
+  const f = B.aL && B.aL.f,
+    on = !!f && !!B.aL.u.parent && m.mech !== 'quad' && hasWire(m);
+  if (!on) {
+    if (B.win) B.win.on = B.win.g.visible = false;
+    return;
+  }
+  const w = (B.win = B.win || winchMake());
+  if (w.f !== f || w.g.parent !== f) {
+    /* 前腕の外側の面を測る */
+    const guns = new Set(),
+      M = new T.Matrix4(),
+      v = V(),
+      s = Math.sign(B.aL.u.position.x) || -1,
+      L = [];
+    w.g.removeFromParent();
+    for (const k in B.guns) for (const o of B.guns[k].o) guns.add(o);
+    f.updateWorldMatrix(true, true);
+    const inv = f.matrixWorld.clone().invert(),
+      see = o => {
+        if (guns.has(o) || o.userData.sl || o === B.blade) return;
+        if (o.isMesh && !o.isInstancedMesh && o.material.vertexColors) {
+          const a = o.geometry.attributes.position;
+          M.multiplyMatrices(inv, o.matrixWorld);
+          for (let i = 0; i < a.count; i += 3) {
+            v.fromBufferAttribute(a, i).applyMatrix4(M);
+            if (v.y < -0.7 && v.y > -2.2 && Math.abs(v.z) < 0.5) L.push(v.x * s);
+          }
+        }
+        for (const c of o.children) see(c);
+      };
+    see(f);
+    L.sort((a, b) => a - b);
+    w.g.position.set(s * clamp(L.length ? L[(L.length * 0.96) | 0] : 0.6, 0.4, 2.2), -1.45, 0);
+    w.g.rotation.y = s < 0 ? PI : 0;
+    f.add(w.g);
+    w.f = f;
+  }
+  w.on = w.g.visible = true;
+  w.cl.visible = !m.wire;
+  if (m.wire) w.dr.rotation.x += dt * 26;
+}
 /* ===== 縄の見た目 ===== */
 const ropes = [0, 1].map(i => {
   const o = mesh(
@@ -131,6 +224,7 @@ function ropeDraw(dt) {
     const e = w ? w.p : r.e,
       a = tmp2;
     if (!i && FPV.live()) a.set(-0.55, -0.62, -1.1).applyQuaternion(cam.quaternion).add(cam.position);
+    else if (B.win && B.win.on) B.win.tip.getWorldPosition(a);
     else if (B.aL && B.aL.f) B.aL.f.getWorldPosition(a);
     else a.copy(m.pos).setY(m.pos.y + 11);
     r.o.position.copy(a);

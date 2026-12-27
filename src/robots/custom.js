@@ -2454,7 +2454,6 @@ const CUS = (() => {
       pw: p.arms === 'hydra' ? 1.06 : 1,
       bkg: p.back === 'plate',
       bw: big,
-      bh: 17,
       up: big > 7 ? 21.5 : 18.5,
       side: 6.5 + (big - 6) * 2,
       info: part('body', p.body).n + '＋' + part('legs', p.legs).n
@@ -2535,6 +2534,52 @@ const CUS = (() => {
     o.add(m);
     return m;
   }
+  /* 当たり判定の大きさ [横の半分, 奥行きの半分, 高さ]: 武器を除いた体の表面を測り、とがった先の数%だけ除く。
+     組んだ直後は腰が高さ0にあるので、足の裏からの高さで測る */
+  function bodySize(n) {
+    const skip = new Set(),
+      A = [V(), V(), V()],
+      X = [],
+      Y = [],
+      Z = [];
+    for (const k in n.guns) for (const o of n.guns[k].o) o.traverse(q => skip.add(q));
+    n.root.updateMatrixWorld(true);
+    let low = 1e9;
+    const see = o => {
+      if (!o.visible || skip.has(o) || (o.userData.sl && o.userData.sl !== 'back')) return;
+      if (o.isMesh && !o.isInstancedMesh && o.material.blending !== T.AdditiveBlending) {
+        const a = o.geometry.attributes.position,
+          x = o.geometry.index,
+          c = x ? x.count : a.count;
+        for (let i = 0; i + 2 < c; i += 3) {
+          A.forEach((q, j) => q.fromBufferAttribute(a, x ? x.getX(i + j) : i + j).applyMatrix4(o.matrixWorld));
+          const s = tmp.copy(A[1]).sub(A[0]).cross(tmp2.copy(A[2]).sub(A[0])).length();
+          if (!(s > 0)) continue;
+          for (const q of A) {
+            low = Math.min(low, q.y);
+            for (const [H, v] of [
+              [X, Math.abs(q.x)],
+              [Y, q.y + 20],
+              [Z, Math.abs(q.z)]
+            ]) {
+              const h = clamp((v * 5) | 0, 0, 299);
+              H[h] = (H[h] || 0) + s;
+            }
+          }
+        }
+      }
+      for (const q of o.children) see(q);
+    };
+    see(n.root);
+    const at = (H, p) => {
+      let t = 0,
+        s = 0;
+      for (let i = 0; i < 300; i++) t += H[i] || 0;
+      for (let i = 0; i < 300; i++) if ((s += H[i] || 0) >= t * p) return (i + 1) / 5;
+      return 0;
+    };
+    return [clamp(at(X, 0.96), 5.5, 9.5), clamp(at(Z, 0.95), 4.8, 8.5), clamp(at(Y, 0.985) - 20 - low, 12, 23)];
+  }
   function mount(b) {
     const n = assemble(b.p, b.c, b.pt, b.x),
       L = load(b.p),
@@ -2601,20 +2646,7 @@ const CUS = (() => {
     n.wt = L;
     n.main = ['right', 'left'].find(k => n.gear[k] && !n.gear[k].fix) || null;
     n.last = n.main;
-    n.root.updateMatrixWorld(true);
-    const bx = new T.Box3();
-    n.torso.traverse(o => {
-      if (o.isMesh && o.material.vertexColors && !o.isInstancedMesh) {
-        let q = o,
-          s = 0;
-        while (q && q !== n.torso) {
-          if (q.userData.sl || n.arms.some(a => a.u === q)) s = 1;
-          q = q.parent;
-        }
-        if (!s) bx.expandByObject(o);
-      }
-    });
-    n.tall = clamp(bx.max.y - 0.6, 14, 20.5);
+    n.hb = bodySize(n);
     return n;
   }
   return {
@@ -2722,7 +2754,7 @@ function cusWrap(api, root, mz, ball, rigs, set0) {
     api.eye = n.eye;
     api.lens = null;
     api.sk = undefined;
-    MECHS[k].bh = n.tall;
+    MECHS[k].hb = n.hb;
     if (n.arms.length) {
       n.A.aL.f.add(ball);
       ball.position.copy(n.A.hv.L);

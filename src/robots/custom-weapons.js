@@ -1,7 +1,7 @@
 /* ===== カスタム機の武器と操作 ===== */
 /* 装備を枠に並べる: 1 メイン、2 サブ、3 肩、4 近接、5 グレネード */
 function cusKit() {
-  MECHS.cus = Object.assign(CUS.mech(CUS.mine()), my.cu && my.bo === CUS.mine() ? { bh: my.cu.tall } : {});
+  MECHS.cus = Object.assign(CUS.mech(CUS.mine()), my.cu && my.bo === CUS.mine() ? { hb: my.cu.hb } : {});
   const w = CUS.load(CUS.mine().p);
   me.cs = 1;
   me.chip = CUS.mine().chip || 'wire';

@@ -327,21 +327,6 @@ function fire() {
         pk = f;
       }
     }
-  pkSeek = wp.seek
-    ? pk ||
-      foes.find(
-        f =>
-          f.alive &&
-          !(f.cloak > 0.35) &&
-          tmp
-            .copy(f.pos)
-            .setY(f.pos.y + 9)
-            .sub(o)
-            .normalize()
-            .angleTo(camDir) < 0.16
-      ) ||
-      null
-    : null;
   const w = cast(o, camDir, 900),
     h = castFoe(o, camDir, w);
   let da = null;
@@ -469,12 +454,9 @@ function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
   if (k === 'mori' || k === 'yumi') s.o.scale.set(1.3, 1.3, 0.7);
   if (k === 'mute') s.o.scale.set(0.35, 0.35, 0.45);
   if (k === 'futa') s.sm.color.set(enemy ? '#ffc02e' : '#d8ff5a');
-  if (wp.seek) {
-    if (k === 'needle') {
-      s.o.scale.set(0.5, 0.5, 0.34);
-      s.sm.color.set(enemy ? '#ffb02e' : '#7dff8a');
-    }
-    s.home = home || (enemy ? (COM.on ? me : null) : pkSeek);
+  if (k === 'needle') {
+    s.o.scale.set(0.5, 0.5, 0.34);
+    s.sm.color.set(enemy ? '#ffb02e' : '#7dff8a');
   }
   if (k === 'arc') {
     s.sm.color.set(enemy ? '#ff8ad0' : '#b48aff');
@@ -528,8 +510,7 @@ function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
 }
 /* 同じ瞬間に当たった散弾は1回の命中にまとめる */
 const pend = {};
-/* ニードルガン: 今狙っている相手と、刺さった本数 */
-let pkSeek = null;
+/* ニードルガン: 刺さっている相手と本数 */
 const stuck = { f: null, n: 0, t: 0 };
 const flushHits = () => {
   ptnFlush();

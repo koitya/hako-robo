@@ -59,17 +59,6 @@ function world(dt) {
         }
         if (R() < dt * 70) emit(puffs, o, rv(5), 0.5 + R() * 0.4, 1.6, 1.4, '#ffd070', '#8d8492', 0, 2);
       }
-      /* 針: 相手の方へ少しだけ曲がる */
-      if (wp.seek && s.home && (s.home === me ? !me.dead && me.cloak < 0.5 : s.home.alive)) {
-        tmp
-          .copy(s.home.pos)
-          .setY(s.home.pos.y + 9)
-          .sub(o)
-          .normalize();
-        const a = s.d.angleTo(tmp);
-        if (a > 0.001 && a < (wp.cone || 0.7)) s.d.lerp(tmp, Math.min(1, (wp.seek * dt) / a)).normalize();
-        s.o.lookAt(tmp2.copy(o).add(s.d));
-      }
       if (wp.flame) {
         if (R() < dt * 34)
           emit(

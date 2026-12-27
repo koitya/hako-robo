@@ -80,6 +80,7 @@ button:focus-visible {
 }
 /* ----- タイトル ----- */
 #title,
+#sel,
 #match,
 #opt,
 #ready,
@@ -140,7 +141,7 @@ h1 b {
 .mn > button:hover,
 .mn > button:focus-visible,
 .mn > button[aria-expanded='true'],
-.mn:not(:hover):not(:focus-within) > #vs {
+.mn:not(:hover):not(:focus-within) > #start {
   background: var(--sun);
   color: var(--deep);
   border-color: var(--sun);
@@ -176,6 +177,87 @@ h1 b {
   color: var(--deep);
   outline: 0;
 }
+/* 遊び方を選ぶ画面 */
+.st {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.st h2 {
+  margin: 0;
+}
+#mds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: min(620px, 92vw);
+  margin: clamp(14px, 3.4vh, 30px) 0 10px;
+}
+#mds button {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: clamp(62px, 11vh, 96px);
+  padding: 8px 18px;
+  background: #0b1018c8;
+  color: var(--ink);
+  font-size: clamp(17px, 2.7vh, 22px);
+  transition: transform 0.12s;
+  animation: inL 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+#mds button:nth-child(3n + 2) {
+  animation-delay: 0.05s;
+}
+#mds button:nth-child(3n) {
+  animation-delay: 0.1s;
+}
+#mds button:hover {
+  transform: translateY(-4px);
+  background: #26334a;
+}
+#mds svg {
+  flex: none;
+  width: clamp(28px, 5vh, 42px);
+  height: clamp(28px, 5vh, 42px);
+  fill: currentColor;
+}
+#mds b {
+  font-weight: 400;
+}
+#mdi {
+  min-height: 1.7em;
+  margin-bottom: clamp(10px, 2.6vh, 24px);
+  font-weight: 700;
+  font-size: 17px;
+}
+.sg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.s2 {
+  margin-top: clamp(4px, 1.6vh, 16px);
+}
+#lvs button {
+  min-width: 62px;
+}
+.sn {
+  font:
+    400 24px/1 'Dela Gothic One',
+    sans-serif;
+}
+#scA {
+  color: var(--sun);
+}
+#scB {
+  color: var(--hot);
+}
+#sc:has(#scB:empty) #scA {
+  color: var(--ink);
+}
 /* マップ: ふだんは選んだ物だけ。乗せると全部出る */
 .mpk {
   display: flex;
@@ -201,7 +283,8 @@ h1 b {
   font-size: 13px;
   opacity: 0.8;
 }
-#title .mpk {
+#sel .mpk {
+  z-index: 2;
   position: absolute;
   right: clamp(22px, 4vw, 64px);
   top: clamp(20px, 5vh, 52px);
@@ -209,19 +292,19 @@ h1 b {
   align-items: flex-end;
   gap: 4px;
 }
-#title .mpk b {
+#sel .mpk b {
   font-size: 14px;
 }
-#title .mpk button {
+#sel .mpk button {
   display: none;
   align-self: flex-end;
 }
-#title .mpk:hover button,
-#title .mpk:focus-within button,
-#title .mpk button[aria-pressed='true'] {
+#sel .mpk:hover button,
+#sel .mpk:focus-within button,
+#sel .mpk button[aria-pressed='true'] {
   display: block;
 }
-#menu #title .mpk button[aria-pressed='true'] {
+#menu #sel .mpk button[aria-pressed='true'] {
   background: none;
   color: var(--ink);
   padding: 0;
@@ -229,11 +312,11 @@ h1 b {
     400 30px/1.2 'Dela Gothic One',
     sans-serif;
 }
-#title .mpk:hover button[aria-pressed='true'],
-#title .mpk:focus-within button[aria-pressed='true'] {
+#sel .mpk:hover button[aria-pressed='true'],
+#sel .mpk:focus-within button[aria-pressed='true'] {
   order: -1;
 }
-#title .mpk b {
+#sel .mpk b {
   order: -2;
 }
 #src {

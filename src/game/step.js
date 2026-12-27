@@ -291,6 +291,7 @@ function step(dt) {
   const ml = me.mel;
   if (me.boost && me.ground && MP.rail(p)) use *= 0.45;
   if (odOn(me)) use *= FLOW.use;
+  if (net.on && (ref.mode === 'race' || ref.mode === 'ball')) use *= 0.6;
   if (use) {
     me.gauge -= (use * dt) / tankOf();
     if (me.gauge <= 0) {
@@ -466,8 +467,14 @@ function step(dt) {
     }
     me.trig = 0;
   } else me.hc = 0;
+  /* 空になったまま装填が始まっていなければ、ここで必ず始める */
+  if (W0().type === 'gun' && W0().mag && me.mags[me.wep] <= 0 && !me.rel) {
+    me.mags[me.wep] = 0;
+    reload();
+  }
   if (
     !W0().hold &&
+    !(W0().mag && me.mags[me.wep] <= 0) &&
     (W0().semi ? me.trig > 0 || me.bq > 0 : btn.l) &&
     W0().type === 'gun' &&
     !lk &&

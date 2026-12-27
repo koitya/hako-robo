@@ -1,5 +1,34 @@
 /* 起伏は点対称。g は重力の倍率、nav は歩いて回る床の上限 */
 const MAPS = {
+  /* 球技の専用。マップの一覧には出さない */
+  dome: {
+    name: '競技場',
+    hide: true,
+    in: 2.4,
+    make: mkDome,
+    lim: 236,
+    ring: 900,
+    g: 1,
+    cap: 130,
+    nav: 2,
+    start: [0, 0, 95],
+    heals: [
+      [0, 150, 1],
+      [0, -150, 1],
+      [-100, 0, 1]
+    ],
+    spots: [
+      [0, 95, 0, -95],
+      [30, 95, -30, -95],
+      [-30, 95, 30, -95]
+    ],
+    sky: 0,
+    fog: ['#1c2838', 300, 1200],
+    hemi: ['#f0f5ff', '#9aa6b8', 3.3],
+    sun: ['#fff6e6', 1.6],
+    dir: [-0.3, 0.9, 0.35],
+    rail: () => false
+  },
   city: {
     name: '市街地',
     in: 3.7,
@@ -223,8 +252,9 @@ try {
   if (v === 'rand' || Object.hasOwn(MAPS, v)) pickMap = v;
 } catch {}
 const mapFor = () => {
+  if (net.on && modeOf().map) return modeOf().map;
   if (pickMap !== 'rand') return pickMap;
-  const a = Object.keys(MAPS).filter(k => k !== mapId);
+  const a = Object.keys(MAPS).filter(k => k !== mapId && !MAPS[k].hide);
   return a[(Math.random() * a.length) | 0];
 };
 /* 保存してあったマップで開く。万一建てられなくても、ゲームは止めずに市街地で開く */

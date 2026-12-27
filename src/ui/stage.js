@@ -5,6 +5,7 @@
 const STG = (() => {
   /* 機体の立つ場所と、機体から見たカメラの向き。景色に奥行きがあって、顔に日が当たる所を選んである */
   const AT = {
+    dome: [0, 0, 60, 0.35],
     city: [-351, 0, -119, 5.24],
     towers: [-293, 0, -3, 5.24],
     shibuya: [-24, 7.72, -24, 5.24],
@@ -23,7 +24,10 @@ const STG = (() => {
     t = 0,
     left = 0,
     who = 0;
-  const titled = () => !net.on && ['title', 'match', 'opt'].includes(scr) && !(scr === 'opt' && optBack !== 'title');
+  const titled = () =>
+    !net.on &&
+    ['title', 'sel', 'match', 'opt'].includes(scr) &&
+    !(scr === 'opt' && !['title', 'sel'].includes(optBack));
   /* 前の試合の名残(分身・相棒・変形など)を片付けて、素の機体に戻す */
   const clean = () => {
     for (const i of [0, 1]) {
@@ -77,14 +81,14 @@ const STG = (() => {
     const a = ME(),
       card = (id, m, n, won) => {
         const e = $(id);
-        e.innerHTML = `${badge(m === 'cuo' ? 'cus' : m)}<b></b><p><span></span>${pips(won)}</p>`;
+        e.innerHTML = `${badge(m === 'cuo' ? 'cus' : m)}<b></b><p><span></span>${isDuel() ? pips(won) : ''}</p>`;
         e.querySelector('b').textContent =
           m === 'cus' ? CUS.mine().name || 'カスタム' : m === 'cuo' ? 'カスタム' : MECHS[m].name;
         e.querySelector('span').textContent = n;
       };
     card('vA', ref.mech[a], '自分', ref.score[a]);
     card('vB', ref.mech[1 - a], net.name, ref.score[1 - a]);
-    $('vR').textContent = 'ラウンド ' + ref.round;
+    $('vR').textContent = isDuel() ? 'ラウンド ' + ref.round : modeOf().name;
     $('vsb').hidden = false;
     document.body.classList.add('vs');
     hiss('bandpass', 300, 2600, 0.4, 0.5);
@@ -280,12 +284,14 @@ const slow = () => {
 };
 function bandShow(r) {
   const a = ME(),
-    won = r.win === a,
-    w = r.win,
+    won = resWin(r),
+    w = r.win === 1 ? 1 : 0,
     hp = Math.ceil(num(r.hp[w], 500) + num(r.bar[w], 500));
   BND.t0 = performance.now();
-  $('bdT').textContent = won ? '撃破' : '大破';
-  $('bd1').textContent = 'ラウンド ' + r.round + (won ? ' を取った' : ' を取られた');
+  $('bdT').textContent = isDuel() ? (won ? '撃破' : '大破') : '決着';
+  $('bd1').textContent = isDuel()
+    ? 'ラウンド ' + r.round + (won ? ' を取った' : ' を取られた')
+    : modeOf().name + (won ? ' 勝利' : ' 終了');
   $('bd2').textContent =
     (BND.k === 'ring' ? 'リングの外で力尽きた' : BND.k ? 'とどめ ' + dmgName(BND.k) : '') + ' / 残り体力 ' + hp;
   $('bdA').textContent = r.score[a] | 0;
@@ -296,20 +302,24 @@ function bandShow(r) {
   hiss('lowpass', 1800, 120, 0.6, 0.5);
   setTimeout(() => tone('square', won ? 660 : 220, won ? 880 : 165, 0.22, 0.14), 520);
 }
+/* 勝ったか。協力の時は、2人の結果が同じ */
+const resWin = r => (r.mode === 'coop' ? !!r.clear : r.win === ME());
 const bandOff = () => ($('band').hidden = true);
 /* ----- 試合後の画面 ----- */
 function resShow(r) {
   const a = ME(),
-    w = r.win === a,
-    m = r.mech[r.win],
+    w = resWin(r),
+    wn = r.mode === 'coop' ? a : r.win === 1 ? 1 : 0,
+    m = r.mech[wn],
     L = Object.entries((r.log && r.log[a]) || {})
       .map(([k, v]) => [k, num(v, 99999)])
       .sort((x, y) => y[1] - x[1]),
     row = (n, v) => `<tr><td>${n}</td><td>${v}</td></tr>`;
-  $('rw').textContent = w ? '勝利' : '敗北';
+  $('rw').textContent =
+    r.mode === 'royale' ? (r.rank[a] || 1) + '位' : r.mode === 'coop' ? (w ? '突破' : '全滅') : w ? '勝利' : '敗北';
   $('res').className = w ? 'w' : '';
   $('rm').innerHTML =
-    `${badge(m === 'cuo' ? 'cus' : m)}<b></b><span><i>${r.score[a] | 0}</i> - ${r.score[1 - a] | 0}</span>`;
+    `${badge(m === 'cuo' ? 'cus' : m)}<b></b><span>${{ royale: '8機中', coop: '第' + (r.wave | 0) + '波まで', race: `<i>${r.lap && r.lap[a]}</i> - ${r.lap && r.lap[1 - a]}` }[r.mode] || `<i>${r.score[a] | 0}</i> - ${r.score[1 - a] | 0}`}</span>`;
   $('rm').querySelector('b').textContent =
     m === 'cus' ? CUS.mine().name || 'カスタム' : m === 'cuo' ? 'カスタム' : MECHS[m].name;
   $('rt').innerHTML =
@@ -321,7 +331,7 @@ function resShow(r) {
   $('rd').open = false;
   show('res');
   stats(a);
-  STG.win(r.win);
+  STG.win(wn);
 }
 const again = chg => {
   audio();
@@ -373,6 +383,46 @@ const optOpen = () => {
   show('opt');
 };
 $('how').onclick = $('how2').onclick = optOpen;
+/* ----- 遊び方を選ぶ画面 ----- */
+function drawModes() {
+  $('mds').innerHTML = Object.entries(MODES)
+    .map(([k, m]) => `<button data-m="${k}" aria-pressed="${k === pickMode}">${MIC[k]}<b>${m.name}</b></button>`)
+    .join('');
+  const m = MODES[pickMode];
+  $('mdi').textContent = m.info;
+  $('com').disabled = !!m.friend;
+  if (m.friend) $('lvs').hidden = true;
+  document.querySelector('#sel .mpk').style.visibility = m.map ? 'hidden' : '';
+}
+const mic = p => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="${p}"/></svg>`,
+  MIC = {
+    duel: mic(
+      'M4 6h7l27 27-3 4-3-3-4 4 6 6-3 3-6-6-4 4-3-3 4-4L4 13zM44 6h-7L27 16l5 5L44 13zM17 27l5 5-6 6 4 4-3 3-4-4-6 6-3-3 6-6-4-4 3-3 3 3z'
+    ),
+    team: mic('M9 8h8v8H9zM5 18h16v14h-4v12h-3V34h-2v10H9V32H5zM31 8h8v8h-8zM27 18h16v14h-4v12h-3V34h-2v10h-3V32h-4z'),
+    royale: mic('M24 2l5 10 11 1-8 8 2 11-10-5-10 5 2-11-8-8 11-1zM6 38h36v7H6z'),
+    race: mic('M6 3h4v42H6zM12 5h8v7h8V5h8v7h8v7h-8v7h-8v-7h-8v7h-8v-7h8v-7h-8zM28 12v7h8v-7z'),
+    ball: mic('M24 3a21 21 0 1 0 0 42 21 21 0 0 0 0-42zM24 12l9 7-3 11H18l-3-11z'),
+    coop: mic('M12 4h10v10H12zM8 16h18v5h6v-4l12 7-12 7v-4h-6v17h-7V33h-4v11H8z')
+  };
+$('mds').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  pickMode = b.dataset.m;
+  try {
+    localStorage.setItem('hako-mode', pickMode);
+  } catch {}
+  tone('square', 300, 500, 0.07, 0.1);
+  drawModes();
+};
+$('start').onclick = () => {
+  audio();
+  tone('square', 260, 520, 0.12, 0.14);
+  drawModes();
+  show('sel');
+};
+$('sback').onclick = () => show('title');
+drawModes();
 $('oback').onclick = () => show(optBack);
 $('oH').checked = HOLD1.bad;
 $('oH').onchange = e => holdBad(e.target.checked);

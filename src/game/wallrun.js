@@ -125,7 +125,7 @@ function wallRun(dt, fz, ok) {
       );
     return true;
   }
-  const a = damp(v.x * w.d.x + v.z * w.d.z, WALL.v / kg, 5, dt),
+  const a = damp(v.x * w.d.x + v.z * w.d.z, (WALL.v / kg) * (net.on && ref.mode === 'race' ? 1.22 : 1), 5, dt),
     /* 隙間があれば壁へ寄せる */
     q = clamp(h.g * 12, 0, 30);
   MYS.wall += Math.abs(a) * dt;

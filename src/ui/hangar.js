@@ -318,7 +318,7 @@ function ringMake() {
 /* タイトルや倉庫にいる間に、少しずつ作っておく */
 setInterval(() => {
   if (typeof LAUNCH === 'undefined' || playing || LAUNCH.on || deciding || document.hidden) return;
-  if (!['title', 'match', 'mech'].includes(scr) || Math.abs(garT - garA) > 0.01 || drag !== null) return;
+  if (!['title', 'sel', 'match', 'mech'].includes(scr) || Math.abs(garT - garA) > 0.01 || drag !== null) return;
   /* タイトルにいる間に手早く終わらせる。倉庫では、手が止まっている時だけ */
   if (scr === 'mech' && (hT < 0.8 || performance.now() - garW < 700)) return;
   ringMake();

@@ -139,6 +139,9 @@ MECHS.wariR={...MECHS.wariL,wa:0};
 /* 椿: C で影が2体走り出す(src/game/bunshin.js)。轟: C で音の輪(src/game/oto.js)。first=固有武器が近接。1番の枠に入る */
 MECHS.tsubaki={name:'椿',bun:1,hp:98,speed:1.1,dash:1.24,accel:.78,jump:1.12,air:1.05,tank:1,gun:'needle',mel:'dagger',info:'Cで自分そっくりの影が2体、左右へ走り出す。撃たれるか7秒で消える。素早いが打たれ弱い'};
 MECHS.todoro={name:'轟',amp:1,first:1,hp:128,speed:1.02,dash:1.16,accel:.85,jump:1.06,tank:1.05,gun:'shotgun',mel:'bass',info:'青いベースで殴る機体。Cでベースを地面に叩きつけ、音の輪で周りの相手を吹き飛ばす'};
+/* 夜釉: wire=C でワイヤー(src/game/chips.js。カスタムのチップと同じ動き)。深海: therm=C で熱視界(src/game/thermal.js) */
+MECHS.yoru={name:'夜釉',wire:1,hp:95,speed:1.12,dash:1.26,accel:.76,jump:1.12,air:1.15,tank:1.05,gun:'uzi',mel:'dagger',info:'Cを押している間、狙った壁へワイヤーを撃ち込んで振り子で飛ぶ。離した勢いで壁走りへつながる。素早いが打たれ弱い'};
+MECHS.shinkai={name:'深海',therm:1,hp:148,speed:.93,dash:1.06,accel:.95,jump:.98,tank:1.15,gun:'arc',mel:'tackle',info:'Cで熱視界。4秒だけ、壁の向こうの相手が熱で光って見え、光学迷彩も見破る。使うと相手に気づかれる。少し重くて丈夫'};
 /* 1番の枠の武器と、その名前 */
 const nameM=(m,k)=>(MECHS[m]&&k===MECHS[m].mel&&MECHS[m].mn)||(WEAPONS[k]||{}).name;
 const handM=k=>MECHS[k].first?MECHS[k].mel:MECHS[k].gun;

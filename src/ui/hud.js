@@ -209,7 +209,7 @@ function hud() {
   {
     const o = $('ckg'),
       M = MECHS[me.mech],
-      ch = me.cs && me.chip,
+      ch = me.cs ? me.chip : M.wire && 'wire',
       on =
         !me.dead &&
         !!(
@@ -315,7 +315,11 @@ function hud() {
         e = me.wire ? 1 - me.wire.t / CH.wire.max : 1 - Math.min(1, q / m);
         c = me.wire ? 'on f' : q > 0 ? 'no f' : 'f';
         t = CHIPS[ch].name;
-        t = me.wire ? t + ' 離すと飛び出す' : q > 0 ? t + ' あと' + q.toFixed(1) + '秒' : 'E ' + t + ' 使える';
+        t = me.wire
+          ? t + ' 離すと飛び出す'
+          : q > 0
+            ? t + ' あと' + q.toFixed(1) + '秒'
+            : (M.wire ? 'C ' : 'E ') + t + ' 使える';
       }
       if (o.className !== c) o.className = c;
       if (o.firstChild.textContent !== t) o.firstChild.textContent = t;

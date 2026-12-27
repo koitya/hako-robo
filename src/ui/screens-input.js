@@ -130,18 +130,26 @@ const panel = (h, b) => {
   $('chg').hidden = net.on;
   show('ready');
 };
-/* 離した知らせが届かない時の見張り。キーを押し続けると、同じキーの知らせがくり返し届く。
-   ほかのキーに触っていないのに、それが急に止まったら、もう離している(歩き続けるのを防ぐ) */
-const HOLD1 = { c: '', n: 0, w: 0 };
+/* 離した知らせが届かない時の見張り(歩き続けるのを防ぐ)。
+   1. キーを押し続けると、同じキーの知らせがくり返し届く。ほかのキーに触っていないのに急に止まったら、もう離している
+   2. 押したままのはずのキーが、新しく押された = 離した知らせが消えた証拠。一度でも消えたPCでは bad にして、
+      何のキーの知らせも3秒来ない間に残っている移動キーも離す。ほかのPCでは、押し続けを勝手に切らない */
+const HOLD1 = { c: '', n: 0, w: 0, idle: 0, bad: false },
+  MOVK = /^(Key[WASD]|Arrow\w+)$/;
 const holdSee = (c, rep) => {
-  HOLD1.n = rep && HOLD1.c === c ? HOLD1.n + 1 : 0;
+  if (!rep && key[c] && HOLD1.idle > 0.7) HOLD1.bad = true;
+  /* くり返しの印を付けないPCもあるので、短い間に同じキーが来た時もくり返しとみなす */
+  HOLD1.n = HOLD1.c === c && (rep || (key[c] && HOLD1.idle <= 0.7)) ? HOLD1.n + 1 : 0;
   HOLD1.c = c;
-  HOLD1.w = 0;
+  HOLD1.w = HOLD1.idle = 0;
 };
 const holdTick = dt => {
   /* 画面が固まっていた時間は数えない */
+  const d = Math.min(dt, 0.05);
+  HOLD1.idle += d;
+  if (HOLD1.bad && HOLD1.idle > 3) for (const k in key) if (MOVK.test(k)) key[k] = 0;
   if (HOLD1.n < 4 || !key[HOLD1.c]) return;
-  HOLD1.w += Math.min(dt, 0.05);
+  HOLD1.w += d;
   if (HOLD1.w < 0.7) return;
   key[HOLD1.c] = 0;
   HOLD1.n = 0;
@@ -390,7 +398,7 @@ addEventListener('keydown', e => {
   holdSee(e.code, e.repeat);
   if (e.repeat) {
     /* くり返し届くのは、本当に押している証拠 */
-    if (/^(Key[WASD]|Arrow\w+)$/.test(e.code) && !e.metaKey && !e.altKey && !e.ctrlKey) key[e.code] = 1;
+    if (MOVK.test(e.code) && !e.metaKey && !e.altKey && !e.ctrlKey) key[e.code] = 1;
     return;
   }
   if (e.metaKey || e.altKey) {
@@ -416,7 +424,15 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && me.cs) pick(me.slot === 2 ? me.hd : 2);
   if (e.code === 'KeyQ') pick(me.slot === 4 ? me.gun : 4);
 });
-addEventListener('keyup', e => {
-  key[e.code] = 0;
-  if (e.key === 'Meta' || e.key === 'Alt') quiet();
-});
+/* 拡張機能などに横取りされる前に受け取る(最後の true) */
+addEventListener(
+  'keyup',
+  e => {
+    HOLD1.idle = 0;
+    /* 日本語入力などで、どのキーか分からない時は全部離す。本当に押しているキーは、くり返しの知らせで戻る */
+    if (!e.code || e.code === 'Unidentified') quiet();
+    key[e.code] = 0;
+    if (e.key === 'Meta' || e.key === 'Alt') quiet();
+  },
+  true
+);

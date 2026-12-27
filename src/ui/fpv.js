@@ -168,6 +168,9 @@ const FPV = (() => {
     }
     return { id, H, out };
   }
+  /* 刃はこぶしの親指側から出るので、前腕に対して起こす */
+  const QB = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.95),
+    QC = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.3);
   /* 腕の写しから外す物(武器は別に写す) */
   function held(P) {
     const s = new Set([my.blade, ...my.dag, my.ball, my.shield]);
@@ -376,7 +379,7 @@ const FPV = (() => {
         }
         const s = 0.1,
           p = V(0.4 * m, -0.36, -0.8),
-          a = V(0.5 * m, -1, -0.25),
+          a = o === my.blade || (P.c && CUTK.includes(id)) ? V(0.62 * m, -0.8, 0.45) : V(0.5 * m, -1, -0.25),
           k = ml ? melBase(ml.k) : '',
           cut = ['blade', 'saber', 'dagger'].includes(k),
           mine = ml && (cut ? k !== 'dagger' || ((ml.i | 0) % 2 ? i === 1 : i === 0) : true);
@@ -396,7 +399,8 @@ const FPV = (() => {
           } else {
             /* 突く・殴る */
             p.set(0.16 * m, -0.24, lerp(-0.62, -1.15, Math.sin(e * PI * 0.75)));
-            a.set(0.5 * m, -0.75, 0.2);
+            if (o === my.blade || (P.c && CUTK.includes(id))) a.set(0.5 * m, -0.12, 0.9);
+            else a.set(0.5 * m, -0.75, 0.2);
           }
         } else if (o === my.shield || (P.arms[i] && o === P.arms[i].f)) {
           p.set(0.27 * m, -0.2, -0.85);
@@ -426,7 +430,17 @@ const FPV = (() => {
         M.identity();
         for (let q = o; q && q !== P.arms[0].f && q !== P.arms[1].f; q = q.parent)
           M.premultiply(
-            M2.compose(q.userData.p0 || q.position, q === my.blade || q.userData.p0 ? Q0 : q.quaternion, q.scale)
+            M2.compose(
+              q.userData.p0 || q.position,
+              q === my.blade || (P.c && q === o && CUTK.includes(id))
+                ? mine && !cut
+                  ? QC
+                  : QB
+                : q.userData.p0
+                  ? Q0
+                  : q.quaternion,
+              q.scale
+            )
           );
         A.it.g.matrix.multiplyMatrices(A.fo.g.matrix, M);
         A.it.sync();

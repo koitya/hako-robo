@@ -1,7 +1,7 @@
 /* ===== 砕氷の C: 砕氷前進 =====
    船首の盾を前に構え、正面の弾を弾きながら、向いている方へ一直線に突っ込む。横と後ろは守れない。
    m.bow = { t: 残り秒, d: 向き }。弾を減らす計算は部屋主(online.js の judge)がする */
-const BOW = { time: 1.25, v: 165, cool: 8, cut: 0.25, hit: 15, turn: 0.9 };
+const BOW = { time: 1.25, v: 146, cool: 8, cut: 0.25, hit: 15, turn: 0.9 };
 const bowOn = m => !!(m.bow && m.bow.t > 0);
 function bowStart(m, d) {
   m.bow = { t: BOW.time, d: d.clone().normalize(), hit: false };

@@ -1,11 +1,11 @@
 /* ===== 手触りの調整はここ ===== */
 const TUNE={
- walk:50, boost:105, dash:150,       // 歩き / ブーストの最高速 / 連撃から抜ける時の速さ
+ walk:45, boost:92, dash:132,       // 歩き / ブーストの最高速 / 連撃から抜ける時の速さ
  wind:.15, accel:.8,                 // ダッシュの溜め秒 / 最高速までの秒
  jump:48, jet:95, gravity:62,        // ジャンプ / 上昇の力 / 重力
- flyV:50, rise:38, useBoost:22, useJet:24, useDash:9,  // ゲージ消費
- recover:60,                         // ゲージ回復
- kick:1.43, fall:215,                // 踏み出しの速さ(ダッシュ比)、急降下の速さ
+ flyV:50, rise:36, useBoost:22, useJet:36, useDash:9, airUse:1.4,  // ゲージ消費(airUse=空中でダッシュする時の倍率)
+ recover:60, wallRec:.12,             // ゲージ回復(足が地面についている時だけ) / 壁走り中の回復の割合。空中では戻らない
+ kick:1.43, fall:195,                // 踏み出しの速さ(ダッシュ比)、急降下の速さ
  shake:1, sens:.0021, targets:14,
  slide:1.1, brake:2.4,                // 走りより速い時の勢いの減り方。進む向きへ押している時 / 手を離した時(小さいほど長く滑る)
  adsWalk:.6, switchT:.3,             // 狙い中の歩き倍率 / 武器の持ち替え秒

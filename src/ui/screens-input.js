@@ -208,12 +208,14 @@ const tipped = {},
 let tipT = 0;
 const showTip = () => {
   /* 操作の案内。初めてのマップの種類(地面あり・無重力)ごとに1回だけ出す */
-  const tk = MP.zero ? 'z' : 'g';
+  const tk = HV() ? 'h' : MP.zero ? 'z' : 'g';
   if (!tipped[tk]) {
     tipped[tk] = true;
-    $('tip').textContent = MP.zero
-      ? 'WASDで噴射、手を離すと止まる。スペースで上、Vで下。Shift長押しでアフターバーナー'
-      : TIP0;
+    $('tip').textContent = HV()
+      ? '陸戦: 機体が重い。Shiftは地上だけ、スペースは短い噴射。木や岩に隠れて撃ち、壊れた腕と脚は回復か補給で直す'
+      : MP.zero
+        ? 'WASDで噴射、手を離すと止まる。スペースで上、Vで下。Shift長押しでアフターバーナー'
+        : TIP0;
     $('tip').style.opacity = 1;
     clearTimeout(tipT);
     tipT = setTimeout(() => ($('tip').style.opacity = 0), 9000);

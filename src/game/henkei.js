@@ -19,7 +19,7 @@ function hayaSet(m, on) {
 }
 function hayaSkill(lk) {
   const c = !!key.KeyC,
-    hit = c && !me.fk && !lk;
+    hit = c && !me.fk && !lk && !HV();
   me.fk = c;
   if (!MECHS[me.mech].haya) {
     me.fm = false;

@@ -17,6 +17,11 @@ function chipSkill(dt, lk) {
   if (me.wire && (c !== 'wire' || !x || me.mel || me.wire.t > CH.wire.max)) wireOff();
   if (!c || !hit) return;
   if (me.xcd > 0) return nope();
+  if (c === 'wire' && HV()) {
+    flashMsg = '陸戦ではワイヤーを使えない';
+    flashT = performance.now();
+    return nope();
+  }
   if (c === 'wire') {
     const o = cam.position,
       l = cast(o, camDir, 420),

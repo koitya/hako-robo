@@ -121,8 +121,9 @@ function rockAt(p, r) {
   }
   return n;
 }
-const horiHit = (k, p) => (HORI.r[k] ? digAt(p, HORI.r[k]) + rockAt(p, HORI.r[k]) : 0);
+const horiHit = (k, p) => (HORI.r[k] ? digAt(p, HORI.r[k]) + rockAt(p, HORI.r[k]) + treeHit(p, HORI.r[k] * 1.1) : 0);
 function horiReset() {
+  treeReset();
   const w = WORLD[mapId],
     G = w.dirt;
   if (G && G.hurt) {

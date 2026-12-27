@@ -278,9 +278,10 @@ function leadAt(f, wp, out) {
   const y = f.pos.y + 9.5,
     v = f.rival ? f.vel : f.lv;
   out.set(f.pos.x, y, f.pos.z);
-  if (!v || !wp.speed) return out;
+  const sv = bulV(wp);
+  if (!v || !sv) return out;
   for (let i = 0; i < 2; i++) {
-    const t = Math.min(1.1, Math.hypot(out.x - me.pos.x, out.y - me.pos.y - 11, out.z - me.pos.z) / wp.speed);
+    const t = Math.min(1.1, Math.hypot(out.x - me.pos.x, out.y - me.pos.y - 11, out.z - me.pos.z) / sv);
     out.set(f.pos.x + v.x * t, y + v.y * t, f.pos.z + v.z * t);
   }
   return out;
@@ -298,6 +299,7 @@ function fire() {
   /* 電磁機銃: 撃ち続けた時間で威力が上がる */
   const surge = wp.surge ? 1 + wp.surge * (me.av || 0) : 1;
   if (wp.surge) me.av = Math.min(1, (me.av || 0) + 0.045);
+  if (HV()) me.cool *= RIKU.rate;
   me.mags[k]--;
   if (wp.burst) {
     me.bq = me.bq > 0 ? me.bq - 1 : Math.min(wp.burst - 1, me.mags[k]);
@@ -334,7 +336,7 @@ function fire() {
   if (ri.drn && !ri.drn.x && ri.alive) {
     tmp
       .copy(ri.drn.p)
-      .addScaledVector(ri.drn.v, ri.drn.p.distanceTo(o) / (wp.speed || 900))
+      .addScaledVector(ri.drn.v, ri.drn.p.distanceTo(o) / (bulV(wp) || 900))
       .sub(o);
     const l = tmp.length();
     if (tmp.normalize().angleTo(camDir) < 0.05 && cast(o, tmp, l) > l - 4) da = tmp.clone().multiplyScalar(l).add(o);
@@ -350,7 +352,8 @@ function fire() {
       wp.spread *
       (wp.run && (me.boost || !me.ground) ? wp.run : 1) *
       lerp(1, wp.tight || 0, me.ads) *
-      (wp.focus ? 1 - wp.focus * clamp(me.fo || 0, 0, 1) : 1),
+      (wp.focus ? 1 - wp.focus * clamp(me.fo || 0, 0, 1) : 1) *
+      (armBad(me) ? RIKU.sway : 1),
     l = o.distanceTo(aim);
   if (wp.focus) me.fo = clamp((me.fo || 0) + (calmV ? 0.1 : -0.25), 0, 1);
   me.ht = 0.55;
@@ -425,8 +428,8 @@ function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
     mul,
     flat,
     dist: 0,
-    life: wp.life || (wp.rocket ? 5 : wp.bounce ? 2 : 1.2),
-    v: wp.speed
+    life: (wp.life || (wp.rocket ? 5 : wp.bounce ? 2 : 1.2)) / (HV() ? RIKU.v : 1),
+    v: bulV(wp)
   });
   if (b === my && !enemy && tag.n !== MYS.f) {
     MYS.f = tag.n;
@@ -514,13 +517,14 @@ function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
   flash.intensity = 70;
 }
 /* 同じ瞬間に当たった散弾は1回の命中にまとめる */
-const pend = {};
+const pend = {},
+  pendB = {};
 /* ニードルガン: 刺さっている相手と本数 */
 const stuck = { f: null, n: 0, t: 0 };
 const flushHits = () => {
   ptnFlush();
   for (const k in pend) {
-    claim(k, pend[k]);
+    claim(k, pend[k], null, pendB[k] | 0);
     delete pend[k];
   }
 };
@@ -564,6 +568,7 @@ function gunHit(s, f, q) {
   } else if (f.rival) {
     spark(f, q);
     pend[s.k] = (pend[s.k] || 0) + a;
+    pendB[s.k] = limbAt(f, q);
   } else hurt(f, a * wp.dmg * (wp.rate < 0.2 ? 3.4 : 2), q);
   if (wp.rate < 0.14 && (f.rival || f.alive)) stop = s0;
 }

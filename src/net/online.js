@@ -31,6 +31,11 @@ const freshRef = () => ({
   log: [{}, {}],
   sh: [SHIELD, SHIELD],
   brk: [0, 0],
+  /* 陸戦: 腕と脚の傷み */
+  lb: [
+    [0, 0],
+    [0, 0]
+  ],
   heal: [1, 1, 1],
   map: '',
   want: 'city'
@@ -411,6 +416,7 @@ function hear(m) {
     return;
   }
   if (m.t === 'bk') {
+    if (m.k === 'ashi') treeHit(vec(V(), m.p), TREE.bump);
     if (Object.hasOwn(WR.r, m.k)) {
       const p = vec(V(), m.p);
       wreckHit(p, WR.r[m.k], Array.isArray(m.d) ? vec(V(), m.d, 1) : null, WR.deep);
@@ -504,6 +510,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     st = 0;
   const env = k === 'ring' || k === 'therm';
   if (vic.mel && !M && !env) dmg *= 0.7;
+  if (HV() && !env) dmg *= RIKU.dmg;
   if (k !== 'ring') dmg *= (MECHS[ref.mech[by]].pw || 1) * purgeDf(to, vic) * flowMul(by, to);
   const face = -Math.sin(vic.yaw) * d.x - Math.cos(vic.yaw) * d.z;
   if (M) {
@@ -585,6 +592,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     }
     ref.hp[to] = Math.max(0, ref.hp[to] - (dmg - q));
     purgeOpen(to);
+    if (!M && !env) limbHit(to, k in BLAST ? 2 : i, dmg - q, e);
     flowHit(by, to, k, dmg, e);
   }
   if (ref.hp[to] <= 0) {
@@ -750,13 +758,14 @@ setInterval(() => {
     for (const j of [0, 1])
       if (
         ref.heal[i] &&
-        ref.hp[j] < ref.max[j] &&
+        (ref.hp[j] < ref.max[j] || (ref.lb && ref.lb[j].some(v => v > 0))) &&
         Math.hypot(P[j].pos.x - h.x, P[j].pos.z - h.z) < 9 &&
         Math.abs(P[j].pos.y - h.y) < 12
       ) {
         ref.heal[i] = 0;
         healT[i] = 25;
         ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + BAR.heal);
+        limbFix(j);
         share({ heal: 1, to: j });
         ch = false;
       }
@@ -1027,6 +1036,7 @@ function apply(r, e) {
           flashT = performance.now();
         } else tone('triangle', 2100, 1300, 0.08, 0.16);
       }
+      if (e.lb) limbFx(e, e.to === a);
       if (e.ba) barFx(v, e.to === a, e.ba > 1);
       if (e.ba > 1) {
         flashMsg = e.to === a ? '崩された! 距離を取れ' : '崩した! 畳みかけろ';

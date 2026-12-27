@@ -352,6 +352,7 @@ function hud() {
       (HOLD1.lost ? ' / 離した知らせが消えた ' + HOLD1.lost + '回 [' + HOLD1.log.join(' ') + ']' : '')
   );
   flowHud();
+  unitHud();
   modeHud();
   $('zap').style.opacity = clamp(me.stun * 2, 0, 0.8);
   healF = Math.max(0, healF - 0.02);

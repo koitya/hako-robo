@@ -75,6 +75,7 @@ function flowTick(dt, P) {
         ref.sup = 0;
         supT = FLOW.every;
         ref.hp[j] = Math.min(ref.max[j], ref.hp[j] + FLOW.heal);
+        limbFix(j);
         ref.od[j] = Math.min(100, ref.od[j] + FLOW.od);
         share({ sg: 1, to: j });
         break;
@@ -155,6 +156,7 @@ const odOn = m => net.on && ref.phase === 'fight' && !!ref.ox && ref.ox[m === me
 let odK = false,
   odSay = false;
 function flowDraw(dt) {
+  rikuDraw(dt);
   const s = net.on && ref.phase === 'fight' && Array.isArray(ref.sup) ? ref.sup : null,
     q = SUPO;
   q.g.visible = !!s;

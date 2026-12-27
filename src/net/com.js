@@ -453,19 +453,21 @@ const abSeen = (eye, f) => {
   return l < 260 && cast(eye, d.divideScalar(l), l) > l - 6;
 };
 const comDir = () => me.pos.clone().sub(ri.pos).normalize();
-function comHit(s, f) {
+let comPart = 0;
+function comHit(s, f, q) {
   const wp = WEAPONS[s.k];
   let a = (s.mul / (wp.pellets || 1)) * 1.35 ** s.b;
   if (wp.min && s.dist < wp.min) a *= 0.5;
   a *= lerp(1, wp.low, clamp((s.dist - wp.near) / (wp.far - wp.near), 0, 1));
   if (f && f.ptn) return ptnDmg(0, a * wp.dmg);
   comPend[s.k] = (comPend[s.k] || 0) + a;
+  comPart = q ? limbAt(me, q) : 0;
 }
 function comFlush() {
   for (const k in comPend) {
     const a = comPend[k];
     delete comPend[k];
-    judge(1, 0, k, a, ref.life[0], comDir());
+    judge(1, 0, k, a, ref.life[0], comDir(), comPart);
   }
 }
 function comArea(k, c, mul) {
@@ -511,7 +513,7 @@ function comFire(k, aim) {
   from(ri.pos, 420, n => SND[k](0.25 + n * 0.8));
   if (ri.guard) wear(1, k);
   b.mag[k]--;
-  b.cool = (wp.spin ? 0.075 : wp.burst ? 0.17 : wp.rate) * (k === 'swarm' ? 1 : 1 / L.fire);
+  b.cool = (HV() ? RIKU.rate : 1) * (wp.spin ? 0.075 : wp.burst ? 0.17 : wp.rate) * (k === 'swarm' ? 1 : 1 / L.fire);
   if (b.mag[k] <= 0) {
     if (k === 'swarm') ri.lockT = 0;
     b.rel = wp.reload * (1.5 - L.fire * 0.5);
@@ -797,7 +799,8 @@ function comStep(dt) {
   /* 限界突破: たまったら、見えている時に使う */
   if (fight && act && see && (ref.od || [])[1] >= 100 && R() < dt * (0.5 + L.ag)) odUse(1);
   f.rage = b.rage > 0 ? 1 : 0;
-  const fast = (b.rage > 0 ? 1.3 : 1) * (f.boost ? raidD(f) : raidK(f));
+  const hvK = HV() ? 0.45 : 1;
+  const fast = (legBad(f) ? RIKU.limp : 1) * (b.rage > 0 ? 1.3 : 1) * (f.boost ? raidD(f) : raidK(f));
   /* 武器選び: 距離に合う物 */
   b.wt -= dt;
   if (b.wt <= 0 && !f.drn && !b.ml) {
@@ -973,7 +976,7 @@ function comStep(dt) {
     }
   } else f.mk = 0;
   /* 隼: 遠くへ移動する間だけ変形して急ぐ */
-  if (M.haya) {
+  if (M.haya && !HV()) {
     b.ft = Math.max(0, (b.ft || 0) - dt);
     const go = fight && act && !b.ml && b.e > 30 && !b.over && !b.g && dist > 150 && b.v.length() > 60;
     if (f.fm ? !act || b.ml || b.over || b.g || dist < 95 : go && !b.ft) {
@@ -1214,8 +1217,8 @@ function comStep(dt) {
       }
       use += TUNE.useBoost * (b.g ? 1 : TUNE.airUse);
     } else b.bt = 0;
-    v.x = damp(v.x, dx * sp, kk, dt);
-    v.z = damp(v.z, dz * sp, kk, dt);
+    v.x = damp(v.x, dx * sp, kk * hvK, dt);
+    v.z = damp(v.z, dz * sp, kk * hvK, dt);
   }
   /* 跳ぶ・飛ぶ: 壁に当たった時、相手が上にいる時、気まぐれに */
   /* 登る時は、足りるだけエネルギーを溜めてから一気に上がる */ const need = walk || wait ? 0 : gy - p.y,
@@ -1237,7 +1240,7 @@ function comStep(dt) {
   } else if (rise && !b.over && b.air > 0.15) {
     const cap = 36 * (M.fly || 1);
     if (v.y < cap) v.y = Math.min(v.y + (TUNE.jet + TUNE.gravity) * dt, cap);
-    use += TUNE.useJet;
+    use += TUNE.useJet * (HV() ? 0.55 : 1);
     f.jet = true;
   }
   if (!(b.ml && f.mel && f.mel.swing < 0 && b.ml.w <= 0))
@@ -1338,7 +1341,12 @@ function comStep(dt) {
       .copy(rv(1))
       .normalize()
       .multiplyScalar(
-        (L.err * (0.5 + dist / 130) * (me.boost ? 1.6 : 1) * (b.g ? 1 : 1.25) * (f.boost ? 1.35 : 1)) /
+        ((armBad(f) ? 1.9 : 1) *
+          L.err *
+          (0.5 + dist / 130) *
+          (me.boost ? 1.6 : 1) *
+          (b.g ? 1 : 1.25) *
+          (f.boost ? 1.35 : 1)) /
           Math.min(L.fc, 1 + Math.max(0, b.see - L.re) * 0.5)
       );
   }
@@ -1355,7 +1363,7 @@ function comStep(dt) {
   const aim = (drn ? drn.p.clone() : k === 'bazooka' && me.ground ? tg.clone().setY(me.pos.y + 2) : tg.clone())
       .addScaledVector(
         drn ? drn.v : b.tv,
-        Math.min(1, dist / (wp.speed || 900)) * L.lead * (wp.rocket && k === 'swarm' ? 0 : 1)
+        Math.min(1, dist / (bulV(wp) || 900)) * L.lead * (wp.rocket && k === 'swarm' ? 0 : 1)
       )
       .add(b.eo)
       /* 目が追いつかない分、急な動きの後ろを撃つ */
@@ -1363,7 +1371,7 @@ function comStep(dt) {
     ad = aim.clone().sub(eye).normalize();
   const ty = see || drn ? Math.atan2(-ad.x, -ad.z) : mv && Math.hypot(dx, dz) > 0.05 ? Math.atan2(-dx, -dz) : b.yaw,
     df = Math.atan2(Math.sin(ty - b.yaw), Math.cos(ty - b.yaw));
-  b.yaw += clamp(df, -L.turn * dt, L.turn * dt);
+  b.yaw += clamp(df, -L.turn * dt * (HV() ? 0.7 : 1), L.turn * dt * (HV() ? 0.7 : 1));
   b.pitch = damp(b.pitch, see || drn ? Math.asin(clamp(ad.y, -1, 1)) : 0, 10, dt);
   /* 撃つ */
   /* 団子: 地面のダッシュは転がり。球の間は撃たない。壁は登らない */

@@ -1107,3 +1107,284 @@ dt {
     margin-top: 10px;
   }
 }
+
+/* 陸戦: 壊れた部位 */
+#lbs {
+  position: absolute;
+  left: 50%;
+  bottom: 25%;
+  margin: 0;
+  padding: 3px 12px;
+  transform: translateX(-50%);
+  background: #ff5a3c;
+  color: #12151c;
+  font:
+    14px 'Dela Gothic One',
+    sans-serif;
+}
+/* ===== 計器(src/ui/unit.js)。--hc=機体の色 ===== */
+#hud {
+  --hc: #8ff0e4;
+  --cut: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+}
+#hp {
+  bottom: 74px;
+  width: min(360px, 38vw);
+  padding: 9px 20px 13px 78px;
+  box-sizing: border-box;
+}
+#hp::before,
+#arms::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(100deg, #0b1018e6, #0b101899);
+  clip-path: var(--cut);
+}
+#hp::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--hc);
+}
+#ubg {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  translate: 0 -50%;
+}
+#ubg .bdg {
+  display: block;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+}
+#ubg .bdg polygon {
+  fill: var(--hc);
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+#unm {
+  display: block;
+  font-size: 14px;
+  line-height: 30px;
+}
+#unn {
+  position: absolute;
+  right: 20px;
+  top: 5px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#uhp {
+  font:
+    400 30px/1.1 'Dela Gothic One',
+    sans-serif;
+}
+#ubr {
+  order: -1;
+  color: #7cc4ff;
+  font-style: normal;
+  font-size: 18px;
+  font-weight: 700;
+}
+#unn.dg #uhp {
+  color: var(--hot);
+}
+#unn.ht {
+  transform: translateX(3px);
+}
+#hp > div {
+  height: 13px;
+  margin-top: 5px;
+}
+#hp #bab {
+  width: 100%;
+  height: 7px;
+}
+#hud #ckg {
+  bottom: 28px;
+  width: 300px;
+  grid-template-columns: auto 1fr;
+}
+#ckg b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#ckg div {
+  width: 100%;
+}
+#ckg i,
+#ckg u {
+  background: var(--hc);
+}
+#od {
+  left: clamp(20px, 2.8vw, 44px);
+  bottom: 166px;
+}
+/* 右下 */
+#arms {
+  padding: 8px 18px 12px 34px;
+  isolation: isolate;
+}
+#hp {
+  isolation: isolate;
+}
+#arms::before {
+  background: linear-gradient(260deg, #0b1018e6, #0b101899);
+  clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px);
+}
+#arms::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--hc);
+}
+#am {
+  font-family: 'Dela Gothic One', sans-serif;
+  font-weight: 400;
+  font-size: clamp(50px, 9vh, 84px);
+}
+#am.w {
+  font-size: clamp(28px, 5vh, 44px);
+}
+#mgz {
+  width: 100%;
+  height: 16px;
+  margin-top: 7px;
+  background: #ffffff1f;
+  -webkit-mask: repeating-linear-gradient(
+    90deg,
+    #000 0 calc(100% / var(--n) - var(--gp)),
+    #0000 0 calc(100% / var(--n))
+  );
+  mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--n) - var(--gp)), #0000 0 calc(100% / var(--n)));
+}
+#mgz u {
+  display: block;
+  height: 100%;
+  background: var(--hc);
+  transform-origin: 0 0;
+}
+#mgz.rel u {
+  background: #f4efe499;
+}
+.low #mgz u {
+  background: var(--sun);
+}
+.crit #mgz u {
+  background: var(--hot);
+}
+#slots .on {
+  background: var(--hc);
+}
+#hdc {
+  fill: var(--hc);
+  stroke: none;
+  opacity: 0.55;
+}
+#hdc path {
+  fill: inherit;
+  stroke: inherit;
+}
+#hdc.ln {
+  fill: none;
+  stroke: var(--hc);
+  stroke-width: 3;
+}
+/* 型: 線 */
+.h-sen {
+  --cut: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%);
+}
+.h-sen #arms::before {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 30px 100%);
+}
+.h-sen #hp > div {
+  height: 7px;
+  transform: skewX(-38deg);
+}
+.h-sen #hp #bab {
+  height: 4px;
+}
+.h-sen #mgz {
+  height: 9px;
+  transform: skewX(-38deg);
+}
+/* 型: 厚 */
+.h-atsu #hp {
+  padding-top: 11px;
+}
+.h-atsu #hp::after,
+.h-atsu #arms::after {
+  width: 11px;
+}
+.h-atsu #hp > div {
+  height: 19px;
+  transform: none;
+}
+.h-atsu #hp #bab {
+  height: 9px;
+}
+.h-atsu #mgz {
+  height: 24px;
+}
+.h-atsu {
+  --cut: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+/* 型: 現場(しま模様) */
+.h-gen #hp::after,
+.h-gen #arms::after {
+  width: 12px;
+  background: repeating-linear-gradient(-45deg, #ffc93c 0 8px, #15181f 0 16px);
+}
+.h-gen #hp > div {
+  transform: none;
+}
+.h-gen {
+  --cut: none;
+}
+.h-gen #arms::before {
+  clip-path: none;
+}
+/* 型: 和(刃の形) */
+.h-wa #hp > div {
+  transform: none;
+  -webkit-mask: none;
+  mask: none;
+  clip-path: polygon(0 0, 94% 0, 100% 100%, 0 100%);
+}
+.h-wa {
+  --cut: polygon(0 0, 92% 0, 100% 100%, 0 100%);
+}
+.h-wa #arms::before {
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%);
+}
+/* 型: 電子 */
+.h-den #hp > div,
+.h-den #mgz {
+  transform: none;
+}
+.h-den #hp > div:not(#shb) {
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 2.6%, #0000 0 3.6%);
+  mask: repeating-linear-gradient(90deg, #000 0 2.6%, #0000 0 3.6%);
+}
+.h-den #hp::before,
+.h-den #arms::before {
+  background: repeating-linear-gradient(#0b1018ea 0 3px, #0b1018b0 0 4px);
+}
+@media (max-width: 760px) {
+  #hp {
+    width: 290px;
+  }
+}

@@ -626,6 +626,7 @@ function wreckDown(b) {
   if (near < 320) bump(1.8 * (1 - near / 320));
 }
 function wreckTick(dt) {
+  treeTick(dt);
   wrRub.tick(dt);
   for (let i = wrFall.length - 1; i >= 0; i--) {
     const f = wrFall[i],

@@ -137,6 +137,65 @@ const MAPS = {
     dir: [-0.62, 0.6, 0.38],
     rail: canyonRoad
   },
+  jungle: {
+    name: 'ジャングル',
+    in: 2.4,
+    make: mkJungle,
+    lim: 545,
+    ring: 820,
+    g: 1,
+    cap: 280,
+    nav: 60,
+    start: [190, 0, 160],
+    heals: [
+      [138, -96, 1],
+      [-138, 96, 1],
+      [0, 0, 16]
+    ],
+    spots: [
+      [190, 160, -190, -160],
+      [-150, 330, 150, -330],
+      [250, -60, -250, 60]
+    ],
+    sky: 2,
+    fog: ['#b9c4a0', 150, 900],
+    hemi: ['#dcead0', '#5c6b40', 1.7],
+    sun: ['#fff0c4', 2.7],
+    dir: [-0.45, 0.72, 0.5],
+    dust: '#a8987a',
+    leaf: '#6f9a48',
+    wet: JUNGLE.wet,
+    rail: () => false
+  },
+  yama: {
+    name: '雪山の基地',
+    in: 2.3,
+    make: mkYama,
+    lim: 545,
+    ring: 820,
+    g: 1,
+    cap: 300,
+    nav: 30,
+    start: [370, 0, 170],
+    heals: [
+      [0, 0, 1],
+      [118, -52, 70],
+      [-118, 52, 70]
+    ],
+    spots: [
+      [370, 170, -370, -170],
+      [0, 420, 0, -420],
+      [400, -130, -400, 130]
+    ],
+    sky: 0,
+    fog: ['#c3d0df', 260, 1500],
+    hemi: ['#e6f0fb', '#8f9db2', 1.75],
+    sun: ['#fff4e0', 2.5],
+    dir: [-0.6, 0.5, 0.45],
+    dust: '#eef3f8',
+    leaf: '#dfe8f0',
+    rail: () => false
+  },
   moon: {
     name: '月面',
     in: 3.3,
@@ -314,8 +373,10 @@ try {
 } catch {}
 const mapFor = () => {
   if (net.on && modeOf().map) return modeOf().map;
-  if (pickMap !== 'rand') return pickMap;
-  const a = Object.keys(MAPS).filter(k => k !== mapId && !MAPS[k].hide);
+  /* 陸戦は、地面のあるマップだけ */
+  const hv = net.on && modeOf().heavy;
+  if (pickMap !== 'rand' && !(hv && MAPS[pickMap].zero)) return pickMap;
+  const a = Object.keys(MAPS).filter(k => k !== mapId && !MAPS[k].hide && !(hv && MAPS[k].zero));
   return a[(Math.random() * a.length) | 0];
 };
 /* 保存してあったマップで開く。万一建てられなくても、ゲームは止めずに市街地で開く */

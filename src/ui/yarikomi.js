@@ -9,12 +9,10 @@ const YARI = (() => {
       play: ['試合をする', '回'],
       mel: ['近接を当てる', '発'],
       wall: ['壁を走る', 'm'],
-      race: ['レースで勝つ', '回'],
-      ball: ['球技で勝つ', '回'],
       royale: ['バトロワで1位', '回']
     },
     RANK = ['見習い', '整備兵', '操縦士', '一番機', '小隊長', '歴戦', '撃墜王', '鬼神', '伝説', '箱の主'],
-    PT = { win: 60, kill: 12, play: 25, mel: 2, wall: 0.02, race: 40, ball: 40, royale: 60 };
+    PT = { win: 60, kill: 12, play: 25, mel: 2, wall: 0.02, royale: 60 };
   let D = {};
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -70,20 +68,12 @@ const YARI = (() => {
       D.mel += MYS.mel || 0;
       D.kill += (MYS.kill || 0) + (r.mode === 'duel' ? r.score[ME()] | 0 : 0);
       if (w) D.win++;
-      if (w && ['race', 'ball', 'royale'].includes(r.mode)) D[r.mode]++;
-      let rec = '';
-      if (r.mode === 'race' && w) {
-        const t = Math.round((performance.now() - fightAt - 2400) / 100) / 10,
-          o = D.best[mapId];
-        rec = `<li>タイム ${t.toFixed(1)}秒${!o || t < o ? ' 自己ベスト!' : ` (ベスト ${o.toFixed(1)}秒)`}</li>`;
-        if (!o || t < o) D.best[mapId] = t;
-      }
+      if (w && r.mode === 'royale') D.royale++;
       save();
       const p = pts(),
         n = level(p),
         L = SKINS.filter(s => s && open(s) && !S0.includes(s));
       return (
-        rec +
         `<li>経験 +${Math.round(p - p0)}</li>` +
         (n > n0 ? `<li class="up">階級が上がった! ${RANK[n]}</li>` : '') +
         L.map(s => `<li class="up">スキン「${s.n}」が開いた!</li>`).join('')

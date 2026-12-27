@@ -425,7 +425,7 @@ function hud() {
       }
     }
   const m = $('mark');
-  if (b && (b.rival || b.decoy || b.bot || b.ball)) b = null;
+  if (b && (b.rival || b.decoy || b.bot)) b = null;
   if (0) {
     /* 名札は出さない */ const see = [3, 10, 16].some(h => {
       const q = V(b.pos.x, b.pos.y + h, b.pos.z).sub(cam.position),

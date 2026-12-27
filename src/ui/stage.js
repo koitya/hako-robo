@@ -5,7 +5,6 @@
 const STG = (() => {
   /* 機体の立つ場所と、機体から見たカメラの向き。景色に奥行きがあって、顔に日が当たる所を選んである */
   const AT = {
-    dome: [0, 0, 60, 0.35],
     city: [-351, 0, -119, 5.24],
     towers: [-293, 0, -3, 5.24],
     shibuya: [-24, 7.72, -24, 5.24],
@@ -326,7 +325,7 @@ function resShow(r) {
     r.mode === 'royale' ? (r.rank[a] || 1) + '位' : r.mode === 'coop' ? (w ? '突破' : '全滅') : w ? '勝利' : '敗北';
   $('res').className = w ? 'w' : '';
   $('rm').innerHTML =
-    `${badge(m === 'cuo' ? 'cus' : m)}<b></b><span>${{ royale: '8機中', coop: '第' + (r.wave | 0) + '波まで', race: `<i>${r.lap && r.lap[a]}</i> - ${r.lap && r.lap[1 - a]}` }[r.mode] || `<i>${r.score[a] | 0}</i> - ${r.score[1 - a] | 0}`}</span>`;
+    `${badge(m === 'cuo' ? 'cus' : m)}<b></b><span>${{ royale: '12機中', coop: '第' + (r.wave | 0) + '波まで' }[r.mode] || `<i>${r.score[a] | 0}</i> - ${r.score[1 - a] | 0}`}</span>`;
   $('rm').querySelector('b').textContent =
     m === 'cus' ? CUS.mine().name || 'カスタム' : m === 'cuo' ? 'カスタム' : MECHS[m].name;
   $('rt').innerHTML =

@@ -85,4 +85,9 @@ def land(i):
     b=lambda t,lo,hi,t60,h=0:dec(bp(noise(t),lo,hi),t60,h)
     return cut(verb(mix((norm(b(.9,38,130,.42,.03)),1.25),(norm(b(.5,120,420,.2,.012)),.95),(norm(lp(onset(G('explosion_crunch_00%d'%(1+i*2)),.1),900)),.7),(norm(b(.3,420,1500,.11)),.34),(norm(b(.7,700,2600,.5)),.07,.05)),.6,.12,700),1.0,.3)
 two('m_land',land,-12)
+# 水: 飛び込む音(w_splash)と、川の中の一歩・かき分け(w_step)。水の録音に、泡立つ雑音を重ねる
+WT=lambda n,a,t:load([p for p in glob.glob(Z+'**/*.wav',recursive=True) if 'Water Spell Impact %d_'%n in p][0],a,t)
+two('w_splash',lambda i:cut(verb(mix((norm(lp(pitch(WT(v(i,3,5),.42,1.6),.78),6500)),1),(norm(dec(bp(noise(.8),90,500),.45,.02)),.75),(norm(dec(bp(noise(1.2),1500,6000),.9,.05)),.16,.03)),.7,.15,2600),1.5,.5),-13)
+for i,(n,a) in enumerate([(5,.45),(3,.45),(2,.62)]):
+    save('w_step%d'%(i+1),cut(mix((norm(hp(pitch(WT(n,a,.6),.95+.08*i),160)),1),(norm(dec(bp(noise(.35),150,700),.2,.01)),.5),(norm(dec(bp(noise(.5),1800,6500),.35,.02)),.14,.02)),.5,.28),-16)
 two('b_boom',lambda i:cut(verb(mix((norm(lp(pitch(onset(G('explosion_crunch_00%d'%(2+i*2)),.1),.55),4200)),1),(norm(lp(pitch(SPR,.25),1600)),.9),(sub(90,20,1.4,1.),1.4),(norm(lp(noise(1.6),700))*10**(-3*np.arange(int(1.6*SR))/SR/1.3),.35,.05)),2.0,.35,1600),2.3,.6),-10)

@@ -10,6 +10,9 @@ const SMP = (() => {
       plate: [['impactPlate_heavy_001', 'impactPlate_medium_002'], 0.8, 0.6],
       step: [['m_step1', 'm_step2'], 0.9, 1],
       land: [['m_land1', 'm_land2'], 1.2, 1],
+      /* 水に入る音と、水の中の一歩 */
+      splash: [['w_splash1', 'w_splash2'], 1.2, 1],
+      wade: [['w_step1', 'w_step2', 'w_step3'], 0.9, 1],
       /* 装填: 抜く・入れる・引く */
       rOut: [['r_out1'], 1, 1],
       rIn: [['r_in1', 'r_in2'], 1, 1],

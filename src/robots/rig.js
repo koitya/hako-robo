@@ -10478,6 +10478,7 @@ const RIG = (() => {
       }
     });
   B.kou = koboMech(HAGANE, { pal: HAGANE.pal, bk: p => /背/.test(p.n), drop: () => '' });
+  B.kouJ = koboMech(HAGANE_J, { pal: HAGANE.pal, bk: p => /背|羽/.test(p.n), drop: () => '' });
   B.kouN = koboMech(HAGANE_N, { pal: HAGANE.pal, bk: p => /背/.test(p.n), drop: () => '' });
   for (const k in GUNTAI) B[k] = koboMech(GUNTAI[k], { pal: GUNTAI[k].pal, bk: p => /^背/.test(p.n), drop: () => '' });
   B.saihyo = koboMech(SAIHYO, {
@@ -10584,9 +10585,13 @@ const RIG = (() => {
       ['#cfc8b6', '#2b3a55', '#d8552e', '#8feaff'],
       ['#5a5f6b', '#6b2630', '#e0a63a', '#ffae5a']
     ],
-    kouN: [
+    kouJ: [
       ['#cfc8b6', '#2b3a55', '#d8552e', '#8feaff'],
       ['#5a5f6b', '#6b2630', '#e0a63a', '#ffae5a']
+    ],
+    kouN: [
+      ['#cfc8b6', '#2b3a55', '#d8552e', '#ff5a2a'],
+      ['#5a5f6b', '#6b2630', '#e0a63a', '#ffb02a']
     ],
     iwato: [
       ['#9a7f58', '#43453c', '#b8492f', '#ffd27a'],
@@ -11520,7 +11525,8 @@ const RIG = (() => {
     wariL: [0.6, 0.7, 0.08, 0.1],
     wariR: [0.6, 0.7, 0.08, 0.1],
     kou: [0.5, 0.6, 0, 0.14],
-    kouN: [0.8, 0.85, 0.2, 0.12],
+    kouJ: [0.5, 0.6, 0, 0.14],
+    kouN: [0.6, 0.7, 0.05, 0.13],
     iwato: [0.3, 0.4, 0, 0.16],
     tomosi: [0.6, 0.7, 0.05, 0.1],
     kuwa: [0.35, 0.5, 0, 0.14],

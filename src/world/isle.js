@@ -30,6 +30,25 @@ const ISLE = {
     [470, -260, 90, -760]
   ]
 };
+/* 海面の絵 */
+const seaTex = () =>
+  canvas(512, 512, g => {
+    g.fillStyle = '#2f8fa6';
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 420; i++) {
+      const x = rnd() * 512,
+        y = rnd() * 512,
+        l = 14 + rnd() * 60;
+      g.strokeStyle = rnd() < 0.55 ? `rgba(190,240,245,${0.1 + rnd() * 0.24})` : `rgba(10,60,90,${0.12 + rnd() * 0.2})`;
+      g.lineWidth = 1 + rnd() * 3;
+      for (const X of [x, x - 512]) {
+        g.beginPath();
+        g.moveTo(X, y);
+        g.quadraticCurveTo(X + l / 2, y - 5 - rnd() * 6, X + l, y);
+        g.stroke();
+      }
+    }
+  });
 const isleRoad = (x, z) => {
   let m = 1e9;
   for (const s of [-1, 1])

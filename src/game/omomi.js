@@ -14,6 +14,7 @@ function omoPose(B, m, dt) {
   const o = (B.om = B.om || { x: 0, z: 0, vx: 0, vz: 0, px: 0, pz: 0, ax: 0, az: 0 }),
     v = m.vel;
   if (!v || dt <= 0) return;
+  mizuTick(B, m, dt);
   const w = omoKg(m),
     off = m.up || m.wr || m.mel || m.fm || m.dead || m === hm || m.mech === 'dango' || MP.zero;
   /* 速さの変わり方。瞬間の跳びは丸める */
@@ -50,11 +51,12 @@ function omoHit(B, m, d, a) {
 }
 /* 足が地面についた瞬間(pose.js の stepSnd から) */
 function omoStep(m, mine, sp) {
+  if (inWet(m.pos)) wadeStep(m, mine);
   const w = omoKg(m),
     f = clamp(sp / 60, 0.4, 1.5);
   if (mine) omoDv -= 5.2 * w * f * (calm ? 0.2 : 1);
   const p = m.pos;
-  if (!m.ground || MP.zero || (!mine && p.distanceTo(cam.position) > 220)) return;
+  if (!m.ground || MP.zero || inWet(p) || (!mine && p.distanceTo(cam.position) > 220)) return;
   for (let i = 0; i < 5; i++) {
     const a = R() * PI * 2;
     emit(

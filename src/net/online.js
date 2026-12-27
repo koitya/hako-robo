@@ -250,7 +250,7 @@ function hear(m) {
     drop(net.name + 'が抜けた');
     return;
   }
-  if (crewHear(m) || ballHear(m)) return;
+  if (crewHear(m)) return;
   if (m.t === 's') {
     if (!(m.q > ri.seq)) return;
     ri.seq = m.q;
@@ -469,7 +469,6 @@ function hear(m) {
     else if (m.t === 'mv') mapVote(1, m.k);
     else if (m.t === 'hp') ptnDmg(0, num(m.a, 90));
     else if (m.t === 'od') odUse(1);
-    else if (m.t === 'gp') racePass(1, m.i | 0);
     else if (m.t === 'ps') ptnRef(1, m.k);
   } else if (m.t === 'r' && m.r && Array.isArray(m.r.at)) apply(m.r, m.e);
 }
@@ -502,7 +501,6 @@ function wear(i, k) {
 function judge(by, to, k, a, life, d, i = 0) {
   if (ref.phase !== 'fight' || !ref.alive[to] || life !== ref.life[to] || !Object.hasOwn(RULE, k)) return;
   if (teamOf(by) === teamOf(to)) return;
-  if (ref.mode === 'race') return raceHit(to, MEL[k] ? 30 : (RULE[k].dmg || 30) * clamp(a, 0, 1), d);
   if (k === 'emp') return empJudge(by, to);
   const M = MEL[k],
     hi = M ? clamp(i, 0, M.hits.length - 1) : 0,
@@ -519,8 +517,6 @@ function judge(by, to, k, a, life, d, i = 0) {
   const env = k === 'ring' || k === 'therm';
   if (vic.mel && !M && !env) dmg *= 0.7;
   if (HV() && !env) dmg *= RIKU.dmg;
-  /* 球技は球が主役なので、撃ち合いは軽く */
-  if (ref.mode === 'ball' && !env) dmg *= 0.5;
   if (k !== 'ring') dmg *= (MECHS[ref.mech[by]].pw || 1) * purgeDf(to, vic) * flowMul(by, to);
   const face = -Math.sin(vic.yaw) * d.x - Math.cos(vic.yaw) * d.z;
   if (M) {
@@ -714,7 +710,7 @@ function round() {
     snap = v => (Math.round(v / (PI / 2)) * PI) / 2,
     a = [q[0], groundY(q[0], q[1]), q[1], snap(Math.atan2(q[0] - q[2], q[1] - q[3]) + 0.01)],
     b = [q[2], groundY(q[2], q[3]), q[3], snap(Math.atan2(q[2] - q[0], q[3] - q[1]) + 0.01)];
-  ref.at = (!modeOf().quick && pickSpawns()) || (n % 2 ? [a, b] : [b, a]);
+  ref.at = pickSpawns() || (n % 2 ? [a, b] : [b, a]);
   const rk = MP.big ? 900 : 150;
   ref.ring = [(R() - 0.5) * rk, (R() - 0.5) * rk];
   ref.mech = [kit.mech, theirs.mech];
@@ -735,7 +731,7 @@ function round() {
   ref.alive = [true, true];
   ref.life = ref.life.map(v => v + 1);
   /* 出撃の演出の長さ。count を3秒未満にすると演出なし(自動テスト用) */
-  ref.cs = TUNE.count < 3 ? TUNE.count : modeOf().quick ? 3.8 : STG.VS + (n === 1 ? LAUNCH.FULL : LAUNCH.SHORT);
+  ref.cs = TUNE.count < 3 ? TUNE.count : STG.VS + (n === 1 ? LAUNCH.FULL : LAUNCH.SHORT);
   flowNew();
   ref.phase = 'count';
   modeBegin();
@@ -826,8 +822,6 @@ function goMech() {
   deadline(goArm, 46);
 }
 function goArm() {
-  /* レースは武器を選ばず、すぐ始まる */
-  if (modeOf().noarm) return round();
   const first = !ref.round;
   Object.assign(ref, { phase: 'arm', ready: [false, false], secs: first ? TUNE.pick : TUNE.repick });
   share();
@@ -975,10 +969,6 @@ function apply(r, e) {
       empHit(e, e.to === a);
     } else if (e.mk) {
       mikiHit(e.to === a);
-    } else if (e.slow) {
-      raceSlow(e.to === a);
-    } else if (e.goal) {
-      goalFx(e, a);
     } else if (flowFx(e, a)) {
       /* 補給と限界突破 */
     } else if (e.heal) {
@@ -1231,7 +1221,7 @@ function banner() {
   else if (p === 'lobby') big(net.name + 'の出撃を待ってる');
   else if (p === 'count') {
     const c = Math.max(1, Math.ceil(num(ref.cs, 60) - t));
-    big((modeOf().quick ? '' : 'ラウンド ' + ref.round + '\n') + c);
+    big('ラウンド ' + ref.round + '\n' + c);
     if (c !== beep) {
       beep = c;
       if (c < 4 && !LAUNCH.on) tone('square', 440, 440, 0.12, 0.15);
@@ -1255,9 +1245,7 @@ function banner() {
                     : modeBig()
                       ? modeBig()
                       : t < 1.2
-                        ? modeOf().quick
-                          ? 'スタート!'
-                          : '戦闘開始!'
+                        ? '戦闘開始!'
                         : ''
     );
   /* 上の時計: リングが縮み始めるまで。縮み始めたら赤くなり、閉じきるまで */

@@ -104,7 +104,7 @@ function comStart(lv) {
   net.host = true;
   net.code = '';
   net.conn = { open: true, send: comHear, close() {} };
-  if (!NG.n && !MP.zero && !MODES[pickMode].quick) navInit();
+  if (!NG.n && !MP.zero) navInit();
   solo = false;
   duel('COM ' + CLV[lv].n);
   say('');
@@ -1019,11 +1019,6 @@ function comStep(dt) {
     if (!b.goal && Array.isArray(ref.sup) && (ref.hp[1] < ref.max[1] * 0.75 || R() < 0.45 + L.ag * 0.3))
       b.goal = V(ref.sup[0], ref.sup[1], ref.sup[2]);
     if (!b.goal) b.goal = b.tg;
-    if (ref.mode === 'ball') {
-      b.goal = ballGoal(b);
-      b.gl = 0.12;
-      b.nv = 0;
-    }
     if (b.g && see && R() < 0.16 * L.ag + 0.05) b.hop = 0.35 + R() * 0.7;
   }
   let dx = 0,

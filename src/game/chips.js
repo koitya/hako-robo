@@ -1,4 +1,5 @@
 /* ===== カスタム機の特殊能力チップ(E) =====
+   夜釉は、C でワイヤーを使う(MECHS の wire)。
    wire=壁に撃ち込んで振り子で飛ぶ / decoy=自分そっくりの残像を走らせる / pull=相手を手前へ引き寄せる */
 const CH = {
   wire: { reach: 230, reel: 52, max: 4, cool: 1.2 },
@@ -8,10 +9,11 @@ const CH = {
 const nope = () => tone('square', 200, 150, 0.1, 0.12);
 function chipSkill(dt, lk) {
   me.xcd = Math.max(0, (me.xcd || 0) - dt);
-  const x = !!key.KeyE && !lk,
+  const W = MECHS[me.mech].wire,
+    x = !!(W ? key.KeyC : key.KeyE) && !lk && !(W && me.jam > 0),
     hit = x && !me.kx;
   me.kx = x;
-  const c = me.cs ? me.chip : null;
+  const c = me.cs ? me.chip : W ? 'wire' : null;
   if (me.wire && (c !== 'wire' || !x || me.mel || me.wire.t > CH.wire.max)) wireOff();
   if (!c || !hit) return;
   if (me.xcd > 0) return nope();

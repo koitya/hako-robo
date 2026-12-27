@@ -510,7 +510,12 @@ function drawMaps() {
   wantD = ref.want;
   for (const p of document.querySelectorAll('.mpk')) {
     if (!p.children[1]) {
-      for (const [k, n] of [...Object.entries(MAPS).map(([k, m]) => [k, m.name]), ['rand', 'おまかせ']]) {
+      for (const [k, n] of [
+        ...Object.entries(MAPS)
+          .filter(([, m]) => !m.hide)
+          .map(([k, m]) => [k, m.name]),
+        ['rand', 'おまかせ']
+      ]) {
         const b = document.createElement('button');
         b.dataset.m = k;
         b.textContent = n;

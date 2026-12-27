@@ -357,6 +357,7 @@ function gadgets(dt) {
   ropeDraw(dt);
   chiriTick(dt);
   flowDraw(dt);
+  modeDraw(dt);
   slashTick(dt);
   decoyDraw(dt);
   ptnDraw(dt);

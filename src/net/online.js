@@ -4,6 +4,7 @@ const net = { on: false, host: false, peer: null, conn: null, name: '相手', se
   ME = () => (net.host ? 0 : 1);
 const freshRef = () => ({
   phase: 'lobby',
+  mode: 'duel',
   round: 0,
   hp: [100, 100],
   life: [0, 0],
@@ -48,15 +49,18 @@ let ref = freshRef(),
   timers = [];
 /* リング: 待ち時間のあと45秒で75まで、さらに30秒で0まで縮む */
 function ringNow() {
-  if (!net.on || !['count', 'fight', 'end'].includes(ref.phase)) return 0;
-  const t = ref.phase === 'count' ? 0 : (performance.now() - fightAt) / 1000 - TUNE.ringWait;
+  if (!net.on || !modeOf().ring || !['count', 'fight', 'end'].includes(ref.phase)) return 0;
+  const t = ref.phase === 'count' ? 0 : (performance.now() - fightAt) / 1000 - (modeOf().wait || TUNE.ringWait);
   return t < 0
     ? MP.ring || TUNE.ringR
     : t < 90
       ? lerp(MP.ring || TUNE.ringR, 75, t / 90)
       : Math.max(1, lerp(75, 0, (t - 90) / 60));
 }
-const outside = p => Math.hypot(p.x - ref.ring[0], p.z - ref.ring[1]) > ringNow();
+const outside = p => {
+  const r = ringNow();
+  return r > 0 && Math.hypot(p.x - ref.ring[0], p.z - ref.ring[1]) > r;
+};
 const send = m => {
   if (net.conn && net.conn.open)
     try {
@@ -87,7 +91,8 @@ function drop(why) {
   if (p) p.destroy();
   document.body.classList.remove('duel');
   bandOff();
-  delete $('sc').dataset.k;
+  crewNew();
+  mscK = '';
   dl++;
   clearN();
   foes.length = 0;
@@ -234,6 +239,7 @@ function hear(m) {
     drop(net.name + 'が抜けた');
     return;
   }
+  if (crewHear(m) || ballHear(m)) return;
   if (m.t === 's') {
     if (!(m.q > ri.seq)) return;
     ri.seq = m.q;
@@ -447,6 +453,7 @@ function hear(m) {
     else if (m.t === 'go') ready(1, m.p, m.m);
     else if (m.t === 'hp') ptnDmg(0, num(m.a, 90));
     else if (m.t === 'od') odUse(1);
+    else if (m.t === 'gp') racePass(1, m.i | 0);
     else if (m.t === 'ps') ptnRef(1, m.k);
   } else if (m.t === 'r' && m.r && Array.isArray(m.r.at)) apply(m.r, m.e);
 }
@@ -478,6 +485,7 @@ function wear(i, k) {
 }
 function judge(by, to, k, a, life, d, i = 0) {
   if (ref.phase !== 'fight' || !ref.alive[to] || life !== ref.life[to] || !Object.hasOwn(RULE, k)) return;
+  if (teamOf(by) === teamOf(to)) return;
   if (k === 'emp') return empJudge(by, to);
   const M = MEL[k],
     hi = M ? clamp(i, 0, M.hits.length - 1) : 0,
@@ -578,6 +586,11 @@ function judge(by, to, k, a, life, d, i = 0) {
   }
   if (ref.hp[to] <= 0) {
     ref.alive[to] = false;
+    if (!isDuel()) {
+      modeDown(by, to);
+      share(e);
+      return;
+    }
     const s = ref.score;
     s[by]++;
     ref.win = by;
@@ -703,6 +716,7 @@ function round() {
   ref.cs = TUNE.count < 3 ? TUNE.count : STG.VS + (n === 1 ? LAUNCH.FULL : LAUNCH.SHORT);
   flowNew();
   ref.phase = 'count';
+  modeBegin();
   stunOk = [0, 0];
   melOk = [0, 0];
   share();
@@ -772,7 +786,9 @@ setInterval(() => {
   const lo = ref.hp[0] + ref.bar[0] - ref.hp[1] - ref.bar[1] || R() - 0.5;
   for (const i of lo < 0 ? [0, 1] : [1, 0])
     if (ref.phase === 'fight' && ref.alive[i] && outside(P[i].pos))
-      judge(1 - i, i, 'ring', Math.min(1, dt), ref.life[i], V());
+      isDuel()
+        ? judge(1 - i, i, 'ring', Math.min(1, dt), ref.life[i], V())
+        : modeHurt(i, TUNE.ringDmg * Math.min(1, dt), V(), 'ring');
 }, 250);
 let dl = 0;
 const deadline = (f, sec) => {
@@ -785,6 +801,7 @@ function goMech() {
   chgWant = false;
   Object.assign(ref, {
     want: pickMap,
+    mode: pickMode,
     map: '',
     phase: 'mech',
     ready: [false, false],
@@ -807,7 +824,16 @@ function goArm() {
 /* もう一回: 2人とも機体を替えないなら、武器選びから */
 let chgWant = false;
 function rematch() {
-  Object.assign(ref, { want: pickMap, map: '', score: [0, 0], round: 0, win: -1, log: [{}, {}], od: [0, 0] });
+  Object.assign(ref, {
+    want: pickMap,
+    mode: pickMode,
+    map: '',
+    score: [0, 0],
+    round: 0,
+    win: -1,
+    log: [{}, {}],
+    od: [0, 0]
+  });
   goArm();
 }
 /* 2人とも決定したら次へ。時間切れでも進む */
@@ -951,6 +977,8 @@ function apply(r, e) {
       empHit(e, e.to === a);
     } else if (e.mk) {
       mikiHit(e.to === a);
+    } else if (e.goal) {
+      goalFx(e, a);
     } else if (flowFx(e, a)) {
       /* 補給と限界突破 */
     } else if (e.heal) {
@@ -1117,11 +1145,6 @@ function apply(r, e) {
   $('kl').textContent = '自分';
   $('kn').textContent = (r.score[a] | 0) + ' - ' + (r.score[b] | 0);
   $('kr').textContent = net.name;
-  if (r.score + '' !== $('sc').dataset.k) {
-    $('sc').dataset.k = r.score + '';
-    $('scA').innerHTML = pips(r.score[a]);
-    $('scB').innerHTML = pips(r.score[b]);
-  }
   if (r.phase === 'fight' && seen.phase !== 'fight') {
     fightAt = performance.now();
     tone('square', 700, 900, 0.35, 0.2);
@@ -1212,17 +1235,20 @@ function banner() {
                   ? 'ドローン接近! 撃ち落とせ'
                   : outside(me.pos)
                     ? 'リングの外! 中へ戻れ'
-                    : t < 1.2
-                      ? '戦闘開始!'
-                      : ''
+                    : modeBig()
+                      ? modeBig()
+                      : t < 1.2
+                        ? '戦闘開始!'
+                        : ''
     );
   /* 上の時計: リングが縮み始めるまで。縮み始めたら赤くなり、閉じきるまで */
   if (p === 'fight') {
-    const w = Math.ceil(TUNE.ringWait - t),
-      q = w > 0 ? w : Math.max(0, Math.ceil(TUNE.ringWait + 150 - t));
+    const rg = modeOf().ring,
+      w = Math.ceil((modeOf().wait || TUNE.ringWait) - t),
+      q = !rg ? Math.floor(t) : w > 0 ? w : Math.max(0, 150 + w);
     put('scT', ((q / 60) | 0) + ':' + String(q % 60).padStart(2, '0'));
-    if (w <= 0) sub = 'リング縮小中';
-    $('sc').classList.toggle('hot', w <= 0);
+    if (rg && w <= 0) sub = 'リング縮小中';
+    $('sc').classList.toggle('hot', !!rg && w <= 0);
   }
   put('sub', sub);
 }

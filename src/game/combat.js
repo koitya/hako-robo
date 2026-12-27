@@ -654,6 +654,22 @@ const spark = (f, p) => {
   stop = Math.max(stop, 0.02);
 };
 function hurt(f, d, p, mel) {
+  if (f.bot) {
+    spark(f, p);
+    crewClaim(f, Math.min(60, d * 0.45));
+    return;
+  }
+  if (f.ball) {
+    spark(f, p);
+    ballClaim(
+      tmp
+        .copy(camDir)
+        .setY(camDir.y + (mel ? 0.4 : 0.1))
+        .normalize(),
+      mel ? 60 + d * 0.8 : d * 0.36
+    );
+    return;
+  }
   if (f.ptn) {
     spark(f, p);
     ptnClaim(Math.min(60, d * 0.45));

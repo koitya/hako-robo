@@ -141,7 +141,7 @@ const loop = t => {
   fine(t - last);
   const dt = clamp((t - last) / 1000, 0, 0.05);
   last = t;
-  if (playing || net.on || !me.started || hangar() || STG.on || ['title', 'match', 'opt'].includes(scr)) {
+  if (playing || net.on || !me.started || hangar() || STG.on || ['title', 'sel', 'match', 'opt'].includes(scr)) {
     tick(dt);
     draw();
   }

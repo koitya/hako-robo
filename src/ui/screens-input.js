@@ -51,7 +51,7 @@ function show(v) {
     photo = false;
     document.body.classList.remove('photo');
   }
-  for (const i of ['title', 'opt', 'match', 'mech', 'cus', 'arm', 'ready', 'res']) $(i).hidden = i !== v;
+  for (const i of ['title', 'sel', 'opt', 'match', 'mech', 'cus', 'arm', 'ready', 'res']) $(i).hidden = i !== v;
   document.body.classList.toggle('play', v === 'none');
   document.body.classList.toggle('hang', hangar());
   (hangar() ? hg : scene).add(my.root, my.ham);

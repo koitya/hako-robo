@@ -352,6 +352,7 @@ function hud() {
       (HOLD1.lost ? ' / 離した知らせが消えた ' + HOLD1.lost + '回 [' + HOLD1.log.join(' ') + ']' : '')
   );
   flowHud();
+  modeHud();
   $('zap').style.opacity = clamp(me.stun * 2, 0, 0.8);
   healF = Math.max(0, healF - 0.02);
   $('fog').style.background = '#5dffa0';
@@ -423,7 +424,7 @@ function hud() {
       }
     }
   const m = $('mark');
-  if (b && (b.rival || b.decoy)) b = null;
+  if (b && (b.rival || b.decoy || b.bot || b.ball)) b = null;
   if (0) {
     /* 名札は出さない */ const see = [3, 10, 16].some(h => {
       const q = V(b.pos.x, b.pos.y + h, b.pos.z).sub(cam.position),

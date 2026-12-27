@@ -1,6 +1,6 @@
 function rival(dt) {
   const f = ri;
-  if (COM.on) comStep(dt);
+  if (COM.on) (ref.mode === 'race' && Array.isArray(ref.gates) ? raceCom : comStep)(dt);
   if (f.drn) {
     const d = f.drn;
     d.v.copy(d.to).sub(d.p).multiplyScalar(18);

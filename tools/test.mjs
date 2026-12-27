@@ -225,9 +225,11 @@ try {
   const B = await open('B');
   const D = await open('D');
   for (const q of [B, D]) await q.evaluate(() => Object.assign(game.TUNE, { count: 1, pick: 30 }));
+  await B.click('#start');
   await B.click('#vs');
   await B.click('#make');
   await B.waitForFunction(() => /^[A-Z0-9]{4}$/.test(document.querySelector('#room').textContent));
+  await D.click('#start');
   await D.click('#vs');
   await D.fill('#code', await B.innerText('#room'));
   await D.click('#join');

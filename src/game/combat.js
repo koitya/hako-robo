@@ -31,8 +31,8 @@ function reload() {
   const w = W0();
   if (!w.mag || me.rel || (me.chg && me.mags.charge) || me.mags[me.wep] >= w.mag || busy()) return;
   me.rel = w.reload;
-  SMP.play('mag', 0.8);
-  tone('square', 180, 320, 0.09, 0.12);
+  me.rp = 0;
+  SMP.play('rOut', 0.8);
 }
 function pick(i) {
   me.back = null;
@@ -653,11 +653,10 @@ function ricochet(s, q) {
   from(q, 240, v => tone('sine', 1700 + s.b * 350, 2600 + s.b * 350, 0.12, 0.14 * v));
 }
 const spark = (f, p) => {
-  SMP.play('hit', 0.45, 1.1, 0.25);
+  SMP.play('mark', 0.8);
   hitT = 0.16;
   f.hit = 0.09;
   for (let i = 0; i < 6; i++) emit(bits, p, rv(45), 0.5, 0.5 + R() * 0.5, 0, '#ffe9a8', '#ff7a3c', 40);
-  tone('square', 900, 500, 0.06, 0.1);
   stop = Math.max(stop, 0.02);
 };
 function hurt(f, d, p, mel) {
@@ -716,8 +715,7 @@ function boom(f, mel) {
 }
 function explode(at, mel) {
   from(at, 700, n => {
-    SMP.play('boom', 0.5 + n * 0.9, 0.85);
-    SMP.play('low', n, 0.8);
+    SMP.play('boom', 0.35 + n * 0.8, 0.9);
   });
   const c = at.clone();
   c.y += 9;
@@ -799,32 +797,23 @@ function melee() {
   };
   if (dash) hiss('bandpass', 900, 3000, 0.3, 0.4);
   me.melCool = M.cool;
-  if (M.wind) {
-    tone('sawtooth', 60, k === 'pile' ? 520 : 200, M.wind, 0.25);
-  } else {
-    tone('sawtooth', 90, 240, 0.25, 0.14);
-    hiss('bandpass', 400, 1800, 0.3, 0.3);
-  }
+  if (M.wind) tone('sawtooth', 60, k === 'pile' ? 520 : 200, M.wind, 0.25);
+  else SMP.play('jet', 0.5, 1.1, 0.3);
   bump(0.3);
 }
+/* 振る音: 重い刃ほど低く長い。宇宙では、風を切る音の代わりに噴射と機体の唸り */
 function swingSnd(k) {
-  SMP.play(...(MSMP[k] || ['slash', 0.8, 1, 0.5]));
-  if (k === 'saw') {
-    hiss('bandpass', 1300, 2100, 0.17, 0.5);
-    tone('sawtooth', 130, 190, 0.16, 0.28);
-  } else if (k === 'drill') {
-    hiss('bandpass', 1800, 900, 0.2, 0.45);
-    tone('sawtooth', 210, 260, 0.18, 0.22);
-  } else if (k === 'pile') {
-    hiss('lowpass', 3000, 200, 0.35, 0.9);
-    tone('square', 160, 40, 0.3, 0.5);
-  } else if (k === 'tackle' || k === 'bash' || k === 'knuckle' || k === 'kata') {
-    hiss('lowpass', 900, 150, 0.25, 0.6);
-    tone('sine', 140, 50, 0.2, 0.4);
-  } else {
-    hiss('bandpass', k === 'dagger' ? 3600 : 2600, 500, 0.24, 0.6);
-    tone('sawtooth', k === 'dagger' ? 1100 : 700, 120, 0.2, 0.18);
+  if (k === 'saw' || k === 'drill') {
+    SMP.play(...MSMP[k]);
+    hiss('bandpass', k === 'saw' ? 1300 : 1800, k === 'saw' ? 2100 : 900, 0.17, 0.5);
+    tone('sawtooth', k === 'saw' ? 130 : 210, k === 'saw' ? 190 : 260, 0.16, 0.26);
+    return;
   }
+  if (MP.zero) SMP.play('swZ', 1);
+  if (k === 'pile') SMP.play('kill', 1, 1.1);
+  else if (['katana', 'bass', 'tackle'].includes(k)) SMP.play('swH', 0.95, k === 'bass' ? 0.9 : 1);
+  else if (['dagger', 'knuckle', 'kata'].includes(k)) SMP.play('swL', 0.8);
+  else SMP.play('swing', MP.zero ? 0.4 : 0.9);
 }
 /* 近接の1コマ。溜め → 踏み込み → 振る → (当たって追加入力があれば次の1発) */
 function meleeStep(dt, p, v) {
@@ -867,7 +856,7 @@ function meleeStep(dt, p, v) {
   }
   ml.swing += dt;
   v.multiplyScalar(Math.exp(-7 * dt));
-  if (!ml.done && ml.swing > 0.09) {
+  if (!ml.done && ml.swing > hitAtT(ml.k)) {
     ml.done = true;
     const a = -Math.sin(me.face),
       b = -Math.cos(me.face);

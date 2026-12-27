@@ -4,9 +4,25 @@
 const MODES = {
   duel: { name: '決闘', info: '1対1。3本先取', sup: true, ring: true, duel: true },
   team: { name: '3対3', info: '仲間のCOM2機と組む。先に12機撃破', team: true, sup: true, crew: 4, goal: 12, back: 4 },
-  royale: { name: 'バトロワ', info: '8機で最後の1機まで。リングが早く縮む', sup: true, ring: true, crew: 6, wait: 25 },
-  race: { name: 'レース', info: '門をくぐって2周。撃って妨害してよい', back: 1.6, laps: 2 },
-  ball: { name: '球技', info: '球を撃って、蹴って、相手のゴールへ。3点先取', back: 3, map: 'dome' },
+  royale: {
+    name: 'バトロワ',
+    info: '広い島で、12機の生き残り戦。リングが縮む',
+    sup: true,
+    ring: true,
+    crew: 10,
+    wait: 40,
+    shr: 150,
+    map: 'isle'
+  },
+  race: { name: 'レース', info: '海の上の長い障害物コースを2周', laps: 2, map: 'sea', quick: true, noarm: true },
+  ball: {
+    name: '球技',
+    info: '球を撃って、蹴って、相手のゴールへ。5点先取',
+    goal: 5,
+    back: 1.5,
+    map: 'dome',
+    quick: true
+  },
   riku: {
     name: '陸戦',
     info: '重い機体で撃ち合う決闘。3本先取。壁走りと空中ダッシュはなし',
@@ -47,16 +63,14 @@ function modeBegin() {
   ref.clear = 0;
   crewNew();
   if (M.team) ref.crew = [0, 1, 0, 1].map((t, i) => crewSpec(t, i, 85));
-  else if (M === MODES.royale) ref.crew = Array.from({ length: 6 }, (_, i) => crewSpec(10 + i, i, 80));
+  else if (M === MODES.royale) ref.crew = Array.from({ length: M.crew }, (_, i) => crewSpec(10 + i, i, 80));
   else if (M === MODES.coop) waveStart(1);
   else if (M === MODES.race) {
     ref.gates = raceCourse();
-    const g = ref.gates,
-      n = g.length,
-      p = g[n - 1],
-      a = Math.atan2(p[0] - g[0][0], p[2] - g[0][2]),
-      s = [Math.cos(a) * 9, -Math.sin(a) * 9];
-    ref.at = [-1, 1].map(q => [p[0] + s[0] * q, p[1] - 9, p[2] + s[1] * q, a]);
+    ref.at = [-14, 14].map(o => {
+      const q = seaAt(SEA.start, o);
+      return [q.x, q.y, q.z, q.yaw];
+    });
   } else if (M === MODES.ball) {
     ref.at = ballSeat();
     ballReset();
@@ -73,8 +87,10 @@ function modeSpot(j, far = 170) {
   if (net.on) for (const i of [0, 1]) if (teamOf(i) !== j && ref.alive[i]) foe.push([me, ri][i].pos);
   for (const f of CRW) if (f.alive && f.team !== j) foe.push(f.pos);
   let best = null,
-    bs = -1;
-  const L = Math.min(LIM - 50, 330);
+    bs = -1e9;
+  /* 広いマップのバトロワでは、島じゅうに散らばる */
+  if (MP.big) far = 480;
+  const L = MP.big ? 780 : Math.min(LIM - 50, 330);
   for (let i = 0; i < 160; i++) {
     const x = (R() * 2 - 1) * L,
       z = (R() * 2 - 1) * L,
@@ -83,7 +99,7 @@ function modeSpot(j, far = 170) {
     if (MP.zero ? false : ceilAt(V(x, y, z), y, 4, 17) < y + 60) continue;
     const d = foe.length ? Math.min(...foe.map(q => Math.hypot(q.x - x, q.z - z))) : far,
       s = -Math.abs(d - far) + R() * 30;
-    if (!best || s > bs) {
+    if (s > bs) {
       bs = s;
       best = [x, y, z, Math.atan2(x, z)];
     }
@@ -132,14 +148,8 @@ function modeBack(j, sec, at) {
   const n = ref.round;
   later(() => {
     if (ref.phase !== 'fight' || ref.round !== n || ref.alive[j]) return;
-    const g = ref.mode === 'race' && ref.gates;
     let s = at;
-    if (g) {
-      /* 最後にくぐった門の前から、次の門へ向いて */
-      const a = g[(ref.lap[j] + g.length - 1) % g.length],
-        b = g[ref.lap[j] % g.length];
-      s = [a[0], a[1] - 9, a[2], Math.atan2(a[0] - b[0], a[2] - b[2])];
-    } else if (ref.mode === 'ball') s = ballSeat()[j];
+    if (ref.mode === 'ball') s = ballSeat()[j];
     s = s || modeSpot(teamOf(j)) || ref.at[j];
     ref.at[j] = s;
     ref.life[j]++;
@@ -157,6 +167,7 @@ function modeBack(j, sec, at) {
 /* COM機やリングから、人(0番か1番)が受けるダメージ */
 function modeHurt(j, dmg, d, k = 'rifle') {
   if (ref.phase !== 'fight' || !ref.alive[j]) return;
+  if (ref.mode === 'race') return raceHit(j, dmg, d);
   const v = [me, ri][j],
     n = performance.now(),
     face = -Math.sin(v.yaw) * d.x - Math.cos(v.yaw) * d.z,
@@ -211,7 +222,6 @@ function modeTick(dt) {
       share();
     }
   } else waveT = 0;
-  if (ref.mode === 'race') raceTick(dt);
   if (ref.mode === 'ball') ballTick(dt);
 }
 /* 協力の時、友達の頭の上に出す印 */
@@ -245,19 +255,16 @@ function modeScore(r, a) {
     b = 1 - a,
     n = v => `<b class="sn">${v}</b>`,
     al = CRW.filter(f => f.alive).length;
-  if (modeOf().team) return [n(r.score[a] | 0), n(r.score[b] | 0)];
+  if (modeOf().team || m === 'ball') return [n(r.score[a] | 0), n(r.score[b] | 0)];
   if (m === 'royale') return [`残り ${n(al + (r.alive[0] ? 1 : 0) + (r.alive[1] ? 1 : 0))}機`, ''];
   if (m === 'coop') return [`第${r.wave | 0}波`, `敵 ${n(al)}`];
-  if (m === 'race' && Array.isArray(r.gates)) {
-    const N = r.gates.length * MODES.race.laps,
-      [x, y] = [r.lap[a] | 0, r.lap[b] | 0];
-    return [`${n(x)}/${N}`, `${n(y)}/${N}`];
-  }
+  if (m === 'race' && Array.isArray(r.gates)) return raceScore(a);
   return [pips(r.score[a]), pips(r.score[b])];
 }
 let mscK = '';
 function modeHud() {
   if (!net.on) return;
+  $('sc').classList.toggle('rc', ref.mode === 'race');
   const a = ME(),
     q = modeScore(ref, a),
     k = q.join('|');

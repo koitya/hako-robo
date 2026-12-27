@@ -92,11 +92,11 @@ function poseC(B, me, dt, mv, fx, fz) {
   hips.rotation.y = me.legYaw;
   me.crouch = damp(me.crouch, 0, 6, dt);
   const stepSnd = () => {
+    omoStep(me, mine, sp);
     const e = sp > 40 ? 1.3 : 1;
     if (mine) {
       bump(0.11 * e);
-      tone('sine', 85, 38, 0.14, 0.4 * e);
-      hiss('lowpass', 420, 90, 0.12, 0.25 * e);
+      SMP.play('step', 0.62 * e, 1.1);
     } else
       from(p, 190, q => {
         tone('sine', 85, 38, 0.14, 0.8 * q);

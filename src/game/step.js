@@ -51,7 +51,8 @@ function step(dt) {
   bunSkill(dt, lk);
   ampSkill(dt, lk);
   chipSkill(dt, lk);
-  const L0 = btn.l,
+  const melWas = !!me.mel,
+    L0 = btn.l,
     hv = HV(),
     hk = hv ? RIKU.k : 1;
   /* 陸戦: 空中では、上への噴射だけ */
@@ -282,7 +283,8 @@ function step(dt) {
       melee();
     }
   }
-  if (me.mel && (atkQ || (HELD.includes(me.mel.k) && btn.l))) me.mel.next = true;
+  /* 1回押したら1回だけ振る。振っている間にもう一度押した時だけ、次の1発につながる */
+  if (me.mel && ((atkQ && melWas && me.mel.swing >= 0) || (HELD.includes(me.mel.k) && btn.l))) me.mel.next = true;
   dashQ = false;
   atkQ = false;
   me.melCool -= dt;
@@ -298,7 +300,7 @@ function step(dt) {
   const ml = me.mel;
   if (me.boost && me.ground && MP.rail(p)) use *= 0.45;
   if (odOn(me)) use *= FLOW.use;
-  if (net.on && (ref.mode === 'race' || ref.mode === 'ball')) use *= 0.6;
+  if (net.on && ref.mode === 'ball') use *= 0.45;
   if (use) {
     me.gauge -= (use * dt) / tankOf();
     if (me.gauge <= 0) {
@@ -325,6 +327,7 @@ function step(dt) {
       v.z *= q;
     }
   }
+  raceMove(dt, p, v);
   /* 移動と衝突 */
   const wasG = me.ground,
     py = p.y;
@@ -390,9 +393,7 @@ function step(dt) {
         landV = clamp(-v.y / 60, 0.25, 1.3);
         me.crouch = landV;
         bump(landV * 1.1);
-        SMP.play('plate', landV * 0.8, 0.85);
-        hiss('lowpass', 500, 60, 0.4, landV * 0.6);
-        tone('sine', 90, 30, 0.35, landV * 0.8);
+        SMP.play('land', 0.25 + landV * 0.7, landV > 0.8 ? 0.92 : 1.12);
         for (let i = 0; i < 18; i++) {
           const a = (i / 18) * PI * 2;
           emit(
@@ -433,10 +434,22 @@ function step(dt) {
   me.cool -= dt;
   if (me.rel) {
     me.rel -= dt;
+    /* 装填: 抜く → 重い弾倉を押し込む → 遊底を引く */
+    {
+      const q = me.rel / (W0().reload || 1);
+      if (!(me.rp > 0) && q < 0.58) {
+        me.rp = 1;
+        SMP.play('rIn', 0.95);
+        bump(0.18);
+      }
+      if (me.rp === 1 && me.rel < 0.42) {
+        me.rp = 2;
+        SMP.play('rRack', 0.9);
+      }
+    }
     if (me.rel <= 0) {
       me.rel = 0;
       me.mags[me.wep] = W0().mag;
-      tone('square', 400, 700, 0.08, 0.12);
     }
   }
   me.fo = Math.max(0, (me.fo || 0) - dt * (btn.l ? 0.1 : 1.6));

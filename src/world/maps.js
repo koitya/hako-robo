@@ -6,27 +6,87 @@ const MAPS = {
     hide: true,
     in: 2.4,
     make: mkDome,
-    lim: 236,
+    lim: 198,
     ring: 900,
     g: 1,
-    cap: 130,
+    cap: 102,
     nav: 2,
-    start: [0, 0, 95],
+    start: [0, 0, 78],
     heals: [
-      [0, 150, 1],
-      [0, -150, 1],
-      [-100, 0, 1]
+      [0, 118, 1],
+      [0, -118, 1],
+      [-84, 0, 1]
     ],
     spots: [
-      [0, 95, 0, -95],
-      [30, 95, -30, -95],
-      [-30, 95, 30, -95]
+      [0, 78, 0, -78],
+      [30, 78, -30, -78],
+      [-30, 78, 30, -78]
     ],
     sky: 0,
     fog: ['#1c2838', 300, 1200],
     hemi: ['#f0f5ff', '#9aa6b8', 3.3],
     sun: ['#fff6e6', 1.6],
     dir: [-0.3, 0.9, 0.35],
+    rail: () => false
+  },
+  /* レースの専用 */
+  sea: {
+    name: '海上コース',
+    hide: true,
+    in: 2.6,
+    make: mkSea,
+    lim: 900,
+    ring: 2000,
+    g: 1,
+    cap: 178,
+    nav: 60,
+    start: [-420, 50, 780],
+    heals: [
+      [880, 880, 1],
+      [-880, -880, 1],
+      [880, -880, 1]
+    ],
+    spots: [
+      [-420, 770, -420, 790],
+      [-420, 770, -420, 790],
+      [-420, 770, -420, 790]
+    ],
+    sky: 2,
+    fog: ['#b9d3da', 700, 2600],
+    hemi: ['#eaf4fa', '#6f9aa2', 1.9],
+    sun: ['#fff0d2', 3],
+    dir: [-0.5, 0.62, 0.45],
+    rail: () => false
+  },
+  /* バトロワの専用。big=広いマップ */
+  isle: {
+    name: '大孤島',
+    hide: true,
+    in: 3.4,
+    make: mkIsle,
+    big: true,
+    lim: 1000,
+    ring: 1500,
+    g: 1,
+    cap: 340,
+    nav: 60,
+    start: [300, 0, 500],
+    heals: [
+      [0, 0, 1],
+      [470, -260, 1],
+      [-470, 260, 1]
+    ],
+    spots: [
+      [300, 420, -300, -420],
+      [250, 480, -250, -480],
+      [620, -420, -620, 420]
+    ],
+    sky: 0,
+    fog: ['#c2d0d2', 420, 1900],
+    hemi: ['#ecf3f5', '#7f8a5e', 1.85],
+    sun: ['#fff1d2', 2.9],
+    dir: [-0.5, 0.66, 0.5],
+    dust: '#b8a67e',
     rail: () => false
   },
   city: {
@@ -371,14 +431,8 @@ try {
   const v = localStorage.getItem('hako-map');
   if (v === 'rand' || Object.hasOwn(MAPS, v)) pickMap = v;
 } catch {}
-const mapFor = () => {
-  if (net.on && modeOf().map) return modeOf().map;
-  /* 陸戦は、地面のあるマップだけ */
-  const hv = net.on && modeOf().heavy;
-  if (pickMap !== 'rand' && !(hv && MAPS[pickMap].zero)) return pickMap;
-  const a = Object.keys(MAPS).filter(k => k !== mapId && !MAPS[k].hide && !(hv && MAPS[k].zero));
-  return a[(Math.random() * a.length) | 0];
-};
+/* 試合のマップ。投票で決まった所(ref.want) */
+const mapFor = () => (net.on && (modeOf().map || (Object.hasOwn(MAPS, ref.want) && ref.want))) || mapId || 'city';
 /* 保存してあったマップで開く。万一建てられなくても、ゲームは止めずに市街地で開く */
 try {
   setMap(pickMap === 'rand' ? 'city' : pickMap);

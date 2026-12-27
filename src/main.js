@@ -50,6 +50,8 @@ const halfShadow = () => {
   ren.shadowMap.autoUpdate = shOdd;
 };
 function draw() {
+  /* マップ選びは写真だけなので、3Dは描かない */
+  if (scr === 'map') return;
   if (hangar()) {
     halfShadow();
     ren.render(hg, hcam);
@@ -64,9 +66,17 @@ function draw() {
     return;
   }
   if (LAUNCH.draw()) return;
-  halfShadow();
-  sceneDraw();
-  ren.shadowMap.autoUpdate = true;
+  const mo = LAUNCH.outlet();
+  if (!mo || mo.length) {
+    halfShadow();
+    if (mo) {
+      ren.setScissorTest(true);
+      ren.setScissor(...mo);
+    }
+    sceneDraw();
+    if (mo) ren.setScissorTest(false);
+    ren.shadowMap.autoUpdate = true;
+  } else ren.clear();
   LAUNCH.over();
   if (LAUNCH.on) FPV.draw(LAUNCH.rise());
   else FPV.draw();
@@ -168,7 +178,6 @@ window.game = {
   groundH,
   buildMap,
   MAPS,
-  chooseMap,
   get mapId() {
     return mapId;
   },

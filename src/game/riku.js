@@ -90,25 +90,25 @@ function limbFx(e, mine) {
   for (let i = 0; i < 26; i++) emit(i % 3 ? bits : puffs, c, rv(60), 0.7, 0.9 + R(), 0.4, '#ffe9a8', '#4a4038', 50, 1);
   wave(c, 14, '#ffb43c');
   from(m.pos, 420, v => {
-    SMP.play('plate', v, 0.7);
-    tone('sawtooth', 220, 40, 0.4, 0.3 * v);
+    SMP.play('big', v);
   });
   if (mine) bump(1.4);
 }
 /* 毎コマの始め: 数値の入れ替えと、振り向きの重さ */
 function rikuTick(dt) {
   const on = HV(),
-    k = on + mapId;
+    /* レースと球技も、その間だけ数値を入れ替える */
+    st = on ? RIKU.tune : racing() ? RACE.tune : net.on && ref.mode === 'ball' ? BALL.tune : null,
+    k = (on ? 'h' : st ? ref.mode : '') + mapId;
   if (k !== rikuK) {
-    if (on && !rikuB) {
+    if (rikuB) Object.assign(TUNE, rikuB);
+    rikuB = null;
+    if (st) {
       rikuB = {};
-      for (const q in RIKU.tune) {
+      for (const q in st) {
         rikuB[q] = TUNE[q];
-        TUNE[q] = RIKU.tune[q];
+        TUNE[q] = st[q];
       }
-    } else if (!on && rikuB) {
-      Object.assign(TUNE, rikuB);
-      rikuB = null;
     }
     TUNE.gravity = G0 * MP.g * (on ? RIKU.g : 1);
     rikuK = k;
@@ -138,10 +138,7 @@ function rikuStep(m, mine) {
   const p = m.pos,
     w = clamp(Math.sqrt((MECHS[m.mech] || MECHS.std).hp / 125), 0.85, 1.4);
   const s = n => {
-    SMP.play('low', 0.34 * n * w, 1.25, 0.5);
-    tone('sine', 62, 26, 0.32, 0.75 * n * w);
-    hiss('lowpass', 320, 60, 0.3, 0.55 * n * w);
-    tone('triangle', 420, 160, 0.05, 0.07 * n);
+    SMP.play('step', 1.3 * n * w, 0.86);
     bump(0.42 * n * w);
   };
   if (mine) s(0.9);

@@ -100,8 +100,7 @@ function twPose(w, ml, run, am = -1) {
     const b = TW0[w],
       o = { p: b.p.clone(), q: b.q.clone(), y: b.y };
     if (!ml) return o;
-    const u = ml.swing < 0 ? 0 : clamp(ml.swing / 0.14, 0, 1),
-      e = u * u * (3 - 2 * u);
+    const e = swingE(ml);
     if (w === 'spear') {
       /* 引いてから、まっすぐ突く */
       o.p.set(lerp(0.2, -2.7, e), lerp(-2.8, -1.7, e), lerp(-3.4, -6.4, e));
@@ -119,8 +118,7 @@ function twPose(w, ml, run, am = -1) {
   }
   const i = ml.i | 0,
     L = TWP[ml.k === 'katana' ? (i ? 'c' : 'a') : ['a', 'b', 'c'][i % 3]],
-    u = ml.swing < 0 ? 0 : clamp(ml.swing / 0.14, 0, 1),
-    e = u * u * (3 - 2 * u) * 2,
+    e = swingE(ml) * 2,
     [a, b, t] = e < 1 ? [L[0], L[1], e] : [L[1], L[2], e - 1];
   return { p: a.p.clone().lerp(b.p, t), q: a.q.clone().slerp(b.q, t) };
 }

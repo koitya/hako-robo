@@ -89,32 +89,6 @@
   color: #0b1018;
 }
 /* ----- マップ: ふだんは選んだ物だけ。乗せると全部出る ----- */
-#mech .mpk {
-  gap: 4px;
-  margin-left: auto;
-  flex-direction: row;
-}
-#mech .mpk b {
-  font-size: 13px;
-  opacity: 0.7;
-}
-#mech .mpk button {
-  display: none;
-  min-height: 40px;
-  padding: 4px 16px;
-  background: var(--pn);
-  border: 1px solid var(--ln);
-}
-#mech .mpk:hover button,
-#mech .mpk:focus-within button,
-#mech .mpk button[aria-pressed='true'] {
-  display: block;
-}
-#menu #mech .mpk button[aria-pressed='true'] {
-  background: var(--ac);
-  border-color: var(--ac);
-  color: #0b1018;
-}
 /* ----- 左: 名前、性能、特徴、武器を1列に ----- */
 #mL {
   width: 356px;

@@ -1,6 +1,6 @@
 /* ===== 競技場(球技用) =====
    四方の壁は走れる。両端の中央にゴール。床の上に、跳び乗れる低い台が4つ */
-const DOME = { x: 130, z: 190, h: 150 };
+const DOME = { x: 112, z: 152, h: 120 };
 function mkDome(W, sol) {
   const { x: X, z: Z, h: H } = DOME,
     gw = BALLG.w,
@@ -32,27 +32,27 @@ function mkDome(W, sol) {
       gl.push([a, b, 2, e, f, s * (Z - 0.6), c]);
     L.push([gw * 2, 0.4, 26, 0, 0.25, s * (Z + 14), c]);
     /* 観客席の灯り。壁の上 */
-    for (let i = -9; i <= 9; i++) gl.push([1.2, 5, 10, s * (X - 0.4), H - 12, i * 19, i % 3 ? '#4d6b92' : '#bfe0ff']);
-    for (let i = 0; i < 4; i++) {
+    for (let i = -7; i <= 7; i++) gl.push([1.2, 5, 10, s * (X - 0.4), H - 12, i * 19, i % 3 ? '#4d6b92' : '#bfe0ff']);
+    for (let i = 0; i < 3; i++) {
       gl.push([0.8, 0.9, Z * 2, s * (X - 0.3), 26 + i * 26, 0, i % 2 ? '#2f4a6a' : '#7cc4ff']);
       L.push([1.6, 5, Z * 2, s * (X - 0.6), 14 + i * 26, 0, '#cfd8e4']);
     }
     for (const q of [-1, 1]) {
-      S(q * 78, 7, s * 74, 34, 14, 34, '#c3ccd8');
-      gl.push([34.4, 1, 34.4, q * 78, 13.2, s * 74, '#ffb04a']);
+      S(q * 70, 6, s * 62, 30, 12, 30, '#c3ccd8');
+      gl.push([30.4, 1, 30.4, q * 70, 11.2, s * 62, '#ffb04a']);
     }
   }
   /* 天井の骨と灯り */
-  for (let i = -4; i <= 4; i++) {
+  for (let i = -3; i <= 3; i++) {
     L.push([X * 2, 5, 4, 0, H + 6, i * 44, '#7d8a9c']);
     gl.push([60, 1, 3, -50, H + 3, i * 44, '#e6f1ff'], [60, 1, 3, 50, H + 3, i * 44, '#e6f1ff']);
   }
   /* 床と線 */
   const f = [[X * 2, 0.3, Z * 2, 0, 0, 0, '#5f9a80']];
-  for (let i = -5; i <= 5; i += 2) f.push([X * 2, 0.34, 34.5, 0, 0.01, i * 34.5, '#6cab8e']);
+  for (let i = -5; i <= 5; i += 2) f.push([X * 2, 0.34, 27.6, 0, 0.01, i * 27.6, '#6cab8e']);
   f.push([X * 2, 0.5, 2, 0, 0.02, 0, '#f4efe4']);
   for (const s of [-1, 1])
-    f.push([X * 2, 0.5, 1.4, 0, 0.02, s * 120, '#f4efe4'], [1.4, 0.5, Z * 2, s * (X - 6), 0.02, 0, '#f4efe4']);
+    f.push([X * 2, 0.5, 1.4, 0, 0.02, s * 96, '#f4efe4'], [1.4, 0.5, Z * 2, s * (X - 6), 0.02, 0, '#f4efe4']);
   L.push(...f);
   const g = detail(new T.MeshLambertMaterial({ vertexColors: true, map: grimeTex(true) }), 3);
   W.add(mesh(boxes(L), g));
@@ -64,4 +64,4 @@ function mkDome(W, sol) {
   c.position.y = 0.4;
   W.add(c);
 }
-const BALLG = { w: 34, h: 40 };
+const BALLG = { w: 52, h: 56 };

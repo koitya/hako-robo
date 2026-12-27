@@ -1,7 +1,20 @@
 /* ===== 球技 =====
    競技場(world/dome.js)で、大きな球を相手のゴールへ入れる。撃つと弾み、近接は大きく飛び、体当たりでも押せる。
    球の動きは部屋主が計算して配る。0番は +z のゴールを、1番は -z のゴールを狙う */
-const BALL = { r: 9, g: 46, bounce: 0.72, drag: 0.22, top: 230, goalW: 34, goalH: 40, back: 2.6 };
+const BALL = {
+  r: 10,
+  g: 58,
+  bounce: 0.78,
+  drag: 0.16,
+  top: 290,
+  goalW: 52,
+  goalH: 56,
+  /* 打った向きを、相手のゴールの方へどれだけ寄せるか */
+  aim: 0.42,
+  back: 1.5,
+  /* 球技の間だけ入れ替える数値(riku.js の rikuTick) */
+  tune: { walk: 56, boost: 114, kick: 1.45, useBoost: 14, useDash: 9, airUse: 1.3, recover: 95, airRec: 0.35, jump: 52 }
+};
 const BAL = { on: false, p: V(0, 30, 0), v: V(), np: V(), o: null, f: null, t: 0, hold: 0, spin: V() };
 {
   const g = new T.IcosahedronGeometry(BALL.r, 2),
@@ -33,20 +46,33 @@ const BAL = { on: false, p: V(0, 30, 0), v: V(), np: V(), o: null, f: null, t: 0
 const ballSeat = () => {
   const x = (R() - 0.5) * 60;
   return [
-    [x, 0, -95, PI],
-    [-x, 0, 95, 0]
+    [x, 0, -78, PI],
+    [-x, 0, 78, 0]
   ];
 };
 function ballReset() {
-  BAL.p.set(0, 34, 0);
+  BAL.p.set(0, 26, 0);
   BAL.v.set(0, 0, 0);
   BAL.hold = 0;
   BAL.sent = 0;
 }
 /* 力を加える(部屋主) */
-function ballHit(d, a) {
+function ballHit(d, a, j) {
   if (ref.phase !== 'fight' || BAL.hold > 0) return;
-  BAL.v.addScaledVector(d, a).clampLength(0, BALL.top);
+  BAL.v.addScaledVector(ballAim(d, j), a).clampLength(0, BALL.top);
+}
+/* j番が打つ向き。ゴールの方を向いて打った時だけ、少し寄せる(後ろへ逃がす球はそのまま) */
+const ballG = V();
+function ballAim(d, j) {
+  ballG
+    .set(0, BALL.goalH * 0.45, j ? -DOME.z - 10 : DOME.z + 10)
+    .sub(BAL.p)
+    .normalize();
+  if (d.x * ballG.x + d.z * ballG.z < 0.15) return d;
+  return ballG
+    .multiplyScalar(BALL.aim)
+    .addScaledVector(d, 1 - BALL.aim)
+    .normalize();
 }
 /* 自分の攻撃が当たった */
 let ballAcc = V();
@@ -104,10 +130,16 @@ function ballTick(dt) {
       ref.score[w]++;
       ref.win = w;
       BAL.hold = BALL.back;
-      if (ref.score[w] >= TUNE.winAt) modeEnd(w);
+      if (ref.score[w] >= MODES.ball.goal) modeEnd(w);
       share({ goal: 1, to: w });
       return;
     }
+  }
+  /* 壁ぎわで止まりかけたら、真ん中へ転がし戻す */
+  BAL.t = v.length() < 26 && (Math.abs(p.x) > DOME.x - 24 || Math.abs(p.z) > DOME.z - 24) ? BAL.t + dt : 0;
+  if (BAL.t > 1.2) {
+    BAL.t = 0;
+    v.set(-Math.sign(p.x) * 60, 46, -Math.sign(p.z) * 34);
   }
   /* 体で押す */
   for (const [j, m] of [me, ri].entries()) {
@@ -119,7 +151,7 @@ function ballTick(dt) {
     d.divideScalar(l || 1);
     p.copy(tmp).addScaledVector(d, BALL.r + 4.6);
     const s = m.vel.dot(d) - v.dot(d);
-    if (s > 0) v.addScaledVector(d, s * 1.35).y += Math.min(26, s * 0.22);
+    if (s > 0) v.addScaledVector(ballAim(d, j), s * 1.65).y += Math.min(34, s * 0.24);
     v.clampLength(0, BALL.top);
   }
 }
@@ -136,18 +168,19 @@ function ballGoal(b) {
       .clone()
       .setY(b.p.y + 9)
       .distanceTo(p) <
-      BALL.r + 13 &&
+      BALL.r + 15 &&
     b.bt2 <= 0 &&
     ok
   ) {
-    b.bt2 = 0.9;
+    b.bt2 = 0.75;
     ri.recoil = 1;
     ballHit(
       d
         .clone()
         .add(V((R() - 0.5) * 0.35, 0.34, 0))
         .normalize(),
-      62 + COM.lv * 20
+      92 + COM.lv * 24,
+      1
     );
     from(ri.pos, 300, n => tone('sine', 160, 50, 0.2, 0.6 * n));
   }
@@ -172,10 +205,10 @@ function ballDraw(dt) {
   if (!on) return;
   if (foes.indexOf(BAL.f) < 0) foes.push(BAL.f);
   if (ballAcc.lengthSq() > 1) {
-    const a = Math.min(190, ballAcc.length()),
+    const a = Math.min(230, ballAcc.length()),
       d = ballAcc.clone().normalize();
     ballAcc.set(0, 0, 0);
-    if (net.host) ballHit(d, a);
+    if (net.host) ballHit(d, a, 0);
     else send({ t: 'bk3', d: d.toArray().map(v => Math.round(v * 100) / 100), a: Math.round(a) });
   }
   if (net.host) {
@@ -205,7 +238,7 @@ function ballHear(m) {
     return true;
   }
   if (m.t === 'bk3') {
-    if (net.host) ballHit(vec(V(), m.d, 1), num(m.a, 190));
+    if (net.host) ballHit(vec(V(), m.d, 1), num(m.a, 230), 1);
     return true;
   }
   return false;

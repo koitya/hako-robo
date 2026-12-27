@@ -84,29 +84,29 @@ const MAPS = {
   wild: {
     name: '荒野',
     in: 3,
-    make: mkWild,
+    make: mkCanyon,
     lim: 545,
     ring: 820,
     g: 1,
     cap: 300,
-    nav: 75,
-    start: [-245, 20, 40],
+    nav: 112,
+    start: [CANYON.cx(330), 0, 380],
     heals: [
-      [0, 0, -60],
-      [172, -150, -60],
-      [-172, 150, -60]
+      [0, 0, 1],
+      [CANYON.cx(-236), -236, 1],
+      [CANYON.cx(236), 236, 1]
     ],
     spots: [
-      [-275, -25, 275, 25],
-      [225, -225, -225, 225],
-      [125, -300, -125, 300]
+      [CANYON.cx(-380), -380, CANYON.cx(380), 380],
+      [400, -110, -400, 110],
+      [CANYON.cx(290), 290, CANYON.cx(-290), -290]
     ],
     sky: 2,
-    fog: ['#d9bd94', 380, 1900],
-    hemi: ['#dfe6ea', '#9a7650', 1.75],
-    sun: ['#ffe6bc', 3.1],
-    dir: [-0.5, 0.62, 0.6],
-    rail: p => Math.abs(Math.abs(p.x) - 245) < 27 && p.y < 20.5 && p.y > 15
+    fog: ['#e0b98a', 420, 2000],
+    hemi: ['#e4e6ea', '#a5764c', 1.75],
+    sun: ['#ffe2b6', 3.1],
+    dir: [-0.62, 0.6, 0.38],
+    rail: canyonRoad
   },
   moon: {
     name: '月面',

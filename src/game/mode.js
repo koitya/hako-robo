@@ -1,5 +1,5 @@
 /* ===== 遊び方(モード) =====
-   決闘のほかに、3対3・バトロワ・レース・球技・協力。どれも「部屋主が審判」のしくみ(online.js)の上に乗る。
+   決闘のほかに、3対3・バトロワ・協力。どれも「部屋主が審判」のしくみ(online.js)の上に乗る。
    ref.mode=今の遊び方。倒された時の扱い(modeDown)と、ラウンドの始まり(modeBegin)だけがモードごとに違う */
 const MODES = {
   duel: { name: '決闘', info: '1対1。3本先取', sup: true, ring: true, duel: true },
@@ -13,15 +13,6 @@ const MODES = {
     wait: 40,
     shr: 150,
     map: 'isle'
-  },
-  race: { name: 'レース', info: '海の上の長い障害物コースを2周', laps: 2, map: 'sea', quick: true, noarm: true },
-  ball: {
-    name: '球技',
-    info: '球を撃って、蹴って、相手のゴールへ。5点先取',
-    goal: 5,
-    back: 1.5,
-    map: 'dome',
-    quick: true
   },
   riku: {
     name: '陸戦',
@@ -56,8 +47,6 @@ const teamOf = j => (ref.mode === 'coop' ? 0 : j),
 function modeBegin() {
   const M = modeOf();
   ref.rank = [0, 0];
-  ref.lap = [0, 0];
-  ref.gates = 0;
   ref.wave = 0;
   ref.crew = 0;
   ref.clear = 0;
@@ -65,16 +54,7 @@ function modeBegin() {
   if (M.team) ref.crew = [0, 1, 0, 1].map((t, i) => crewSpec(t, i, 85));
   else if (M === MODES.royale) ref.crew = Array.from({ length: M.crew }, (_, i) => crewSpec(10 + i, i, 80));
   else if (M === MODES.coop) waveStart(1);
-  else if (M === MODES.race) {
-    ref.gates = raceCourse();
-    ref.at = [-14, 14].map(o => {
-      const q = seaAt(SEA.start, o);
-      return [q.x, q.y, q.z, q.yaw];
-    });
-  } else if (M === MODES.ball) {
-    ref.at = ballSeat();
-    ballReset();
-  }
+
   if (M.team || M === MODES.coop) {
     const a = modeSpot(0),
       b = modeSpot(M === MODES.coop ? 0 : 1);
@@ -149,7 +129,6 @@ function modeBack(j, sec, at) {
   later(() => {
     if (ref.phase !== 'fight' || ref.round !== n || ref.alive[j]) return;
     let s = at;
-    if (ref.mode === 'ball') s = ballSeat()[j];
     s = s || modeSpot(teamOf(j)) || ref.at[j];
     ref.at[j] = s;
     ref.life[j]++;
@@ -167,7 +146,6 @@ function modeBack(j, sec, at) {
 /* COM機やリングから、人(0番か1番)が受けるダメージ */
 function modeHurt(j, dmg, d, k = 'rifle') {
   if (ref.phase !== 'fight' || !ref.alive[j]) return;
-  if (ref.mode === 'race') return raceHit(j, dmg, d);
   const v = [me, ri][j],
     n = performance.now(),
     face = -Math.sin(v.yaw) * d.x - Math.cos(v.yaw) * d.z,
@@ -222,7 +200,6 @@ function modeTick(dt) {
       share();
     }
   } else waveT = 0;
-  if (ref.mode === 'ball') ballTick(dt);
 }
 /* 協力の時、友達の頭の上に出す印 */
 const PALM = mesh(new T.ConeGeometry(1.8, 3.2, 4).rotateX(PI), new T.MeshBasicMaterial({ color: '#7ffff0' }), false);
@@ -232,8 +209,6 @@ scene.add(PALM);
 function modeDraw(dt) {
   modeTick(dt);
   crewDraw(dt);
-  raceDraw(dt);
-  ballDraw(dt);
   /* 味方の友達は foes にいないので、ここで動かす */
   if (net.on) {
     const ally = ref.mode === 'coop',
@@ -255,16 +230,14 @@ function modeScore(r, a) {
     b = 1 - a,
     n = v => `<b class="sn">${v}</b>`,
     al = CRW.filter(f => f.alive).length;
-  if (modeOf().team || m === 'ball') return [n(r.score[a] | 0), n(r.score[b] | 0)];
+  if (modeOf().team) return [n(r.score[a] | 0), n(r.score[b] | 0)];
   if (m === 'royale') return [`残り ${n(al + (r.alive[0] ? 1 : 0) + (r.alive[1] ? 1 : 0))}機`, ''];
   if (m === 'coop') return [`第${r.wave | 0}波`, `敵 ${n(al)}`];
-  if (m === 'race' && Array.isArray(r.gates)) return raceScore(a);
   return [pips(r.score[a]), pips(r.score[b])];
 }
 let mscK = '';
 function modeHud() {
   if (!net.on) return;
-  $('sc').classList.toggle('rc', ref.mode === 'race');
   const a = ME(),
     q = modeScore(ref, a),
     k = q.join('|');
@@ -273,12 +246,6 @@ function modeHud() {
     $('scA').innerHTML = q[0];
     $('scB').innerHTML = q[1];
   }
-  const e = $('gm'),
-    g = Array.isArray(ref.gates) && ref.phase === 'fight' && ref.gates[(ref.lap[a] | 0) % ref.gates.length],
-    b = ref.mode === 'ball' && BAL.on;
-  e.hidden = !(g || b);
-  if (g) edgeMark(e, tmp.set(num(g[0]), num(g[1]) + 18, num(g[2])), Math.round(tmp.distanceTo(me.pos)) + 'm');
-  else if (b) edgeMark(e, tmp.copy(BAL.p).setY(BAL.p.y + 13), '球');
 }
 /* 倒されている間や、モードの合図。空なら、いつもの文字を出す */
 function modeBig() {

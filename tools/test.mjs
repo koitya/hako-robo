@@ -147,7 +147,7 @@ try {
   check('COMが動く', moved > 5, moved.toFixed(0));
   await shot(C, 'com');
 
-  for (const m of ['race', 'ball', 'royale', 'team', 'rikut']) {
+  for (const m of ['royale', 'team', 'rikut']) {
     await C.evaluate(m => {
       drop('');
       pickMode = m;
@@ -155,10 +155,8 @@ try {
     }, m);
     await C.waitForFunction(() => game.scr === 'mech', null, { timeout: 15000 });
     await C.evaluate(() => game.decide());
-    if (m !== 'race') {
-      await C.waitForFunction(() => game.scr === 'arm', null, { timeout: 20000 });
-      await C.evaluate(() => game.decide());
-    }
+    await C.waitForFunction(() => game.scr === 'arm', null, { timeout: 20000 });
+    await C.evaluate(() => game.decide());
     await C.waitForFunction(() => game.ref.phase === 'fight', null, { timeout: 20000 });
     const q = await C.evaluate(() => {
       const a = game.ri.pos.clone();

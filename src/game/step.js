@@ -300,7 +300,6 @@ function step(dt) {
   const ml = me.mel;
   if (me.boost && me.ground && MP.rail(p)) use *= 0.45;
   if (odOn(me)) use *= FLOW.use;
-  if (net.on && ref.mode === 'ball') use *= 0.45;
   if (use) {
     me.gauge -= (use * dt) / tankOf();
     if (me.gauge <= 0) {
@@ -327,7 +326,6 @@ function step(dt) {
       v.z *= q;
     }
   }
-  raceMove(dt, p, v);
   /* 移動と衝突 */
   const wasG = me.ground,
     py = p.y;

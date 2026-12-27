@@ -1511,17 +1511,3 @@ dt {
     transform: scale(1.35);
   }
 }
-
-/* レース: 順位を大きく */
-#sc.rc .sn {
-  font-size: 40px;
-  line-height: 1;
-}
-#sc.rc #scA,
-#sc.rc #scB {
-  color: var(--ink);
-  font-size: 18px;
-}
-#sc.rc #scA .sn {
-  color: var(--sun);
-}

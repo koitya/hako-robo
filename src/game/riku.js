@@ -97,18 +97,17 @@ function limbFx(e, mine) {
 /* 毎コマの始め: 数値の入れ替えと、振り向きの重さ */
 function rikuTick(dt) {
   const on = HV(),
-    /* レースと球技も、その間だけ数値を入れ替える */
-    st = on ? RIKU.tune : racing() ? RACE.tune : net.on && ref.mode === 'ball' ? BALL.tune : null,
-    k = (on ? 'h' : st ? ref.mode : '') + mapId;
+    k = on + mapId;
   if (k !== rikuK) {
-    if (rikuB) Object.assign(TUNE, rikuB);
-    rikuB = null;
-    if (st) {
+    if (on && !rikuB) {
       rikuB = {};
-      for (const q in st) {
+      for (const q in RIKU.tune) {
         rikuB[q] = TUNE[q];
-        TUNE[q] = st[q];
+        TUNE[q] = RIKU.tune[q];
       }
+    } else if (!on && rikuB) {
+      Object.assign(TUNE, rikuB);
+      rikuB = null;
     }
     TUNE.gravity = G0 * MP.g * (on ? RIKU.g : 1);
     rikuK = k;

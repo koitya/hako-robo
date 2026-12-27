@@ -490,7 +490,7 @@ const FPV = (() => {
           s = 0.115,
           g = P.c ? P.c.hold.rig : my.rig,
           hd = g.hands && g.hands[i ? 'R' : 'L'];
-        if (hd && limb(i, true)) {
+        if (hd && hd.G.parent && limb(i, true)) {
           const n = me.wr.n,
             l = Math.max(1.6, cam.position.clone().sub(me.pos).dot(n) + 4 + (me.wr.g || 0)),
             f = V(0, 0, -1).addScaledVector(wn, wn.z).normalize(),

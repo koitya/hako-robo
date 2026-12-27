@@ -234,7 +234,9 @@ function wallHand(B, m, dt) {
     a = arms[i],
     o = arms[1 - i],
     sc = B.root.scale.x,
-    h = g.hands && g.hands[i ? 'R' : 'L'],
+    /* カスタムの装甲腕と油圧腕は手の形が別で、開いた手が付いていない(G に親がない) */
+    h0h = g.hands && g.hands[i ? 'R' : 'L'],
+    h = h0h && h0h.G.parent ? h0h : null,
     wl = h ? h.wr : i ? g.hv.R : g.hv.L,
     len = (a.f.position.length() + wl.length()) * sc,
     U = (B.wu = B.wu || []),

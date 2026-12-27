@@ -65,35 +65,34 @@ function cast(o, d, max) {
   }
   return t;
 }
-const fbox0 = (
-  f,
-  w = isC(f.mech) ? MECHS[f.mech].bw : f.mech === 'heavy' ? 8 : f.mech === 'dango' ? 6.8 : f.mech === 'quad' ? 7.6 : 6
-) => ({
-  x0: f.pos.x - w,
-  x1: f.pos.x + w,
-  y0: f.pos.y,
-  h:
-    f.pos.y +
-    (isC(f.mech)
-      ? MECHS[f.mech].bh
-      : f.mech === 'quad'
-        ? 18.5
-        : f.mech === 'heavy'
-          ? 20
-          : f.mech === 'dango'
-            ? 12.6
-            : f.mech === 'drone'
-              ? f.drn
-                ? 13
-                : 19
-              : f.mech === 'std'
-                ? 17.5
-                : 16.5),
-  z0: f.pos.z - 5,
-  z1: f.pos.z + 5
-});
+/* 当たり判定の大きさ [横の半分, 奥行きの半分, 高さ]。見えている体(武器は除く)に合わせてある。
+   カスタム機は、組んだ時に体を測った値(MECHS.cus.hb。custom.js の bodySize) */
+const HB = {
+    std: [6, 5, 17.5],
+    fast: [6, 5.8, 17],
+    heavy: [8.8, 6.6, 20],
+    guard: [7.6, 5.6, 17.5],
+    quad: [7.6, 7.8, 18.5],
+    drone: [6, 5, 19],
+    grunt: [6.2, 5, 16.8],
+    diver: [6, 5.4, 17],
+    raid: [6, 5.6, 16.8],
+    saihyo: [6.8, 6.2, 19.5],
+    dango: [7.6, 9, 13.6],
+    kishi: [6, 5.6, 17.8]
+  },
+  HB0 = [6, 5, 17.2],
+  bodyBox = f => (f.mech === 'drone' && f.drn ? [6, 5, 13] : isC(f.mech) ? MECHS[f.mech].hb || HB0 : HB[f.mech] || HB0);
+const fbox0 = f => {
+  const [w, d, h] = bodyBox(f),
+    c = Math.abs(Math.cos(f.yaw || 0)),
+    s = Math.abs(Math.sin(f.yaw || 0)),
+    X = w * c + d * s,
+    Z = w * s + d * c;
+  return { x0: f.pos.x - X, x1: f.pos.x + X, y0: f.pos.y, h: f.pos.y + h, z0: f.pos.z - Z, z1: f.pos.z + Z };
+};
 /* 宇宙空間で体を倒している時は、倒れた体を囲む箱にする */
-const fbox = (f, w) => {
+const fbox = f => {
   /* 団子: 壁に張り付いている時は、壁の面に沿った箱 */
   if (f.mech === 'dango' && f.dg && f.dg.n) {
     const n = f.dg.n,
@@ -103,12 +102,10 @@ const fbox = (f, w) => {
       z = f.pos.z + n.z * 2.3;
     return { x0: x - X, x1: x + X, y0: f.pos.y, h: f.pos.y + 17, z0: z - Z, z1: z + Z };
   }
-  const b = fbox0(f, w),
-    u = f.up;
-  if (!u) return b;
-  const h = (b.h - b.y0) / 2,
-    x = (b.x1 - b.x0) / 2,
-    z = (b.z1 - b.z0) / 2,
+  const u = f.up;
+  if (!u) return fbox0(f);
+  const [x, z, h2] = bodyBox(f),
+    h = h2 / 2,
     c = f.pos.y + h,
     e = (a, t) => Math.abs(a) * h + t * Math.sqrt(Math.max(0, 1 - a * a)),
     X = e(u.x, x),
@@ -116,10 +113,24 @@ const fbox = (f, w) => {
     Z = e(u.z, z);
   return { x0: f.pos.x - X, x1: f.pos.x + X, y0: c - Y, h: c + Y, z0: f.pos.z - Z, z1: f.pos.z + Z };
 };
+/* 光線と機体。立っている時は、機体の向きに合わせて回した箱で調べる(横を向いた肩や背中が、はみ出さないように) */
+const rbO = V(),
+  rbD = V();
+function rayBody(o, d, f, max) {
+  if (f.up || !f.yaw || (f.mech === 'dango' && f.dg && f.dg.n)) return rayBox(o, d, fbox(f), max);
+  const c = Math.cos(f.yaw),
+    s = Math.sin(f.yaw),
+    x = o.x - f.pos.x,
+    z = o.z - f.pos.z,
+    [w, e, h] = bodyBox(f);
+  rbO.set(x * c - z * s, o.y - f.pos.y, x * s + z * c);
+  rbD.set(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
+  return rayBox(rbO, rbD, { x0: -w, x1: w, y0: 0, h, z0: -e, z1: e }, max);
+}
 function castMe(o, d, max) {
-  const h = me.dead ? -1 : rayBox(o, d, fbox(me), max),
+  const h = me.dead ? -1 : rayBody(o, d, me, max),
     q = AB[0].f,
-    r = q ? rayBox(o, d, fbox(q), h >= 0 ? h : max) : -1;
+    r = q ? rayBody(o, d, q, h >= 0 ? h : max) : -1;
   if (r >= 0 && r < (h >= 0 ? h : max)) return { t: r, f: q };
   return h >= 0 ? { t: h, f: me } : { t: max, f: null };
 }
@@ -128,7 +139,7 @@ function castFoe(o, d, max) {
     f = null;
   for (const e of foes)
     if (e.alive) {
-      const h = rayBox(o, d, fbox(e), t);
+      const h = rayBody(o, d, e, t);
       if (h >= 0 && h < t) {
         t = h;
         f = e;

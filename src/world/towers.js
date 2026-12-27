@@ -168,6 +168,155 @@ function mkTowers(W, sol, roofs) {
   );
   gnd.receiveShadow = true;
   W.add(gnd);
+  const { PO, NO, UV, CO, wallM, wreck, solidB, bldg } = bldgKit(W, sol, roofs, TRIM);
+  for (const [x, z, w, d, h, k, one, cuts = []] of PLAN) {
+    const c = k === 'T' ? '#7d8ea3' : pick(tone);
+    for (const s of one ? [1] : [1, -1])
+      solidB(
+        x * s,
+        z * s,
+        w,
+        h,
+        d,
+        c,
+        k !== 'L',
+        cuts.map(([a, o, ...q]) => [a, o * s, ...q])
+      );
+  }
+  skyways(W, sol, SKY);
+  /* 外周: 扇形に湾曲したビルを四隅に。飛べば越えられる高さで、外が見える */
+  const CURVE = [];
+  for (const [a, h, c] of [
+    [PI / 4, 122, '#7f93ab'],
+    [(3 * PI) / 4, 96, '#b0886c'],
+    [(5 * PI) / 4, 122, '#7f93ab'],
+    [(7 * PI) / 4, 96, '#b0886c']
+  ])
+    curved(a, 478, 506, 0.27, h, c);
+  function curved(mid, r1, r2, half, h, c) {
+    const N = 10,
+      A = (half * 2) / N,
+      k = new T.Color(c),
+      dark = '#' + k.clone().multiplyScalar(0.5).getHexString(),
+      lite = '#' + k.clone().lerp(new T.Color('#fff'), 0.3).getHexString(),
+      at = (r, i) => [Math.sin(mid - half + i * A) * r, Math.cos(mid - half + i * A) * r],
+      o = ((rnd() * 8) | 0) / 8,
+      v = Math.round(h / 9) / 8,
+      cyl = (r, H, y, col) =>
+        CURVE.push([new T.CylinderGeometry(r, r, H, N, 1, true, mid - half, half * 2).translate(0, y, 0), col]);
+    /* 窓つきの壁: 内側と外側 */
+    for (const [r, s] of [
+      [r1, -1],
+      [r2, 1]
+    ]) {
+      const u = Math.max(1, Math.round((A * r) / 8)) / 8;
+      for (let i = 0; i < N; i++) {
+        const [p, q] = s > 0 ? [i, i + 1] : [i + 1, i];
+        for (const [e, b] of [
+          [p, 0],
+          [q, 0],
+          [q, 1],
+          [p, 0],
+          [q, 1],
+          [p, 1]
+        ]) {
+          const [x, z] = at(r, e);
+          PO.push(x, b * h, z);
+          NO.push((x / r) * s, 0, (z / r) * s);
+          UV.push(o + e * u, o + b * v);
+          CO.push(k.r, k.g, k.b);
+        }
+      }
+    }
+    /* 当たり。となりとの継ぎ目へは押し出さない */
+    for (let i = 0; i < N; i++) {
+      const b = prism(
+        [at(r1, i), at(r1, i + 1), at(r2, i + 1), at(r2, i)],
+        h,
+        n => (n === 1 && i < N - 1) || (n === 3 && i > 0)
+      );
+      if (h >= SLICK.from) b.sl = { k: SLICK.k };
+      sol.push(b);
+    }
+    /* 両端の壁 */
+    for (const i of [0, N]) {
+      const [x, z] = at((r1 + r2) / 2, i);
+      CURVE.push([
+        new T.BoxGeometry(0.6, h, r2 - r1)
+          .translate(0, h / 2, 0)
+          .rotateY(Math.atan2(x, z))
+          .translate(x, 0, z),
+        dark
+      ]);
+    }
+    /* 屋上、階の帯、1階の腰壁。どれも体が引っかからない薄さ */
+    const rm = (r1 + r2) / 2,
+      rh = h >= SLICK.from ? ((r2 - r1) / 2) * SLICK.k : 0;
+    if (!rh)
+      CURVE.push([
+        new T.RingGeometry(r1, r2, N, 1, 0, half * 2)
+          .rotateX(-PI / 2)
+          .rotateY(mid - half - PI / 2)
+          .translate(0, h + 0.02, 0),
+        lite
+      ]);
+    else
+      for (const r of [r1, r2])
+        CURVE.push([
+          new T.CylinderGeometry(rm, r, rh, N, 1, true, mid - half, half * 2).translate(0, h + rh / 2, 0),
+          '#' + new T.Color(...SLICK.c).getHexString()
+        ]);
+    for (const [r, s] of [
+      [r1, -0.35],
+      [r2, 0.35]
+    ]) {
+      cyl(r + s, 8, 4, dark);
+      cyl(r + s, 3, h - 1.5, dark);
+      for (let y = 60; y < h - 10; y += 60) cyl(r + s, 3, y, lite);
+      /* 走る高さの目安 */
+      cyl(r + s, 1.6, 34, '#d98a3a');
+      /* 細い縦の柱 */
+      for (let i = 0; i <= N; i += 3) {
+        const [x, z] = at(r + s, i);
+        CURVE.push([
+          new T.BoxGeometry(1.6, h, 0.8)
+            .translate(0, h / 2, 0)
+            .rotateY(Math.atan2(x, z))
+            .translate(x, 0, z),
+          dark
+        ]);
+        LIT.push([1.6, 1.6, 1.6, x, h + 0.6, z, '#ff5a3c']);
+      }
+    }
+  }
+  W.add(mesh(fuse(CURVE), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
+  const lifts = arena(W, sol);
+  garden(W, sol, lifts);
+  /* 外側の街並み(入れないので当たりなし)。端の壁のすぐ向こうから並べて、街が続いて見えるようにする */
+  for (let i = -7; i <= 7; i++)
+    for (let j = -7; j <= 7; j++) {
+      const r = Math.max(Math.abs(i), Math.abs(j));
+      if (r < 3 || rnd() < 0.08) continue;
+      const w = 50 + rnd() * 36,
+        /* 一番内側の列は、歩ける所にはみ出さないよう外へ寄せる */
+        out = q => q * P + (Math.abs(q) === 3 ? Math.sign(q) * 20 : 0),
+        h = 45 + rnd() * 70 + (r - 3) * 30 * rnd() + (rnd() < 0.14 ? 120 : 0);
+      bldg(out(i), out(j), w, h, 50 + rnd() * 36, pick(tone));
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(PO, 3));
+  g.setAttribute('normal', new T.Float32BufferAttribute(NO, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2));
+  g.setAttribute('color', new T.Float32BufferAttribute(CO, 3));
+  W.add(mesh(g, wallM));
+  W.add(mesh(boxes(TRIM)));
+  W.add(new T.Mesh(boxes(LIT), new T.MeshBasicMaterial({ vertexColors: true })));
+  return { lifts, wreck };
+}
+/* 窓のあるビルを建てる道具(ビル街と市街地で共用)。solidB=入れて壊せるビル、bldg=外側の入れない街並み。
+   PO・NO・UV・CO は窓つきの壁の頂点で、全部建て終わってから1つのメッシュにする */
+function bldgKit(W, sol, roofs, TRIM, lights = 0.13) {
+  const pick = a => a[(rnd() * a.length) | 0];
   /* 壁: 窓の並び。明かりのついた窓は光らせる */
   const lit = [],
     face = canvas(512, 512, g => {
@@ -177,7 +326,7 @@ function mkTowers(W, sol, roofs) {
         g.fillStyle = '#d4d4d4';
         g.fillRect(0, j * 64, 512, 10);
         for (let i = 0; i < 8; i++) {
-          const on = rnd() < 0.13;
+          const on = rnd() < lights;
           lit.push(on);
           g.fillStyle = on ? '#ffe2ae' : pick(['#46566a', '#3d4b5e', '#526478']);
           g.fillRect(i * 64 + 9, j * 64 + 17, 46, 36);
@@ -383,149 +532,7 @@ function mkTowers(W, sol, roofs) {
       TRIM.push([w + 0.7, 8, 0.7, x, 4, z + (s * d) / 2, dark], [0.7, 8, d + 0.7, x + (s * w) / 2, 4, z, dark]);
     }
   }
-  for (const [x, z, w, d, h, k, one, cuts = []] of PLAN) {
-    const c = k === 'T' ? '#7d8ea3' : pick(tone);
-    for (const s of one ? [1] : [1, -1])
-      solidB(
-        x * s,
-        z * s,
-        w,
-        h,
-        d,
-        c,
-        k !== 'L',
-        cuts.map(([a, o, ...q]) => [a, o * s, ...q])
-      );
-  }
-  skyways(W, sol, SKY);
-  /* 外周: 扇形に湾曲したビルを四隅に。飛べば越えられる高さで、外が見える */
-  const CURVE = [];
-  for (const [a, h, c] of [
-    [PI / 4, 122, '#7f93ab'],
-    [(3 * PI) / 4, 96, '#b0886c'],
-    [(5 * PI) / 4, 122, '#7f93ab'],
-    [(7 * PI) / 4, 96, '#b0886c']
-  ])
-    curved(a, 478, 506, 0.27, h, c);
-  function curved(mid, r1, r2, half, h, c) {
-    const N = 10,
-      A = (half * 2) / N,
-      k = new T.Color(c),
-      dark = '#' + k.clone().multiplyScalar(0.5).getHexString(),
-      lite = '#' + k.clone().lerp(new T.Color('#fff'), 0.3).getHexString(),
-      at = (r, i) => [Math.sin(mid - half + i * A) * r, Math.cos(mid - half + i * A) * r],
-      o = ((rnd() * 8) | 0) / 8,
-      v = Math.round(h / 9) / 8,
-      cyl = (r, H, y, col) =>
-        CURVE.push([new T.CylinderGeometry(r, r, H, N, 1, true, mid - half, half * 2).translate(0, y, 0), col]);
-    /* 窓つきの壁: 内側と外側 */
-    for (const [r, s] of [
-      [r1, -1],
-      [r2, 1]
-    ]) {
-      const u = Math.max(1, Math.round((A * r) / 8)) / 8;
-      for (let i = 0; i < N; i++) {
-        const [p, q] = s > 0 ? [i, i + 1] : [i + 1, i];
-        for (const [e, b] of [
-          [p, 0],
-          [q, 0],
-          [q, 1],
-          [p, 0],
-          [q, 1],
-          [p, 1]
-        ]) {
-          const [x, z] = at(r, e);
-          PO.push(x, b * h, z);
-          NO.push((x / r) * s, 0, (z / r) * s);
-          UV.push(o + e * u, o + b * v);
-          CO.push(k.r, k.g, k.b);
-        }
-      }
-    }
-    /* 当たり。となりとの継ぎ目へは押し出さない */
-    for (let i = 0; i < N; i++) {
-      const b = prism(
-        [at(r1, i), at(r1, i + 1), at(r2, i + 1), at(r2, i)],
-        h,
-        n => (n === 1 && i < N - 1) || (n === 3 && i > 0)
-      );
-      if (h >= SLICK.from) b.sl = { k: SLICK.k };
-      sol.push(b);
-    }
-    /* 両端の壁 */
-    for (const i of [0, N]) {
-      const [x, z] = at((r1 + r2) / 2, i);
-      CURVE.push([
-        new T.BoxGeometry(0.6, h, r2 - r1)
-          .translate(0, h / 2, 0)
-          .rotateY(Math.atan2(x, z))
-          .translate(x, 0, z),
-        dark
-      ]);
-    }
-    /* 屋上、階の帯、1階の腰壁。どれも体が引っかからない薄さ */
-    const rm = (r1 + r2) / 2,
-      rh = h >= SLICK.from ? ((r2 - r1) / 2) * SLICK.k : 0;
-    if (!rh)
-      CURVE.push([
-        new T.RingGeometry(r1, r2, N, 1, 0, half * 2)
-          .rotateX(-PI / 2)
-          .rotateY(mid - half - PI / 2)
-          .translate(0, h + 0.02, 0),
-        lite
-      ]);
-    else
-      for (const r of [r1, r2])
-        CURVE.push([
-          new T.CylinderGeometry(rm, r, rh, N, 1, true, mid - half, half * 2).translate(0, h + rh / 2, 0),
-          '#' + new T.Color(...SLICK.c).getHexString()
-        ]);
-    for (const [r, s] of [
-      [r1, -0.35],
-      [r2, 0.35]
-    ]) {
-      cyl(r + s, 8, 4, dark);
-      cyl(r + s, 3, h - 1.5, dark);
-      for (let y = 60; y < h - 10; y += 60) cyl(r + s, 3, y, lite);
-      /* 走る高さの目安 */
-      cyl(r + s, 1.6, 34, '#d98a3a');
-      /* 細い縦の柱 */
-      for (let i = 0; i <= N; i += 3) {
-        const [x, z] = at(r + s, i);
-        CURVE.push([
-          new T.BoxGeometry(1.6, h, 0.8)
-            .translate(0, h / 2, 0)
-            .rotateY(Math.atan2(x, z))
-            .translate(x, 0, z),
-          dark
-        ]);
-        LIT.push([1.6, 1.6, 1.6, x, h + 0.6, z, '#ff5a3c']);
-      }
-    }
-  }
-  W.add(mesh(fuse(CURVE), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
-  const lifts = arena(W, sol);
-  garden(W, sol, lifts);
-  /* 外側の街並み(入れないので当たりなし)。端の壁のすぐ向こうから並べて、街が続いて見えるようにする */
-  for (let i = -7; i <= 7; i++)
-    for (let j = -7; j <= 7; j++) {
-      const r = Math.max(Math.abs(i), Math.abs(j));
-      if (r < 3 || rnd() < 0.08) continue;
-      const w = 50 + rnd() * 36,
-        /* 一番内側の列は、歩ける所にはみ出さないよう外へ寄せる */
-        out = q => q * P + (Math.abs(q) === 3 ? Math.sign(q) * 20 : 0),
-        h = 45 + rnd() * 70 + (r - 3) * 30 * rnd() + (rnd() < 0.14 ? 120 : 0);
-      bldg(out(i), out(j), w, h, 50 + rnd() * 36, pick(tone));
-    }
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(PO, 3));
-  g.setAttribute('normal', new T.Float32BufferAttribute(NO, 3));
-  g.setAttribute('uv', new T.Float32BufferAttribute(UV, 2));
-  g.setAttribute('color', new T.Float32BufferAttribute(CO, 3));
-  W.add(mesh(g, wallM));
-  W.add(mesh(boxes(TRIM)));
-  W.add(new T.Mesh(boxes(LIT), new T.MeshBasicMaterial({ vertexColors: true })));
-  return { lifts, wreck };
+  return { PO, NO, UV, CO, wallM, wreck, solidB, bldg };
 }
 /* 真ん中の空中アリーナ: 丸い床を高い壁で囲む。内側の壁は途切れず1周つながっていて、ずっと走れる。
    入口は東西の2つ(昇降機つき)。上からも飛び込める。床の下は通り抜けられる */

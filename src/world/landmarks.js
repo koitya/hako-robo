@@ -1,65 +1,6 @@
 /* ===== 各マップの外側に置く、大きな目印 =====
    どれも「空からの射線を切る」「隠れる」「くぐる・上を走る」ための物。点対称に2つずつ置く。
    K は terrain.js の mapKit(荒野・月面) */
-/* 市街地: 環状高速。外周の街区のあいだ(中心から495)を一周する高架。ところどころ落ちていて、下をくぐれる */
-function cityHighway(W, sol, lifts, st, haz) {
-  const H = 44,
-    R0 = 495;
-  for (const ax of [0, 1])
-    for (const s of [1, -1]) {
-      const at = (u, v) => (ax ? [s * (R0 + v), s * u] : [s * u, s * (R0 + v)]),
-        put = (l, h, w, u, y, v, c, hit = true) => {
-          const [x, z] = at(u, v),
-            a = ax ? w : l,
-            b = ax ? l : w,
-            lo = y - h / 2;
-          if (hit)
-            sol.push({
-              x0: x - a / 2,
-              x1: x + a / 2,
-              z0: z - b / 2,
-              z1: z + b / 2,
-              h: y + h / 2,
-              ...(lo > 0.1 ? { y0: lo } : {})
-            });
-          st.push([a, h, b, x, y, z, AGE(c)]);
-        };
-      for (let k = -9; k <= 9; k++) {
-        const u = k * 55;
-        if (k % 2) {
-          put(9, H - 4, 9, u, (H - 4) / 2, 0, '#8b8797');
-          put(12, 4, 30, u, H - 5, 0, '#7f7b7c', false);
-        }
-        /* 落ちた所は、片側が地面へ垂れた坂になる */
-        if (k === -6 || k === 3) {
-          for (let q = 0; q < 20; q++)
-            put(
-              2.8,
-              3,
-              32,
-              u - 27.5 + (q + 0.5) * 2.75,
-              Math.max(1.4, H - 1.5 - q * 2.2),
-              0,
-              q % 2 ? '#8f8b8a' : '#98938f'
-            );
-          for (let q = 0; q < 6; q++) {
-            const [x, z] = at(u + 28, -13 + q * 5);
-            st.push([0.5, 9 + rnd() * 6, 0.5, x, H - 3, z, '#7a4a35', 1, rnd() - 0.5, rnd() - 0.5]);
-          }
-          continue;
-        }
-        put(55.1, 3, 34, u, H - 1.5, 0, '#8f8b8a');
-        put(55, 0.2, 0.9, u, H + 0.1, 0, '#d8c79c', false);
-        for (const v of [-16, 16]) if (Math.abs(k * 7 + v) % 4) put(55, 6, 2, u, H + 3, v, k % 3 ? '#a09a96' : haz);
-        if (k && k % 4 === 0)
-          put(16, 11, 6, u + 8, H + 5.5, k % 8 ? 7 : -7, ['#7f93a8', '#c4574a', '#3f7f8c'][Math.abs(k) % 3]);
-      }
-    }
-  for (const s of [-1, 1]) {
-    mkLift(W, sol, lifts, s * 465, s * 52, 20, 0, H);
-    mkLift(W, sol, lifts, s * -52, s * 465, 20, 0, H);
-  }
-}
 /* 荒野: 陸上戦艦の残骸。長さ250。横腹の穴から入って、中を走り抜けられる */
 function landShip(K, x, z) {
   const y = K.gy(x, z) - 4,

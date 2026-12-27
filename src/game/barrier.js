@@ -56,6 +56,7 @@ function barFx(m, own, br) {
   wave(c, 26, '#8fd0ff');
   /* ガラスが割れるような音 */
   const z = v => {
+    SMP.play('glass', v);
     hiss('highpass', 6500, 2600, 0.28, 0.6 * v);
     for (const [f, t] of [
       [2700, 0],

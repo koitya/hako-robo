@@ -456,6 +456,7 @@ function gadgets(dt) {
   ropeDraw(dt);
   chiriTick(dt);
   flowDraw(dt);
+  EGG.creatures(dt);
   modeDraw(dt);
   slashTick(dt);
   decoyDraw(dt);

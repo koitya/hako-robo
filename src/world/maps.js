@@ -194,6 +194,66 @@ const MAPS = {
     sun: ['#fffaf0', 3.6],
     dir: [-0.62, 0.5, 0.5],
     rail: () => false
+  },
+  /* 沈んだ艦隊。船の中の通路を抜けて戦う */
+  grave: {
+    name: '艦の墓場',
+    zero: true,
+    in: 1,
+    make: mkGrave,
+    lim: 545,
+    ring: 820,
+    g: 0,
+    low: -20,
+    cap: 340,
+    nav: 150,
+    start: [-60, 150, -250],
+    heals: [
+      [210, 60, 146],
+      [-210, -60, 146],
+      [0, 0, 254]
+    ],
+    spots: [
+      [-430, 60, 430, -60],
+      [-430, 330, 430, -330],
+      [330, 330, -330, -330]
+    ],
+    sky: 1,
+    fog: ['#170d10', 700, 2800],
+    hemi: ['#e8bda6', '#5c6080', 2.3],
+    sun: ['#ffb27a', 3.9],
+    dir: [0.7, 0.34, 0.5],
+    rail: () => false
+  },
+  /* 中がくりぬかれた小惑星 */
+  fort: {
+    name: '岩の要塞',
+    zero: true,
+    in: 1,
+    make: mkFort,
+    lim: 545,
+    ring: 820,
+    g: 0,
+    low: -70,
+    cap: 400,
+    nav: 150,
+    start: [-330, 150, -200],
+    heals: [
+      [32, 0, 230],
+      [120, 0, 142],
+      [-120, 0, 142]
+    ],
+    spots: [
+      [-430, 60, 430, -60],
+      [-400, 330, 400, -330],
+      [330, 330, -330, -330]
+    ],
+    sky: 1,
+    fog: ['#0a1018', 800, 3000],
+    hemi: ['#bcdce6', '#66707e', 2.1],
+    sun: ['#f2f8ff', 3.4],
+    dir: [-0.5, 0.62, -0.45],
+    rail: () => false
   }
 };
 const WORLD = {},
@@ -209,6 +269,7 @@ function buildMap(id) {
   seed = 11;
   const q = MAPS[id].make(g, w.solids, w.roofs);
   if (q) Object.assign(w, q);
+  if (g.userData.dirt) w.dirt = g.userData.dirt;
   g.visible = false;
   scene.add(g);
   return w;

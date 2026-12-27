@@ -225,6 +225,8 @@ function wazaSlam(m, k) {
     );
   }
   const s = n => {
+    SMP.play('plate', n, 0.8);
+    SMP.play('low', 0.8 * n, 1);
     tone('sine', 95, 26, 0.45, 0.8 * n);
     hiss('lowpass', 1200, 80, 0.4, 0.8 * n);
     if (k > 1) for (const h of [82.4, 123.5, 164.8, 247]) tone('sawtooth', h, h * 0.98, 0.9, 0.16 * n);
@@ -241,6 +243,10 @@ function wazaHit(q, k, last) {
   for (let i = 0; i < (last ? 34 : 14); i++)
     emit(bits, q, rv(last ? 130 : 80), 0.28 + R() * 0.3, 0.9 + R() * 1.1, 0, '#ffffff', i % 2 ? c : '#ffd23c', 20, 1);
   wave(q, last ? 22 : 11, c);
+  const hd = ['kata', 'knuckle', 'bash', 'tackle'].includes(k) ? 'punch' : 'clang';
+  SMP.play(hd, last ? 1.3 : 0.9, last ? 0.8 : 1.05);
+  if (last) SMP.play('low', 1, 0.9);
+  if (k === 'bass') SMP.play('bell', 1, last ? 0.7 : 1);
   if (last) {
     stop = Math.max(stop, 0.17);
     bump(1.5);

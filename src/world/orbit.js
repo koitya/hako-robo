@@ -1,10 +1,8 @@
 /* 丸い障害物(小惑星)の当たり。{x,y,z,r}。今のマップの分だけが入る */
 const balls = [];
-/* ===== 宇宙空間: 地面のない戦場。真ん中で折れた筒形の宇宙都市と、小惑星の帯 =====
-   当たりのある物は全部、中心(0,CY,0)に対して点対称(上下はそのまま)に2つずつ置く */
-function mkOrbit(W, sol) {
-  const CY = 150,
-    L = [],
+/* 宇宙のステージで共用する道具: 当たりの箱、外板、小惑星、遠くの帯 */
+function spaceKit(W, sol, CY = 150) {
+  const L = [],
     glow = [],
     rock = [],
     balls0 = [],
@@ -39,6 +37,74 @@ function mkOrbit(W, sol) {
         L.push([...s, ...c, rnd() < 0.05 ? or : pick(hull)]);
       }
   }
+  const RM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+  const mk = (x, y, z, r, det) => {
+    const g = new T.IcosahedronGeometry(1, det),
+      p = g.attributes.position,
+      c = [],
+      a = rnd() * 9,
+      e = rnd() * 9,
+      q = V(),
+      cut = Array.from({ length: 5 }, () => [V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), 0.3 + rnd() * 0.3]),
+      b = new T.Color(pick(['#7d776f', '#6d6a69', '#867b6c'])),
+      k = new T.Color();
+    for (let i = 0; i < p.count; i++) {
+      q.fromBufferAttribute(p, i);
+      let h =
+          1 +
+          0.1 * Math.sin(q.x * 3.1 + a) * Math.sin(q.y * 2.7 + e) +
+          0.05 * Math.sin(q.x * 7 + q.z * 6 + a) +
+          0.025 * Math.sin(q.y * 15 + q.x * 13 + e),
+        pit = 0;
+      /* くぼみ */
+      for (const [n, w] of cut) {
+        const d = Math.acos(clamp(q.dot(n), -1, 1)) / w;
+        if (d < 1) {
+          h -= 0.13 * (1 - d * d);
+          pit = 1 - d;
+        } else if (d < 1.25) h += 0.03 * (1.25 - d) * 4;
+      }
+      q.multiplyScalar(h * r);
+      p.setXYZ(i, q.x, q.y, q.z);
+      k.copy(b).multiplyScalar(0.86 + 0.2 * Math.sin(q.x * 0.35 + q.y * 0.5 + a) * Math.sin(q.z * 0.4) - pit * 0.22);
+      c.push(k.r, k.g, k.b);
+    }
+    g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    g.computeVertexNormals();
+    const o = mesh(g, RM);
+    o.position.set(x, y, z);
+    W.add(o);
+    return o;
+  };
+  const farBelt = () => {
+    /* 遠くの帯(当たりなし) */
+    const far = new T.InstancedMesh(
+        new T.DodecahedronGeometry(1, 1),
+        new T.MeshStandardMaterial({ color: '#7b756e', roughness: 1, flatShading: true, fog: false }),
+        420
+      ),
+      M4 = new T.Matrix4(),
+      Q = new T.Quaternion();
+    for (let i = 0; i < 420; i++) {
+      const a = rnd() * PI * 2,
+        d = 700 + rnd() * 900,
+        r = 3 + rnd() ** 3 * 42;
+      M4.compose(
+        V(Math.cos(a) * d, CY + (rnd() - 0.5) * 190 + Math.sin(a * 2) * 90, Math.sin(a) * d),
+        Q.setFromEuler(new T.Euler(rnd() * 6, rnd() * 6, 0)),
+        V(r, r * (0.6 + rnd() * 0.5), r * (0.7 + rnd() * 0.5))
+      );
+      far.setMatrixAt(i, M4);
+    }
+    W.add(far);
+  };
+  return { L, glow, rock, balls0, both, hull, dk, md, or, pick, S, plate, mk, farBelt };
+}
+/* ===== 宇宙空間: 地面のない戦場。真ん中で折れた筒形の宇宙都市と、小惑星の帯 =====
+   当たりのある物は全部、中心(0,CY,0)に対して点対称(上下はそのまま)に2つずつ置く */
+function mkOrbit(W, sol) {
+  const CY = 150,
+    { L, glow, rock, balls0, both, hull, dk, md, or, pick, S, plate, mk, farBelt } = spaceKit(W, sol, CY);
   /* 真ん中で折れた、筒形の宇宙都市 */
   const gs = [];
   both(0, 0, (a, b, s) => colony(W, { S, L, glow, gs, CY, pick }, s));
@@ -129,66 +195,8 @@ function mkOrbit(W, sol) {
         balls0.push({ x: a, y, z: b, r });
         rock.push([a, y, b, r, s]);
       });
-  const RM = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
-  const mk = (x, y, z, r, det) => {
-    const g = new T.IcosahedronGeometry(1, det),
-      p = g.attributes.position,
-      c = [],
-      a = rnd() * 9,
-      e = rnd() * 9,
-      q = V(),
-      cut = Array.from({ length: 5 }, () => [V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), 0.3 + rnd() * 0.3]),
-      b = new T.Color(pick(['#7d776f', '#6d6a69', '#867b6c'])),
-      k = new T.Color();
-    for (let i = 0; i < p.count; i++) {
-      q.fromBufferAttribute(p, i);
-      let h =
-          1 +
-          0.1 * Math.sin(q.x * 3.1 + a) * Math.sin(q.y * 2.7 + e) +
-          0.05 * Math.sin(q.x * 7 + q.z * 6 + a) +
-          0.025 * Math.sin(q.y * 15 + q.x * 13 + e),
-        pit = 0;
-      /* くぼみ */
-      for (const [n, w] of cut) {
-        const d = Math.acos(clamp(q.dot(n), -1, 1)) / w;
-        if (d < 1) {
-          h -= 0.13 * (1 - d * d);
-          pit = 1 - d;
-        } else if (d < 1.25) h += 0.03 * (1.25 - d) * 4;
-      }
-      q.multiplyScalar(h * r);
-      p.setXYZ(i, q.x, q.y, q.z);
-      k.copy(b).multiplyScalar(0.86 + 0.2 * Math.sin(q.x * 0.35 + q.y * 0.5 + a) * Math.sin(q.z * 0.4) - pit * 0.22);
-      c.push(k.r, k.g, k.b);
-    }
-    g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-    g.computeVertexNormals();
-    const o = mesh(g, RM);
-    o.position.set(x, y, z);
-    W.add(o);
-    return o;
-  };
-  for (const [x, y, z, r] of rock) mk(x, y, z, r, r > 30 ? 5 : 4);
-  /* 遠くの帯(当たりなし) */
-  const far = new T.InstancedMesh(
-      new T.DodecahedronGeometry(1, 1),
-      new T.MeshStandardMaterial({ color: '#7b756e', roughness: 1, flatShading: true, fog: false }),
-      420
-    ),
-    M4 = new T.Matrix4(),
-    Q = new T.Quaternion();
-  for (let i = 0; i < 420; i++) {
-    const a = rnd() * PI * 2,
-      d = 700 + rnd() * 900,
-      r = 3 + rnd() ** 3 * 42;
-    M4.compose(
-      V(Math.cos(a) * d, CY + (rnd() - 0.5) * 190 + Math.sin(a * 2) * 90, Math.sin(a) * d),
-      Q.setFromEuler(new T.Euler(rnd() * 6, rnd() * 6, 0)),
-      V(r, r * (0.6 + rnd() * 0.5), r * (0.7 + rnd() * 0.5))
-    );
-    far.setMatrixAt(i, M4);
-  }
-  W.add(far);
+  rock.forEach(([x, y, z, r], i) => (balls0[i].o = mk(x, y, z, r, r > 30 ? 5 : 4)));
+  farBelt();
   /* 細かい破片 */
   for (let i = 0; i < 150; i++) {
     const a = (rnd() - 0.5) * 120,

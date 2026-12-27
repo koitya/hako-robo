@@ -805,7 +805,28 @@ const LAUNCH = (() => {
   };
 
   /* ================= 前半: 俯瞰 ================= */
-  let vc, hem, key, rim, war, tun, rails, tl, ceil, mouth, sled, sl, locks, crane, claw, cr, ey, pf, sk, jl;
+  let vc,
+    hem,
+    key,
+    rim,
+    war,
+    tun,
+    rails,
+    tl,
+    ceil,
+    mouth,
+    sled,
+    folk,
+    folkT = 0,
+    sl,
+    locks,
+    crane,
+    claw,
+    cr,
+    ey,
+    pf,
+    sk,
+    jl;
   const lamp = (p, w, h, d, x, y, z, col) => {
       const o = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshBasicMaterial({ color: '#000', fog: true }));
       o.position.set(x, y, z);
@@ -863,21 +884,6 @@ const LAUNCH = (() => {
         /* 作業通路と人 */ b(9, 0.8, 120, x * 30, 15, 8, '#59657a');
         b(0.3, 2.2, 120, x * 25.6, 17, 8, '#b98a2c');
         for (let i = 0; i < 8; i++) b(1.2, 17, 1.2, x * 33, 6, -46 + i * 15, '#8a5434');
-        for (const [z, k] of [
-          [-12, '#b98a2c'],
-          [-8.5, '#e8ecf4'],
-          [14, '#ff8a3c']
-        ])
-          (b(0.8, 1.2, 0.6, x * 27.4, 16.9, z, k),
-            b(0.5, 0.5, 0.5, x * 27.4, 17.8, z, '#e8b48f'),
-            b(0.7, 0.9, 0.5, x * 27.4, 15.9, z, '#2f3b55'));
-        for (const [z, k] of [
-          [-20, '#e8ecf4'],
-          [20, '#b98a2c']
-        ])
-          (b(0.8, 1.2, 0.6, x * 18, -0.3, z, k),
-            b(0.5, 0.5, 0.5, x * 18, 0.6, z, '#e8b48f'),
-            b(0.7, 0.9, 0.5, x * 18, -1.4, z, '#2f3b55'));
         b(7, 5, 9, x * 37, 0.6, -26, '#4a5672');
         b(6, 4, 6, x * 37, 5, -26, '#c86a34');
         b(8, 3, 8, x * 38, -0.4, 30, '#59657a');
@@ -902,6 +908,33 @@ const LAUNCH = (() => {
     tl = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => lamp(S, 22, 0.7, 0.7, 0, 29.4, -80 - i * 22, i % 4 ? '#5e7282' : AM));
     ceil = [0, 1, 2, 3, 4].map(i => [-26, 26].map(x => lamp(S, 14, 0.6, 3, x, 69, -50 + i * 26, '#fff2d8')));
     mouth = [-1, 1].map(x => lamp(S, 0.6, 30, 0.6, x * 16.6, 14, -60.6, AM));
+    /* 働く人たち。[x, 足元の高さ, z, 色] */
+    folk = [
+      [27.6, 15.4, -12, '#e8782c'],
+      [27.6, 15.4, -7, '#4a86c8'],
+      [27.6, 15.4, 14, '#e8782c'],
+      [-27.6, 15.4, -10, '#4a86c8'],
+      [-27.6, 15.4, 12, '#e8782c'],
+      [17.5, -2.2, -20, '#e8ecf4'],
+      [-17.5, -2.2, -16, '#e8782c'],
+      [-18.5, -2.2, 8, '#e8ecf4'],
+      [18, -2.2, 12, '#4a86c8'],
+      [21, -2.2, 14.5, '#e8782c']
+    ].map(([x, y, z, c]) => {
+      const f = folkMake(c);
+      f.g.position.set(x, y, z);
+      f.g.rotation.y = Math.atan2(x, z);
+      S.add(f.g);
+      return f;
+    });
+    {
+      const f = folkMake(R() < 0.5 ? '#e0913a' : '#3a3d46', true);
+      f.g.position.set(-15.5, -2.2, 22);
+      f.g.rotation.y = -0.7;
+      S.add(f.g);
+      folk.cat = f;
+      folk.push(f);
+    }
     /* 滑走台 */
     sled = new T.Group();
     S.add(sled);
@@ -1115,6 +1148,16 @@ const LAUNCH = (() => {
     ceil.forEach((q, i) =>
       q.forEach(o => lit(o, t > on[i] ? (t < on[i] + 0.07 ? 1.6 : t < on[i] + 0.12 ? 0.2 : 1) : 0.02))
     );
+    /* 作業員: 着地で驚いて跳び上がり、点検中は手を振り、発進の時は大喜び */
+    {
+      const d = clamp(t - folkT, 0, 0.05);
+      if (t < folkT) folkT = 0;
+      folk.forEach((f, i) => {
+        if (folkT < 2.47 && t >= 2.47) folkJump(f, 13);
+        folkTick(f, d, t > 7.9 ? 2 : t > 4 && i % 3 === 1 ? 1 : 0);
+      });
+      folkT = t;
+    }
     const amb = on.filter(a => t > a).length / 5;
     hem.intensity = 0.25 + amb * 1.25;
     key.intensity = amb * 7200;
@@ -1235,6 +1278,10 @@ const LAUNCH = (() => {
       );
       fv = 35;
     }
+    /* 大きな機体は、少し引いて見せる */
+    P.sub(K)
+      .multiplyScalar({ dango: 1.32, quad: 1.18, heavy: 1.14 }[m.k] || 1)
+      .add(K);
     jl.intensity = PUFF(t) * 260;
     jl.position.set(0, 9, 9);
     if (dv > 0) {

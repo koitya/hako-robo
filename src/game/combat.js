@@ -31,6 +31,7 @@ function reload() {
   const w = W0();
   if (!w.mag || me.rel || (me.chg && me.mags.charge) || me.mags[me.wep] >= w.mag || busy()) return;
   me.rel = w.reload;
+  SMP.play('mag', 0.8);
   tone('square', 180, 320, 0.09, 0.12);
 }
 function pick(i) {
@@ -647,6 +648,7 @@ function ricochet(s, q) {
   from(q, 240, v => tone('sine', 1700 + s.b * 350, 2600 + s.b * 350, 0.12, 0.14 * v));
 }
 const spark = (f, p) => {
+  SMP.play('hit', 0.45, 1.1, 0.25);
   hitT = 0.16;
   f.hit = 0.09;
   for (let i = 0; i < 6; i++) emit(bits, p, rv(45), 0.5, 0.5 + R() * 0.5, 0, '#ffe9a8', '#ff7a3c', 40);
@@ -708,6 +710,10 @@ function boom(f, mel) {
   explode(f.pos, mel);
 }
 function explode(at, mel) {
+  from(at, 700, n => {
+    SMP.play('boom', 0.5 + n * 0.9, 0.85);
+    SMP.play('low', n, 0.8);
+  });
   const c = at.clone();
   c.y += 9;
   const near = clamp(1.5 - c.distanceTo(me.pos) / 220, 0.35, 1.4);
@@ -797,6 +803,7 @@ function melee() {
   bump(0.3);
 }
 function swingSnd(k) {
+  SMP.play(...(MSMP[k] || ['slash', 0.8, 1, 0.5]));
   if (k === 'saw') {
     hiss('bandpass', 1300, 2100, 0.17, 0.5);
     tone('sawtooth', 130, 190, 0.16, 0.28);

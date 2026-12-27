@@ -391,6 +391,7 @@ function mapKit(W, sol, f0, col, tex, rep, O) {
     const o = new T.Mesh(g, detail(new T.MeshLambertMaterial({ vertexColors: true, map: tex }), 3));
     o.receiveShadow = true;
     W.add(o);
+    W.userData.dirt = { o, n, of };
   }
   const gs = [],
     rs = [],

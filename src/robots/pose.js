@@ -106,11 +106,13 @@ function pose0(B, me, dt, mv, fx, fz) {
     const n0 = sp > 40 ? 1.3 : 1;
     if (mine) {
       bump(0.11 * n0);
-      tone('sine', 85, 38, 0.14, 0.4 * n0);
+      SMP.play('step', n0);
+      tone('sine', 85, 38, 0.14, 0.3 * n0);
       hiss('lowpass', 420, 90, 0.12, 0.25 * n0);
     } else
       from(p, 190, n => {
-        tone('sine', 85, 38, 0.14, 0.8 * n);
+        SMP.play('step', 1.6 * n);
+        tone('sine', 85, 38, 0.14, 0.6 * n);
         hiss('lowpass', 420, 90, 0.12, 0.5 * n);
       });
     if (B.rig && B.rig.run && me.mech === 'fast') {

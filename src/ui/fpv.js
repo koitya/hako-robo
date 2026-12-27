@@ -367,7 +367,16 @@ const FPV = (() => {
           } else if (!out[i]) limb(i, false);
         }
         if (!wS && out[0] && out[0] !== (my.guns[id] && my.guns[id].o[1])) hand(0);
-      } else for (const i of [0, 1]) hand(i);
+      } else {
+        for (const i of [0, 1]) hand(i);
+        /* 両手で持つ武器: 反対の手も、武器の握りへ伸ばす */
+        const b = TWOH[id],
+          i = out[0] ? 0 : 1;
+        if (b && out[i] && !out[1 - i] && !wS && me.mech !== 'heavy' && limb(1 - i, true)) {
+          const t = V(b.off[0], b.off[1], b.off[2]).applyMatrix4(arm[i].it.g.matrix);
+          reach(arm[1 - i], P, 1 - i, t, V(i ? -0.55 : 0.55, -1, 0.1), 0.1);
+        }
+      }
       /* 手や前腕に付いている物: 刃、ダガー、盾、グレネード、ミニガンなど。腕ごと動かす */
       function hand(i) {
         const A = arm[i],
@@ -412,6 +421,16 @@ const FPV = (() => {
         } else if (['mini', 'pile', 'hammer', 'drill', 'charge'].includes(id)) {
           p.set(0.36 * m, -0.36 - rl * 0.1, -0.78 + kick * 0.05);
           a.set(0.42 * m, -0.52, 0.2);
+        }
+        /* 両手持ち: もう片方の手も見えるように寄せる。チェーンソーは、腕が前をふさがないよう低くする */
+        if (TWOH[id]) {
+          if (id === 'saw') {
+            p.y -= mine ? 0.16 : 0.2;
+            p.x += 0.06 * m;
+          } else if (!mine) {
+            p.y += 0.1;
+            p.x -= 0.08 * m;
+          }
         }
         p.y -= wd * 0.5;
         const has = limb(i, true);

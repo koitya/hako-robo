@@ -76,7 +76,12 @@ const CRANGE = {
   gat: 75,
   coil: 110,
   needle: 60,
-  arc: 42
+  arc: 42,
+  kugi: 45,
+  mori: 80,
+  mute: 90,
+  yumi: 120,
+  futa: 85
 };
 const COM = {
     on: false,
@@ -124,7 +129,7 @@ function comHear(m) {
     COM.mel = pickOne(['own', 'own', 'own', 'own', 'katana', 'spear', 'saw', 'knuckle']);
     if (p === 'mech') {
       const o = COM.mech;
-      do COM.mech = pickOne([...Object.keys(MECHS).filter(k => k !== 'cus' && !MECHS[k].pn), 'cuo']);
+      do COM.mech = pickOne([...Object.keys(MECHS).filter(k => k !== 'cus' && !hidM(k)), 'cuo']);
       while (COM.mech === o && o !== 'cuo');
       if (COM.mech === 'cuo') {
         theirs.b = CUS.forCom();
@@ -439,12 +444,21 @@ function navNext(p) {
   }
   return R3(V(NG.X[i], NG.Y[i], NG.Z[i]), w, false);
 }
+const abSeen = (eye, f) => {
+  const d = f.pos
+      .clone()
+      .setY(f.pos.y + 9)
+      .sub(eye),
+    l = d.length();
+  return l < 260 && cast(eye, d.divideScalar(l), l) > l - 6;
+};
 const comDir = () => me.pos.clone().sub(ri.pos).normalize();
-function comHit(s) {
+function comHit(s, f) {
   const wp = WEAPONS[s.k];
   let a = (s.mul / (wp.pellets || 1)) * 1.35 ** s.b;
   if (wp.min && s.dist < wp.min) a *= 0.5;
   a *= lerp(1, wp.low, clamp((s.dist - wp.near) / (wp.far - wp.near), 0, 1));
+  if (f && f.ptn) return ptnDmg(0, a * wp.dmg);
   comPend[s.k] = (comPend[s.k] || 0) + a;
 }
 function comFlush() {
@@ -457,6 +471,10 @@ function comFlush() {
 function comArea(k, c, mul) {
   const n = BLAST[k];
   if (!n || k === 'smoke' || me.dead) return;
+  if (AB[0].f && n.dmg) {
+    const l = AB[0].f.pos.distanceTo(c);
+    if (l < n.r) ptnDmg(0, n.dmg * mul * clamp(1.15 - (l / n.r) * 0.8, 0.3, 1));
+  }
   if (me.drn && me.drn.p.distanceTo(c) < n.r * 0.6 && k !== 'emp') {
     endDrone(WEAPONS.drone.cd);
   }
@@ -620,6 +638,7 @@ const comWear = () => {
   const M = MECHS[COM.mech];
   COM.pgt = 0;
   if (M && M.pn) COM.mech = M.pn;
+  if (M && M.wa) COM.mech = 'wari';
 };
 function comStep(dt) {
   const b = COM,
@@ -737,7 +756,7 @@ function comStep(dt) {
   else if (see || f.tv > 0) b.lk.copy(me.pos);
   else if (b.sr <= 0) {
     b.sr = 0.8;
-    const loud = me.boost || me.recoil > 0.3,
+    const loud = me.boost || (me.recoil > 0.3 && !W0().quiet),
       near = b.lk.distanceTo(p) < 26;
     if (!hidden && loud && dist < 170) b.lk.copy(me.pos).add(V((R() - 0.5) * 24, 0, (R() - 0.5) * 24));
     else if (near || b.lost > 7) {
@@ -825,7 +844,7 @@ function comStep(dt) {
   if (b.pgt > 0) {
     b.pgt -= dt;
     b.hop = 0;
-    if (b.pgt <= 0 && fight && dist < PURGE.r)
+    if (b.pgt <= 0 && M.pn && fight && dist < PURGE.r)
       judge(1, 0, 'purge', 1 - (dist / PURGE.r) * 0.5, ref.life[0], to.clone());
   }
   if (M.pg && act && see && b.g && !b.ml && ref.pg[1] && R() < dt * (dist < 40 ? 2.5 : 0.8)) {
@@ -853,6 +872,13 @@ function comStep(dt) {
       from(p, 300, n => hiss('bandpass', 260, 2600, 0.6, 0.8 * n));
     }
   } else f.bow = null;
+  /* 割符: 撃ち合いになったら、左右に割れて2機で攻める */
+  if (M.wari && act && see && b.g && !b.ml && !ref.sp[1] && !(f.jam > 0) && R() < dt * 0.7) {
+    b.mech = f.mech = 'wariL';
+    b.pgt = PTN.split;
+    ptnOn(1);
+    ptnRef(1, 's');
+  }
   /* EMP を受けている間は、能力を使わせない */
   if (f.jam > 0) {
     if (f.jam > EMP.jam - 0.1) {
@@ -1276,7 +1302,10 @@ function comStep(dt) {
     me.drn.p.distanceTo(eye) < 150 &&
     cast(eye, tmp.copy(me.drn.p).sub(eye).normalize(), me.drn.p.distanceTo(eye)) > me.drn.p.distanceTo(eye) - 4
       ? me.drn
-      : null;
+      : /* 本体が見えない時は、見えている相棒を撃つ */
+        !see && AB[0].f && !(b.blind > 0.25) && abSeen(eye, AB[0].f)
+        ? { p: AB[0].f.pos.clone().setY(AB[0].f.pos.y + 9), v: AB[0].f.vel }
+        : null;
   const aim = (drn ? drn.p.clone() : k === 'bazooka' && me.ground ? tg.clone().setY(me.pos.y + 2) : tg.clone())
       .addScaledVector(
         drn ? drn.v : b.tv,

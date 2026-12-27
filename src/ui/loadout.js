@@ -25,6 +25,14 @@ const svg = d => `<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,
       'M4 10h14V7h20v3h12v5H34l-3 8h-6l2-8H12v5H4zM22 1l3 6h-3zM28 1l3 6h-3zM34 1l3 6h-3zM54 11l14 1.5L54 14z'
     ),
     arc: svg('M2 9h22V6h12v4h14l8-5h8l-9 7 9 7h-8l-8-5H36v4H26l-3 6h-6l2-6H2zM62 10l4 2.5-4 2.5z'),
+    kugi: svg('M6 5h30v3h14v3h10v3H50v3H36v2h-8l-3 6h-7l2-6h-4v4H8v-9H6zM10 1h16v3H10z'),
+    mori: svg('M1 10h26V7h10v3h14V6l17 6.5L51 19v-4H37v3h-9l-3 7h-6l2-7H9l-4 4H1z'),
+    mute: svg('M12 7h22v1h24v6H34v2h-4l-2 3h-5l-3 6h-8l4-10h-4z'),
+    yumi: svg(
+      'M1 11h44V9h14l9 3.5-9 3.5H45v-2H28l-3 8h-6l2-8H1zM44 1c6 3 8 7 8 11.5S50 21 44 24l-1-2c4-3 5-6 5-9.500S47 6 43 3z'
+    ),
+    futa: svg('M2 9h14V6h24v2h26v3H40v2h26v3H38v2H28l-3 7h-6l2-7h-8l-4 4H2z'),
+    uchi: svg('M1 13h12v-4h2v4c20 0 36-1 53-7-12 9-32 11-53 10v4h-2v-4H1z'),
     katana: svg('M1 14h13v-4h3v4c20 0 38-2 52-9-10 11-30 14-52 13v4h-3v-4H1z'),
     spear: svg('M1 12h42v-3l5-3 21 7.5L48 21l-5-3v-3H1z'),
     saw: svg(
@@ -57,7 +65,7 @@ const svg = d => `<svg viewBox="0 0 70 27"><path d="${d}"/></svg>`,
 const kit = { mech: 'std', far: 'smg', near: 'shotgun', mel: 'own', nade: 'frag' };
 try {
   const k = JSON.parse(localStorage.getItem('hako-kit') || '{}');
-  if (Object.hasOwn(MECHS, k.mech) && k.mech !== 'cuo' && !MECHS[k.mech].pn) kit.mech = k.mech;
+  if (Object.hasOwn(MECHS, k.mech) && k.mech !== 'cuo' && !hidM(k.mech)) kit.mech = k.mech;
   for (const q in SL) if (SL[q].includes(k[q])) kit[q] = k[q];
   if (Object.hasOwn(NADES, k.nade)) kit.nade = k.nade;
 } catch {}
@@ -94,6 +102,8 @@ function applyKit() {
   me.bow = null;
   me.fm = false;
   me.mk = me.mkc = 0;
+  ptnOff(0);
+  me.spt = me.spc = 0;
   me.tv = me.tvc = me.ec = me.epc = me.jam = 0;
   me.fcd = 0;
   me.bcd = me.xcd = 0;
@@ -108,17 +118,17 @@ const saveKit = () => {
       localStorage.setItem('hako-kit', JSON.stringify(kit));
     } catch {}
   },
-  MK = Object.keys(MECHS).filter(k => k !== 'cuo' && !MECHS[k].pn);
+  MK = Object.keys(MECHS).filter(k => k !== 'cuo' && !hidM(k));
 const wk = (q, v) => (v === 'own' ? MECHS[kit.mech].mel : v);
 let armSel = 'far';
 /* 武器の分類。選ぶ画面はこの順に並ぶ */
 const GRP = [
-  ['連射', ['mg', 'rifle', 'smg', 'lmg', 'uzi', 'gat', 'coil', 'needle', 'mini']],
-  ['単発', ['pistol', 'revolver', 'burst', 'dmr', 'sniper']],
+  ['連射', ['mg', 'rifle', 'smg', 'lmg', 'uzi', 'gat', 'coil', 'needle', 'mini', 'kugi', 'futa']],
+  ['単発', ['pistol', 'mute', 'revolver', 'burst', 'dmr', 'mori', 'yumi', 'sniper']],
   ['散弾', ['shotgun', 'auto']],
   ['ビーム', ['beam', 'mega', 'charge']],
   ['特殊', ['arc', 'bazooka', 'launcher', 'bounce', 'flamer']],
-  ['近接', ['blade', 'saber', 'katana', 'spear', 'saw', 'knuckle', 'drill', 'hammer', 'pile']],
+  ['近接', ['blade', 'saber', 'katana', 'uchi', 'spear', 'saw', 'knuckle', 'drill', 'hammer', 'pile']],
   ['その他', ['shield', 'none']]
 ];
 /* 数値から出す簡単なスペック: [名前, 棒の長さ0〜1, 表示] */
@@ -182,15 +192,16 @@ const INTRO = {
   ace: ['弾をかわして攻めに転じる', 'C', '見切り: 押した瞬間だけかわす。成功すると加速'],
   edge: ['走り撃ちと斬り込み', '特徴', '空中のダッシュが一番伸びる'],
   proto: ['装甲を捨てた、骨組みの機体', 'C', 'EMP: 近くの相手のエネルギーと能力を止める'],
-  patrol: ['丈夫で燃費がいい、現場の機体', '特徴', '近づいてリボルバーで仕留める'],
+  patrol: ['丈夫で燃費がいい、現場の機体', '特徴', '近づいて釘打ち機で仕留める'],
   grunt: ['散弾で押し込む重歩兵', '特徴', '撃ち続けるほど連射が速くなる'],
-  chief: ['鎧武者。硬くて鈍い', 'C', '装甲パージ: 傷ついたら脱いで、斬り込み役に'],
+  chief: ['鎧武者。硬くて鈍い', 'C', '装甲パージ: 傷ついたら脱いで、専用の刀を抜く'],
   diver: ['深海の分厚い殻。硬くて鈍い', 'C', '装甲パージ: 傷ついたら脱いで、速い機体に'],
   belle: ['回復しながら粘る', 'C', '鈴の花: 輪の中にいる間、回復する'],
   raid: ['使い捨ての装備で速攻', 'C', '腕の砲を2発。使い切るほど身軽になる'],
   saihyo: ['攻める時だけ鋭い', 'C', '砕氷前進: 正面を守りながら突っ込む'],
   kishi: ['板金で全身を固めた騎士', '特徴', '正面からのダメージは3割減。背中は弱い'],
   haya: ['人型から飛行形態へ変形する', 'C', '変形: 見ている方へ飛び続ける。Shiftで加速'],
+  wari: ['左右に割れて、2機で戦う', 'C', '分離: 片方は相棒になる。もう一度Cで呼ぶ・合体'],
   dango: ['丸まって転がり、壁を歩く', 'C', '体当たり: 当たると跳ね返る'],
   cus: ['自分で組んだ機体', 'E', 'チップの特殊能力']
 };
@@ -466,6 +477,7 @@ function decide() {
     } else {
       if (pickMap === 'rand') setMap(mapFor());
       wreckReset();
+      soloGo = true;
       enter();
     }
   }

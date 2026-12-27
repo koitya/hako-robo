@@ -117,7 +117,10 @@ const fbox = (f, w) => {
   return { x0: f.pos.x - X, x1: f.pos.x + X, y0: c - Y, h: c + Y, z0: f.pos.z - Z, z1: f.pos.z + Z };
 };
 function castMe(o, d, max) {
-  const h = me.dead ? -1 : rayBox(o, d, fbox(me), max);
+  const h = me.dead ? -1 : rayBox(o, d, fbox(me), max),
+    q = AB[0].f,
+    r = q ? rayBox(o, d, fbox(q), h >= 0 ? h : max) : -1;
+  if (r >= 0 && r < (h >= 0 ? h : max)) return { t: r, f: q };
   return h >= 0 ? { t: h, f: me } : { t: max, f: null };
 }
 function castFoe(o, d, max) {

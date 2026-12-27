@@ -1124,6 +1124,7 @@ const CUS = (() => {
       ['guard', '警備ブースター', 'ガードの背中。太い筒が2本'],
       ['drone', '発進台', 'ドローン機の背中。予備の1機つき'],
       ['grunt', '箱形ブースター', '重歩兵の背中。大きな箱と太い噴射口'],
+      ['wari', '白黒スラスター', '割符の背中。左右で色が違う'],
       ['haya', '折りたたみの翼', '隼の背中。機首と翼を下げている(変形はしない)'],
       ['chief', '陣羽織', '将の背中。広がる3枚の板'],
       ['kishi', '板のマント', '騎士の背中。3枚の板と推進器'],
@@ -1141,6 +1142,7 @@ const CUS = (() => {
       { id: 'patrol', n: '現場番ヘッド', hp: 12, en: 2, d: '頭の上に回転灯が1つ' },
       { id: 'chief', n: '将ヘッド', hp: 15, en: -4, d: '欠けた輪の前立て' },
       { id: 'proto', n: '素骨ヘッド', hp: 6, en: 10, d: 'カメラ1つと、半分だけの装甲' },
+      { id: 'wari', n: '割符ヘッド', hp: 9, en: 6, d: '真ん中で白と黒に分かれた頭' },
       { id: 'haya', n: '隼ヘッド', hp: 7, en: 8, d: '後ろへ流れる冠羽と、細い一本線の目' },
       { id: 'kishi', n: '騎士ヘッド', hp: 12, d: '面頬の付いた兜と羽根飾り' },
       { id: 'diver', n: '潜りヘッド', hp: 13, d: '丸窓から2つの目がのぞく丸い頭' },
@@ -1166,6 +1168,7 @@ const CUS = (() => {
       { id: 'patrol', n: '現場番コア', hp: 62, sp: -0.01, en: 2, d: '大きな風防と保護枠' },
       { id: 'chief', n: '将コア', hp: 80, sp: -0.07, en: 4, d: '高い襟と、背に広がる3枚の板' },
       { id: 'proto', n: '素骨コア', hp: 46, sp: 0.02, en: 8, d: '炉がむき出し。装甲は右だけ' },
+      { id: 'wari', n: '割符コア', hp: 55, d: '割れ目から芯の光がもれる胸' },
       { id: 'haya', n: '隼コア', hp: 47, sp: 0.03, en: 2, d: '鳥の胸骨のように張り出した胸' },
       { id: 'kishi', n: '騎士コア', hp: 70, sp: -0.02, en: 2, d: '稜線の立った胸当て' },
       { id: 'diver', n: '潜りコア', hp: 78, sp: -0.06, en: 4, d: '正面に丸窓が付いた、球の胴' },
@@ -1188,6 +1191,7 @@ const CUS = (() => {
       { id: 'patrol', n: '現場番アーム', hp: 14, d: '泥よけの形の肩' },
       { id: 'chief', n: '将アーム', hp: 22, sp: -0.04, d: '4段に重なる袖' },
       { id: 'proto', n: '素骨アーム', hp: 9, sp: 0.02, d: '左肩は枠だけ' },
+      { id: 'wari', n: '割符アーム', hp: 14, d: '左右で色が違う、しずく形の腕' },
       { id: 'haya', n: '隼アーム', hp: 11, sp: 0.02, d: 'しずく形の肩' },
       { id: 'kishi', n: '騎士アーム', hp: 18, sp: -0.01, d: '左右で形の違う肩当て' },
       { id: 'diver', n: '潜りアーム', hp: 19, sp: -0.03, d: '銃もつかめる4本の大爪' },
@@ -1210,6 +1214,7 @@ const CUS = (() => {
       { id: 'patrol', n: '現場番レッグ', hp: 25, v: 0.99, up: 1, d: '作業靴と道具箱' },
       { id: 'chief', n: '将レッグ', hp: 34, v: 0.9, up: 0.95, d: '長い草摺りつき' },
       { id: 'proto', n: '素骨レッグ', hp: 17, v: 1.08, up: 1.06, d: '太い内部フレームの脚' },
+      { id: 'wari', n: '割符レッグ', hp: 24, v: 1.0, up: 1.02, d: '左右で色が違う、舳先形のすね' },
       { id: 'haya', n: '隼レッグ', hp: 18, v: 1.08, up: 1.1, d: 'ふくらはぎに大きな推進器' },
       { id: 'kishi', n: '騎士レッグ', hp: 28, v: 0.97, up: 1, d: '翼つきの膝当てと鉄靴' },
       { id: 'diver', n: '潜りレッグ', hp: 32, v: 0.9, up: 0.96, d: '球をつないだ脚と、重い鉛の靴' },
@@ -1557,7 +1562,8 @@ const CUS = (() => {
     raid: 3,
     saihyo: 4,
     kishi: 3,
-    haya: 3
+    haya: 3,
+    wari: 3
   };
   const own = (k, id) => EXTRA[k] && EXTRA[k][id];
   function made(kind, c, eye) {
@@ -2027,6 +2033,7 @@ const CUS = (() => {
               diver: 1.6,
               kishi: 1.5,
               haya: 1.3,
+              wari: 1.5,
               raid: 1.4,
               saihyo: 1.6,
               belle: 1.0
@@ -2093,6 +2100,8 @@ const CUS = (() => {
         h.userData.p0 = hd.clone();
         if (id === 'pile') h.scale.setScalar(0.82);
         if (['blade', 'saber', 'katana', 'spear', 'saw'].includes(id)) h.rotation.x = 0.95;
+        /* 刃は振る向き、峰は自分の側 */
+        if (id === 'katana' || id === 'blade') for (const c of h.children) c.rotation.y = PI;
         if (id === 'pile') h.position.set(0, hd.y * 0.55, 0);
         if (id === 'pile' || id === 'mini') h.position.x += 0.2;
         if (id === 'drill') {
@@ -2227,6 +2236,7 @@ const CUS = (() => {
       diver: 3.4,
       kishi: 3.0,
       haya: 2.6,
+      wari: 2.8,
       raid: 2.8,
       saihyo: 3.4,
       belle: 1.7
@@ -2354,6 +2364,7 @@ const CUS = (() => {
     chief: { dash: 1.05, jump: 0.94 },
     proto: { dash: 1.1, accel: 0.85, jump: 1.06 },
     kishi: { dash: 1.1, accel: 0.9 },
+    wari: { dash: 1.1, accel: 0.85 },
     haya: { dash: 1.14, accel: 0.8, jump: 1.08 },
     raid: { dash: 1.12, accel: 0.8, jump: 1.04 },
     saihyo: { dash: 1.14, accel: 0.85 },
@@ -2395,6 +2406,7 @@ const CUS = (() => {
           chief: 6.8,
           kishi: 6.6,
           haya: 6.4,
+          wari: 6.6,
           saihyo: 6.8,
           diver: 7,
           edge: 5.4,

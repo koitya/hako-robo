@@ -172,7 +172,12 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
     ['gat', -7.2],
     ['coil', -8.6],
     ['needle', -6.2],
-    ['arc', -7]
+    ['arc', -7],
+    ['kugi', -5.2],
+    ['mori', -9.4],
+    ['mute', -6.4],
+    ['yumi', -7.6],
+    ['futa', -8.2]
   ])
     G(k, [[0.1, 0.1, 0.1, 0, 0, 0, D]], y);
   G('drone', [[0.1, 0.1, 0.1, 0, 0, 0, D]], -3);
@@ -852,8 +857,10 @@ function makeBot(W, K, Y, D, M, EYE, FIRE, TEAM) {
         o.add(i ? GA[k].clone() : GA[k]);
       });
   blade.add(GA.hilt);
-  for (const k of ['katana', 'spear', 'saw']) {
+  for (const k of ['katana', 'uchi', 'spear', 'saw']) {
     GA[k].userData.mel = k;
+    /* 反りのある刀は、刃を振る向き(外側)、峰を自分の側にする */
+    if (k === 'katana' || k === 'uchi') GA[k].rotation.y = PI;
     blade.add(GA[k]);
   }
   api.sawC = GA.saw.userData.x;

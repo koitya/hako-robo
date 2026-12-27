@@ -11556,8 +11556,14 @@ const RIG = (() => {
     HOLD[k] = { g: [1.0, 0.5, k === 'smg' ? -3.0 : -2.5], r: [0, -1.25, 0.9], l, t: -0.5, b };
   /* 休めの姿勢。d=銃口の向き、u=銃の上面の向き(体から見て右・上・後ろ)、one=右手だけで持つ */
   const REST = {
-    port: { d: [-0.6, 0.76, -0.22], u: [0.76, 0.6, 0] },
-    low: { d: [-0.35, -0.8, -0.5], u: [0, 0.5, -0.85] },
+    /* 長い銃: 体の前で、銃口を斜め下へ。すぐ構えられる */
+    port: { d: [-0.52, -0.46, -0.72], u: [-0.28, 0.88, -0.36] },
+    /* 大きい銃: 腰だめで前へ */
+    hip: { d: [-0.1, -0.13, -1], u: [0.05, 1, -0.13] },
+    /* 片手の銃: 両手で前へ低く */
+    low: { d: [-0.16, -0.52, -0.84], u: [0, 0.84, -0.52] },
+    /* バズーカ: 肩にかつぐ */
+    carry: { d: [0, 0.1, -1], u: [0, 1, 0.1] },
     side: { d: [0.06, -1, -0.14], u: [0, -0.14, -1], one: 1 },
     shoulder: { d: [0.16, 0.82, 0.56], u: [0, -0.54, 0.84], one: 1 }
   };
@@ -11580,24 +11586,27 @@ const RIG = (() => {
       'mori',
       'yumi'
     ];
+  const BIGG = ['gat', 'lmg', 'charge', 'arc'];
   const restOf = (k, w) =>
     w === 'uzi'
       ? 'side'
       : w === 'bazooka'
-        ? 'port'
+        ? 'carry'
         : k === 'fast'
           ? 'side'
-          : k === 'guard'
-            ? LONG.includes(w)
-              ? 'port'
-              : 'side'
-            : !LONG.includes(w)
-              ? 'low'
-              : k === 'lady'
-                ? w === 'sniper'
-                  ? 'shoulder'
-                  : 'low'
-                : 'port';
+          : BIGG.includes(w)
+            ? 'hip'
+            : k === 'guard'
+              ? LONG.includes(w)
+                ? 'port'
+                : 'side'
+              : !LONG.includes(w)
+                ? 'low'
+                : k === 'lady'
+                  ? w === 'sniper'
+                    ? 'shoulder'
+                    : 'low'
+                  : 'port';
   const look = (d, u) => {
     const z = V(...d)
         .normalize()
@@ -11746,14 +11755,19 @@ const RIG = (() => {
           ? [k === 'guard' ? sx * 0.8 : sx * 0.28, 0.2, -3.9 * big]
           : [sx * 0.85, -0.2, -3.4 * big];
     const P0 = k === 'fast' ? [H.b ? A[0] : H.l ? sx * 0.5 : A[0], -2.5, A[2]] : A;
+    if (rn === 'carry') P0.splice(0, 3, sx * 0.86, 2.0 * big, -1.3 * big);
     const P1 =
       rn === 'port'
-        ? [0.6 * big, -2.0 * big, -(cf + 1.1)]
-        : rn === 'low'
-          ? [0.35 * big, -2.1 * big, -(cf + 1.3)]
-          : rn === 'side'
-            ? [sx + 0.55, -len * 0.84, -0.55]
-            : [sx * (lad ? 1.35 : 0.95), lad ? 0.35 : 0.2, -(cf - 0.2)];
+        ? [sx * 0.42, -1.9 * big, -(cf + 1.2)]
+        : rn === 'hip'
+          ? [sx * 0.8, -2.9 * big, A[2] + 0.5 * big]
+          : rn === 'carry'
+            ? P0
+            : rn === 'low'
+              ? [0.35 * big, -1.7 * big, -(cf + 1.7)]
+              : rn === 'side'
+                ? [sx + 0.55, -len * 0.84, -0.55]
+                : [sx * (lad ? 1.35 : 0.95), lad ? 0.35 : 0.2, -(cf - 0.2)];
     g.torso.rotation.y += (two ? (lad ? H.t : H.b ? -0.6 : -0.15) : H.b ? 0.12 : 0) * w * (R.one ? up : 1 - lo * 0.65);
     g.torso.updateWorldMatrix(true, false);
     g.torso.getWorldQuaternion(qT).invert();
@@ -11773,7 +11787,7 @@ const RIG = (() => {
         I0 = new T.Quaternion(),
         a = V(P0[0] * s, P0[1], P0[2]),
         b = V(P1[0] * s, P1[1], P1[2]);
-      a.x += s * clear(g, o, a, I0, s, 'x', 2.8);
+      if (rn !== 'carry') a.x += s * clear(g, o, a, I0, s, 'x', 2.8);
       if (R.one) {
         /* 体の横へ下ろす。手が届かない分は、少し持ち上げる */
         const l = len - 0.15;
@@ -11787,7 +11801,9 @@ const RIG = (() => {
             y0 = 0.15 - Math.sqrt(Math.max(0.5, l * l - dx * dx - h.z * h.z));
           if (rn === 'side' && h.y < y0) b.y += y0 - h.y;
         }
-      } else b.z -= clear(g, o, b, rq, s, 'z', 2.4);
+      } else if (rn === 'carry') return (g.fx[key] = [a, a.clone()]);
+      else if (rn === 'hip') b.x += s * clear(g, o, b, rq, s, 'x', 2.8);
+      else b.z -= clear(g, o, b, rq, s, 'z', 2.4);
       return (g.fx[key] = [a, b]);
     };
     const qg = s =>

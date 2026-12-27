@@ -217,6 +217,8 @@ function hud() {
           M.dango ||
           M.pg ||
           M.pn ||
+          M.wari ||
+          M.wa ||
           M.haya ||
           M.miki ||
           M.therm ||
@@ -249,6 +251,8 @@ function hud() {
           g.c > 0
             ? '体当たり!'
             : (g.n ? 'スペースで降りる / ' : '') + (g.cd > 0 ? '体当たり ' + Math.ceil(g.cd) + '秒' : 'C 体当たり');
+      } else if (M.wari || M.wa) {
+        [e, c, t] = ptnHud(M);
       } else if (M.pg || M.pn) {
         [e, c, t] = purgeHud(M);
       } else if (M.raid) {

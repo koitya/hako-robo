@@ -447,6 +447,45 @@ const LAUNCH = (() => {
         ])
       ]
     },
+    /* 割り符: 1枚の札が、ぎざぎざに2つへ割れている */
+    wari: {
+      c: '#cdea4a',
+      w: 6,
+      l: 4.6,
+      v: ['slash', 'peek'],
+      p: [
+        [
+          [-0.72, -0.95],
+          [0.0, -0.95],
+          [-0.22, -0.5],
+          [0.06, -0.1],
+          [-0.24, 0.35],
+          [-0.04, 0.88],
+          [-0.72, 0.88]
+        ],
+        [
+          [0.2, -0.88],
+          [0.76, -0.88],
+          [0.76, 0.95],
+          [0.16, 0.95],
+          [-0.04, 0.42],
+          [0.26, -0.04],
+          [-0.02, -0.44]
+        ],
+        [
+          [-0.58, -0.4],
+          [-0.4, -0.4],
+          [-0.4, 0.4],
+          [-0.58, 0.4]
+        ],
+        [
+          [0.44, -0.34],
+          [0.62, -0.34],
+          [0.62, 0.46],
+          [0.44, 0.46]
+        ]
+      ]
+    },
     /* 盾の形を、稜線と帯で割ったもの */
     kishi: {
       c: '#c9d6ea',
@@ -1897,9 +1936,11 @@ const LAUNCH = (() => {
     cam.updateMatrixWorld();
   }
   /* ================= 進行 ================= */
+  let lone = false;
   const at = () => (quick2 ? CUT + 0.1 + T0 * 1.25 : T0);
-  function start(sec) {
+  function start(sec, alone = false) {
     if (on) stop();
+    lone = alone;
     if (!S) stage();
     on = true;
     T0 = 0;
@@ -1944,7 +1985,7 @@ const LAUNCH = (() => {
       me.pw = 0;
       me.boost = me.jet = false;
       me.tb = 0;
-      if (fly && fly.distanceTo(home.p) > 8 && net.on && !MP.zero) {
+      if (fly && fly.distanceTo(home.p) > 8 && (net.on || lone) && !MP.zero) {
         wave(tmp.copy(me.pos).setY(me.pos.y + 1), 24, '#ffe0b0');
         bump(0.8);
       }
@@ -1953,7 +1994,8 @@ const LAUNCH = (() => {
   /* true を返した時は、いつもの更新や描画をしない */
   function tick(dt) {
     if (!on) return false;
-    if (!net.on || ref.phase !== 'count') {
+    /* lone=的の練習。審判がいないので、最後まで流れたら自分で終わる */
+    if (lone ? net.on || at() >= CUT + END : !net.on || ref.phase !== 'count') {
       stop();
       return false;
     }

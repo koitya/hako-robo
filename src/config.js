@@ -57,10 +57,17 @@ const WEAPONS={
  katana:{name:'大太刀',type:'melee',info:'重い2連撃。間合いが広いが、空振りの隙が大きい'},
  spear:{name:'槍',type:'melee',info:'遠くから一直線に突く3連撃。狙える幅は狭い'},
  saw:{name:'チェーンソー',type:'melee',info:'押している間、削り続ける。盾に3倍'},
- knuckle:{name:'ナックル',type:'melee',info:'一番速い5連撃。間合いは短いが、すぐ次を出せる'}
+ knuckle:{name:'ナックル',type:'melee',info:'一番速い5連撃。間合いは短いが、すぐ次を出せる'},
+ /* 初期武器だけの銃(選ぶ枠には出ない) */
+ kugi:{name:'釘打ち機',type:'gun',own:1,tag:'近',dmg:5,hip:1,rate:.11,mag:28,reload:1.5,stick:[5,14],spread:.03,tight:.35,zoom:48,speed:520,near:60,far:150,low:.4,fall:true,info:'太い釘を連射。5本刺さるごとに、まとめて14ダメージの追い打ち'},
+ mori:{name:'銛撃ち銃',type:'gun',own:1,tag:'中',semi:true,dmg:36,hip:1,rate:.7,mag:4,reload:2,push:-62,spread:.008,tight:.2,zoom:42,speed:430,near:110,far:240,low:.6,info:'重い銛を1本ずつ。当てた相手を手前へ引き寄せる'},
+ mute:{name:'消音ピストル',type:'gun',own:1,tag:'中',semi:true,quiet:1,dmg:17,hip:.95,rate:.25,mag:12,reload:1.3,spread:.012,tight:.2,zoom:44,speed:900,near:110,far:260,low:.5,info:'撃った音が相手にほとんど届かず、弾の光も細い。離れた所から気づかれずに撃てる'},
+ yumi:{name:'弩(いしゆみ)',type:'gun',own:1,tag:'中',semi:true,hold:.65,dmg:52,hip:1,rate:.45,mag:5,reload:2,spread:.004,tight:.1,zoom:34,speed:640,near:170,far:360,low:.7,info:'長押しで弦を引き、離すと太い矢を撃つ。引ききると1本52'},
+ futa:{name:'誘導ライフル',type:'gun',own:1,tag:'中',dmg:8,hip:1,rate:.15,mag:30,reload:1.7,seek:.9,spread:.02,tight:.3,zoom:40,speed:480,near:120,far:300,low:.5,info:'弾が相手の方へ少し曲がる。弾は遅め'},
+ uchi:{name:'将の刀',type:'melee',own:1,info:'パージした時だけ抜ける刀。踏み込みが一番長い、鋭い3連撃'}
 };
 /* 近接の動きの種類。書いていない物は自分の名前のまま */
-const MELB={katana:'blade',knuckle:'dagger'},melBase=k=>MELB[k]||k,HELD=['drill','saw'];
+const MELB={katana:'blade',uchi:'blade',knuckle:'dagger'},melBase=k=>MELB[k]||k,HELD=['drill','saw'];
 /* 近接。hits が連撃の1発ごと: d=威力 st=スタン kb=吹き飛ばし。gap=次が出るまで rec=当てた後の隙 miss=空振りの隙 wind=溜め */
 const MEL={
  saber:{range:115,speed:255,reach:29,hits:[{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:11,st:.42,kb:12},{d:20,st:.36,kb:110}],gap:.27,rec:.5,miss:.85,cool:2.6},
@@ -70,6 +77,7 @@ const MEL={
  bash:{range:80,speed:190,reach:23,hits:[{d:12,st:.62,kb:14},{d:20,st:.55,kb:95}],gap:.42,rec:.6,miss:.8,cool:1.7},
  drill:{range:95,speed:210,reach:22,hits:[{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:9,st:.24,kb:6},{d:14,st:.36,kb:80}],gap:.15,rec:.5,miss:.6,cool:1.6},
  katana:{range:88,speed:200,reach:30,hits:[{d:24,st:.46,kb:30},{d:36,st:.42,kb:150}],gap:.5,rec:.75,miss:1.25,cool:3.1},
+ uchi:{range:125,speed:290,reach:27,hits:[{d:15,st:.42,kb:12},{d:15,st:.42,kb:12},{d:28,st:.38,kb:130}],gap:.3,rec:.5,miss:.85,cool:2.3},
  spear:{range:125,speed:300,reach:30,cone:.38,hits:[{d:16,st:.4,kb:10},{d:16,st:.4,kb:10},{d:24,st:.36,kb:130}],gap:.36,rec:.6,miss:1.05,cool:2.7},
  saw:{range:80,speed:190,reach:21,hits:[{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:7,st:.22,kb:4},{d:14,st:.34,kb:70}],gap:.13,rec:.55,miss:.8,cool:2},
  knuckle:{range:80,speed:270,reach:19,hits:[{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:8,st:.32,kb:6},{d:18,st:.3,kb:90}],gap:.17,rec:.36,miss:.5,cool:1.4},
@@ -80,7 +88,7 @@ const MEL={
    trio=3発当てた時の追加(1発分に対する割合) streak=続けて当てるごとの威力アップ still=止まって撃つ時の威力アップ
    mg(マシンガン)と bounce(跳弾ガン)は選べる銃から外した。番号が通信に使われるので表には残す */
 /* 当たりの申告が1を超えてよい銃と、その上限 */
-const TOPA={bounce:2.5,lmg:1.35,dmr:1.65,burst:2.85,coil:1.75,needle:8};
+const TOPA={bounce:2.5,lmg:1.35,dmr:1.65,burst:2.85,coil:1.75,needle:8,kugi:4.5};
 const WK=Object.keys(WEAPONS),GUNS=WK.filter(k=>WEAPONS[k].type==='gun'),PICKS=WK.filter(k=>!WEAPONS[k].own&&k!=='nade');
 /* 選べる枠: 2=遠・中距離、3=近距離の銃、4=近接(own は機体の固有近接) */
 /* 2枠とも、ここから好きな物を選ぶ。前半が素直な銃、後半が癖のある銃 */
@@ -103,31 +111,36 @@ const MECHS={
  fast:{name:'高速',hp:93,speed:1.25,dash:1.62,accel:.55,jump:1,tank:.6,gun:'revolver',mel:'dagger',therm:1,info:'Cで熱視界。4秒だけ、壁の向こうの相手が熱で光って見え、光学迷彩も見破る。使うと相手に気づかれる。速さは別格だが、装甲は紙'},
  heavy:{name:'重装',hp:200,df:.85,speed:.78,dash:.82,accel:1.25,jump:.82,fly:.5,air:.65,side:13.5,up:25.5,gun:'mini',mel:'tackle',info:'4本腕の巨体。硬くて鈍い。傷ついたらCで装甲を全部捨てて、2本腕の速い機体になれる。右手はいつもミニガン、左手と腹の隠し腕で残りの銃を撃つ。装甲は一番厚い'},
  guard:{name:'ガード',hp:138,speed:.92,jump:1,gun:'pistol',mel:'bash',guard:true,info:'右クリックで盾。Cで盾投げ、C長押しで衝撃波。投げている間は盾がない'},
- lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
+ lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'mute',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
  quad:{name:'四脚',kg:1.3,hp:150,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
  drone:{name:'ドローン',hp:118,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'},
  ace:{name:'エース',hp:118,speed:1.06,dash:1.08,air:1.12,jump:1.05,gun:'beam',mel:'blade',miki:1,info:'Cで見切り。押した瞬間だけ攻撃をかわし、成功すると一気に加速して、すぐまた使える。外すと6秒待つ'},
  edge:{name:'疾刃',hp:98,speed:1.12,dash:1.34,accel:.8,air:1.2,jump:1.1,tank:.9,gun:'smg',mel:'blade',info:'走り撃ちと斬り込みが得意。空中のダッシュは一番伸びるが、装甲は薄い'},
  proto:{name:'素骨',hp:92,speed:1.14,dash:1.2,jump:1.08,tank:1.45,gun:'burst',mel:'dagger',emp:1,info:'CでEMP。残りのエネルギーを全部使い、近くの相手のエネルギーとシールドを消して、能力を3秒止める。装甲を捨てた骨組みで、エネルギーは一番多い'},
- patrol:{name:'現場番',hp:132,speed:1,jump:1,tank:1.15,gun:'revolver',mel:'tackle',info:'丈夫で燃費がいい現場の機体。近づいてリボルバーで仕留める'},
+ patrol:{name:'現場番',hp:132,speed:1,jump:1,tank:1.15,gun:'kugi',mel:'tackle',info:'丈夫で燃費がいい現場の機体。近づいてリボルバーで仕留める'},
  grunt:{name:'重歩兵',hp:160,speed:.89,dash:1.02,accel:1.05,jump:.95,gun:'auto',mel:'tackle',info:'撃ち続けるほど速くなる散弾で押し込む。硬いが足は遅い'},
  chief:{name:'将',hp:180,df:.85,speed:.81,dash:.86,accel:1.2,jump:.84,air:.75,pw:1.1,gun:'lmg',mel:'blade',info:'全部の攻撃が1割強い。硬くて鈍い。傷ついたらCで鎧を脱ぎ捨て、足の速い斬り込み役に変わる'},
  diver:{name:'潜り',hp:186,df:.85,speed:.79,dash:.84,accel:1.2,jump:.82,air:.75,tank:1.25,gun:'bazooka',mel:'tackle',info:'深海用の分厚い丸い殻。最初からバズーカを持つ。硬くて鈍い。傷ついたらCで殻を脱ぎ捨て、泳ぐように速く飛べる'},
  belle:{name:'鈴蘭',hp:104,speed:1.06,dash:1.14,accel:.85,jump:1.1,gun:'dmr',mel:'dagger',bell:1,info:'回復型。Cで足元に鈴の花を置き、輪の中にいる間だけ毎秒9回復する(7秒、再使用20秒)'},
  raid:{name:'急襲',hp:112,speed:1,dash:1.12,accel:.75,jump:1.04,gun:'shotgun',mel:'blade',raid:1,info:'使い捨ての装備で一気に攻める。Cで腕の砲を2発撃つ。背中の加速器はダッシュで減っていく。使い切った物から捨てて、どんどん速くなる'},
- saihyo:{name:'砕氷',hp:138,speed:.94,dash:1.16,accel:.8,jump:1.02,gun:'revolver',mel:'blade',bow:1,info:'ふだんはゆったり、攻める時だけ鋭い。Cで船首の盾を構えて一直線に突っ込み、正面の弾を4分の1にする(横と後ろは無防備)。近接は錨の槍で、3発目は相手を引っかけて引き寄せる'},
+ saihyo:{name:'砕氷',hp:138,speed:.94,dash:1.16,accel:.8,jump:1.02,gun:'mori',mel:'blade',bow:1,info:'ふだんはゆったり、攻める時だけ鋭い。Cで船首の盾を構えて一直線に突っ込み、正面の弾を4分の1にする(横と後ろは無防備)。近接は錨の槍で、3発目は相手を引っかけて引き寄せる'},
  dango:{name:'団子',hp:146,speed:.76,dash:.96,jump:1,fly:.7,air:.85,up:17,side:8,gun:'cannon',mel:'tackle',dango:1,info:'ダンゴムシ型。地面のダッシュは丸まって転がり、弾をほとんど弾く(その間は撃てない)。壁へ歩けばそのまま登れて、張り付いたまま撃てる。Cは跳ね返る体当たり。歩きは一番遅く、開いた直後と腹の下が弱点'}
 };
 /* 騎士: plate=[正面から, 背中から]受けるダメージの倍率 */
-MECHS.kishi={name:'騎士',hp:136,plate:[.7,1.25],speed:.97,dash:1.14,accel:.9,jump:1,gun:'burst',mel:'blade',info:'全身を板金で固めた騎士。正面の装甲が厚く、正面からのダメージは3割減。背中は弱い。近接は長剣'};
+MECHS.kishi={name:'騎士',hp:136,plate:[.7,1.25],speed:.97,dash:1.14,accel:.9,jump:1,gun:'yumi',mel:'blade',info:'全身を板金で固めた騎士。正面の装甲が厚く、正面からのダメージは3割減。背中は弱い。近接は長剣'};
 /* 隼: haya=C で飛行形態へ変形する(src/game/henkei.js) */
 MECHS.haya={name:'隼',haya:1,hp:106,speed:1.08,dash:1.2,accel:.8,air:1.15,jump:1.1,tank:1.1,gun:'coil',mel:'blade',info:'Cで飛行形態へ変形する。見ている方へ飛び続け、Shiftでさらに加速。飛行中は撃てるが、急には曲がれず、少し打たれ弱い'};
+/* 割符: wari=C で左右に割れて2機になる(src/game/aibou.js)。wariL は割れた後の自分の側で、選ぶ画面には出ない(hide) */
+MECHS.wari={name:'割符',wari:1,hp:130,speed:1,dash:1.12,accel:.85,jump:1.02,gun:'futa',mel:'blade',info:'Cで左右に割れて2機になる。片方は相棒として勝手に戦う。耐久は半分ずつ。分離中のCで呼び寄せ、近くでもう一度押すと合体'};
+MECHS.wariL={...MECHS.wari,wari:0,wa:1,hide:1,kg:.85,speed:1.08,dash:1.22};
+MECHS.wariR={...MECHS.wariL,wa:0};
+const hidM=k=>!!(MECHS[k].pn||MECHS[k].hide);
 /* パージ(src/game/purge.js)で脱いだ後の姿。選ぶ画面には出ない。脱ぐ前は硬くて鈍く、脱ぐと全部逆になる。
    df=受けるダメージの倍率。本体の残りの上限とシールドも減る(PURGE の low と cut) */
 const PGK={
  diver:{df:1.2,kg:.8,speed:1.16,dash:1.46,accel:.7,jump:1.16,air:1.22},
  heavy:{df:1.2,kg:.8,speed:1.12,dash:1.4,accel:.75,jump:1.14,fly:1,air:1.08,side:undefined,up:undefined,gun:'revolver'},
- chief:{df:1.2,kg:.76,speed:1.2,dash:1.48,accel:.68,jump:1.15,air:1.15}
+ chief:{df:1.2,kg:.76,mel:'uchi',speed:1.2,dash:1.48,accel:.68,jump:1.15,air:1.15}
 };
 for(const k in PGK){MECHS[k].pg=1;MECHS[k+'N']={...MECHS[k],...PGK[k],pg:0,pn:k};}
 const SHIELD=80;

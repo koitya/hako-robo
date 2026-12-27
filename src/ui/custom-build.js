@@ -556,7 +556,15 @@ const CUI = (() => {
   $('cgo').onclick = () => {
     if (!deciding) show('cus');
   };
-  $('cok').onclick = () => show('mech');
+  $('cok').onclick = () => {
+    /* 練習では、もう一度ロボを決める手間を省いて武器選びへ */
+    if (solo && !net.on) {
+      audio();
+      eyeOn();
+      applyKit();
+      show('arm');
+    } else show('mech');
+  };
   $('cus0').onclick = () => {
     audio();
     solo = true;

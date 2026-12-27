@@ -23,6 +23,10 @@ const freshRef = () => ({
   bmax: [0, 0],
   /* 装甲パージが使えるか */
   pg: [0, 0],
+  /* 割符: 相棒の耐久、その最大、状態(0=合体 1=分離中 2=相棒を失った) */
+  pt: [0, 0],
+  pm: [0, 0],
+  sp: [0, 0],
   log: [{}, {}],
   sh: [SHIELD, SHIELD],
   brk: [0, 0],
@@ -288,6 +292,7 @@ function hear(m) {
       ri.drn.pitch = num(m.d[4], 1.6);
     } else ri.drn = null;
     ri.mech = m.c === 'cus' ? (theirs.b ? 'cuo' : 'std') : m.c !== 'cuo' && Object.hasOwn(MECHS, m.c) ? m.c : 'std';
+    ptnIn(m.pa);
     raidIn(ri, m.rd);
     dgIn(ri, m.g);
     if (m.m) {
@@ -319,8 +324,12 @@ function hear(m) {
           m.h ? me : null,
           m.r && ri.rd ? raidMuzzle(op, Math.max(0, ri.rd.c - 1)) : null
         );
-      from(ri.pos, 420, n => SND[m.k](0.25 + n * 0.8));
+      from(ri.pos, wp.quiet ? 130 : 420, n => SND[m.k]((0.25 + n * 0.8) * (wp.quiet ? 0.4 : 1)));
     }
+    return;
+  }
+  if (m.t === 'pf') {
+    if (ri.alive && AB[1].f) ptnFire(1, vec(V(), m.a), 0);
     return;
   }
   if (m.t === 'b') {
@@ -420,6 +429,8 @@ function hear(m) {
   if (net.host) {
     if (m.t === 'h') judge(1, 0, m.k, num(m.a, 1), m.l, vec(V(), m.d, 1), m.i | 0);
     else if (m.t === 'go') ready(1, m.p);
+    else if (m.t === 'hp') ptnDmg(0, num(m.a, 90));
+    else if (m.t === 'ps') ptnRef(1, m.k);
   } else if (m.t === 'r' && m.r && Array.isArray(m.r.at)) apply(m.r, m.e);
 }
 /* 当てた側が申告 → 部屋主が判定 */
@@ -629,6 +640,15 @@ function pickSpawns() {
   }
   return null;
 }
+/* 的の練習: 場所を選んで、カタパルトから出る。最初の1回は点検の場面から、2回目からは短く */
+let soloN = 0;
+function soloLaunch() {
+  soloGo = false;
+  if (net.on) return;
+  const s = pickSpawns();
+  if (s) spawnMe(s[0]);
+  LAUNCH.start(soloN++ ? LAUNCH.SHORT : LAUNCH.FULL, true);
+}
 function round() {
   dl++;
   if (!ref.round) {
@@ -646,6 +666,9 @@ function round() {
   ref.bmax = ref.mech.map(barOf);
   ref.bar = [...ref.bmax];
   ref.pg = [0, 0];
+  ref.pt = [0, 0];
+  ref.pm = [0, 0];
+  ref.sp = [0, 0];
   ref.max = ref.mech.map((k, i) => MECHS[k].hp - ref.bmax[i]);
   ref.hp = [...ref.max];
   barAt = [0, 0];
@@ -787,6 +810,9 @@ function spawnMe(a) {
   mkAt = [0, 0];
   my.fw = op.fw = 0;
   me.dg = ri.dg = null;
+  ptnOff(0);
+  ptnOff(1);
+  me.spt = me.spc = 0;
   me.wcd = 0;
   me.bcd = me.xcd = 0;
   decoyOff(true);
@@ -883,6 +909,8 @@ function apply(r, e) {
       stop = 0.08;
       tone('square', 2200, 900, 0.25, 0.3);
       hiss('highpass', 4000, 1500, 0.3, 0.5);
+    } else if (e.pd) {
+      ptnHurt(e, e.to === a);
     } else if (e.emp) {
       empHit(e, e.to === a);
     } else if (e.mk) {
@@ -1178,6 +1206,7 @@ setInterval(() => {
     n: me.wr ? [f(me.wr.n.x), f(me.wr.n.z)] : 0,
     u: me.wire ? me.wire.p.toArray().map(f) : 0,
     rd: raidOut(me),
+    pa: ptnOut(),
     g: dgOut(me),
     l: me.bell ? me.bell.p.toArray().map(f) : 0,
     d: me.drn ? [...me.drn.p.toArray().map(f), f(me.drn.yaw), f(me.drn.pitch)] : 0,

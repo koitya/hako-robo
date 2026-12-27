@@ -22,7 +22,7 @@ const camDir = V(),
   tmp = V(),
   tmp2 = V();
 const W0 = () => WEAPONS[me.wep],
-  busy = () => photo || !!me.drn || me.dead || me.stun > 0 || me.pgt > 0 || frozen();
+  busy = () => photo || !!me.drn || me.dead || me.stun > 0 || me.pgt > 0 || me.spt > 0 || frozen();
 function reload() {
   {
     const S = me.s2;
@@ -156,6 +156,29 @@ const SND = {
     hiss('bandpass', 2600 + R() * 1800, 900, 0.08, 0.3 * v);
     tone('sawtooth', 90 + R() * 60, 70, 0.08, 0.12 * v);
   },
+  kugi: v => {
+    hiss('lowpass', 3000, 500, 0.06, 0.4 * v);
+    tone('square', 260, 90, 0.05, 0.2 * v);
+    tone('triangle', 2100, 900, 0.04, 0.1 * v);
+  },
+  mori: v => {
+    tone('sawtooth', 420, 90, 0.16, 0.24 * v);
+    hiss('bandpass', 900, 2600, 0.22, 0.5 * v);
+    tone('triangle', 1700, 500, 0.12, 0.14 * v);
+  },
+  mute: v => {
+    hiss('lowpass', 1200, 300, 0.06, 0.3 * v);
+    tone('triangle', 520, 180, 0.04, 0.08 * v);
+  },
+  yumi: v => {
+    tone('triangle', 330, 110, 0.14, 0.4 * v);
+    hiss('highpass', 3200, 5200, 0.12, 0.26 * v);
+    tone('square', 1300, 260, 0.05, 0.1 * v);
+  },
+  futa: v => {
+    tone('sine', 1500, 620, 0.1, 0.2 * v);
+    hiss('bandpass', 2300, 900, 0.08, 0.24 * v);
+  },
   uzi: v => {
     hiss('highpass', 3000, 1500, 0.05, 0.16 * v);
     tone('square', 700, 200, 0.05, 0.07 * v);
@@ -203,6 +226,10 @@ const SND = {
 };
 /* 発射音の重み: 腹に来る低い音、空気が割れる破裂、街に響く残り。0=軽い 1=大砲 */
 const HEFT = {
+  kugi: 0.4,
+  mori: 0.7,
+  yumi: 0.35,
+  futa: 0.34,
   gat: 0.3,
   coil: 0.34,
   needle: 0.12,
@@ -437,9 +464,15 @@ function shoot(b, k, aim, enemy, mul, flat, home = null, muz0 = null) {
     s.o.scale.set(0.8 + q * 0.9, 0.8 + q * 0.9, 1.4);
     s.sm.color.set(enemy ? '#ff7a5a' : q > 0.7 ? '#dff6ff' : '#4aa8ff');
   }
-  if (k === 'needle') {
-    s.o.scale.set(0.5, 0.5, 0.34);
-    s.sm.color.set(enemy ? '#ffb02e' : '#7dff8a');
+  if (k === 'kugi') s.o.scale.set(0.8, 0.8, 0.3);
+  if (k === 'mori' || k === 'yumi') s.o.scale.set(1.3, 1.3, 0.7);
+  if (k === 'mute') s.o.scale.set(0.35, 0.35, 0.45);
+  if (k === 'futa') s.sm.color.set(enemy ? '#ffc02e' : '#d8ff5a');
+  if (wp.seek) {
+    if (k === 'needle') {
+      s.o.scale.set(0.5, 0.5, 0.34);
+      s.sm.color.set(enemy ? '#ffb02e' : '#7dff8a');
+    }
     s.home = home || (enemy ? (COM.on ? me : null) : pkSeek);
   }
   if (k === 'arc') {
@@ -498,6 +531,7 @@ const pend = {};
 let pkSeek = null;
 const stuck = { f: null, n: 0, t: 0 };
 const flushHits = () => {
+  ptnFlush();
   for (const k in pend) {
     claim(k, pend[k]);
     delete pend[k];
@@ -536,7 +570,10 @@ function gunHit(s, f, q) {
       hiss('bandpass', 2600, 500, 0.2, 0.4);
     }
   }
-  if (f.rival) {
+  if (f.ptn) {
+    spark(f, q);
+    ptnClaim(a * wp.dmg);
+  } else if (f.rival) {
     spark(f, q);
     pend[s.k] = (pend[s.k] || 0) + a;
   } else hurt(f, a * wp.dmg * (wp.rate < 0.2 ? 3.4 : 2), q);
@@ -630,6 +667,11 @@ const spark = (f, p) => {
   stop = Math.max(stop, 0.02);
 };
 function hurt(f, d, p, mel) {
+  if (f.ptn) {
+    spark(f, p);
+    ptnClaim(Math.min(60, d * 0.45));
+    return;
+  }
   if (f.decoy) {
     spark(f, p);
     f.hp = 0;

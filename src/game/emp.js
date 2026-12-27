@@ -141,6 +141,7 @@ function empHit(e, mine) {
   const m = mine ? me : ri;
   if (e.ba) barFx(m, mine, true);
   m.jam = EMP.jam;
+  AB[mine ? 0 : 1].z = EMP.jam;
   if (mine) {
     me.gauge = 0;
     me.over = true;

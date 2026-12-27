@@ -45,7 +45,7 @@ const flare = glow('#8ffcff', 1),
 hg.add(flare, flareW, eyeL);
 flare.visible = flareW.visible = false;
 /* ----- 円 ----- */
-const RINGK = Object.keys(MECHS).filter(k => k !== 'cuo' && !MECHS[k].pn),
+const RINGK = Object.keys(MECHS).filter(k => k !== 'cuo' && !hidM(k)),
   RSTEP = (PI * 2) / RINGK.length,
   RR = (RINGK.length * 21) / (PI * 2),
   ring = new T.Group(),
@@ -331,6 +331,10 @@ function ringTo(k, now) {
   if (now) garA = garT;
 }
 function enterHangar(v) {
+  /* 出撃の途中で抜けてきた時は、演出を片付けて、点検の姿勢(片手持ち)を残さない */
+  LAUNCH.stop();
+  Object.assign(hm, { side: 0, crouch: 0, recoil: 0, rel: 0, guard: false });
+  hm.pos.set(0, 0, 0);
   hT = 0;
   hFlash = 9;
   deciding = false;

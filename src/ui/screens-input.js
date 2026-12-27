@@ -15,6 +15,8 @@ let playing = false,
   wheelAt = 0;
 const say = t => ($('msg').textContent = t);
 /* 画面: title → match → mech(ロボ選択) → arm(武器選択) → 試合 */
+/* 的の練習: 次に始める時、カタパルトから出る */
+let soloGo = false;
 let photo = false;
 const PH = { y: 0.7, p: 0.42, r: 42, on: true };
 let scr = 'title',
@@ -34,6 +36,10 @@ function ghost(on) {
     }
 }
 function show(v) {
+  if (v !== 'none') {
+    wantIn = false;
+    if (v !== 'ready' && v !== 'arm') soloGo = false;
+  }
   /* 倉庫と試合では重さが違うので、描く細かさを決め直す */
   const h0 = hangar();
   scr = v;
@@ -149,12 +155,15 @@ const showTip = () => {
 };
 const begin = () => {
   playing = true;
+  wantIn = false;
+  clearTimeout(lockT);
   if (PICKING()) {
     say(ref.ready[1 - ME()] ? '' : net.name + 'の決定を待ってる…');
     return;
   }
   say('');
   show('none');
+  if (soloGo) soloLaunch();
 };
 const unlock = () => {
   playing = false;
@@ -168,15 +177,23 @@ const pause = () => {
   panel('一時停止中', 'つづける');
   say(net.on ? '試合は止まらないので、早めに戻ろう' : '');
 };
+/* マウスを固定できない時(Escで抜けた直後や、固定を許さないブラウザ)。
+   少し待って1回だけ自動でやり直し、それでもだめなら固定なしで始める。画面が止まったままにはしない */
+let lockT = 0;
 const noLock = () => {
   if (playing || locked || autoTry) return;
   const n = performance.now();
   if (n - failAt < 250) return;
   failAt = n;
-  if (++fails < 4) {
-    say('マウスを固定できなかった。1秒待って、もう一度ボタンを押してね');
+  clearTimeout(lockT);
+  if (++fails < 2) {
+    say('マウスを固定してる…');
+    lockT = setTimeout(() => {
+      if (wantIn && !playing && !locked) enter();
+    }, 1400);
     return;
   }
+  fails = 0;
   free = true;
   begin();
 };
@@ -191,12 +208,17 @@ const plainLock = () => {
   }
 };
 /* マウスの生の動きを使う(Windowsの拡大表示でカーソルが流れるのを防ぐ)。非対応なら普通の固定にする */
+let wantIn = false;
 const enter = () => {
   audio();
-  if (free) {
+  if (free || locked) {
     begin();
     return;
   }
+  wantIn = true;
+  /* 返事が来ないブラウザでも、必ず先へ進む */
+  clearTimeout(lockT);
+  lockT = setTimeout(() => wantIn && noLock(), 2500);
   rawTry = true;
   try {
     const p = ren.domElement.requestPointerLock({ unadjustedMovement: true });
@@ -219,6 +241,9 @@ const enter = () => {
 const autoEnter = () => {
   autoTry = true;
   enter();
+  /* ここはボタンを押していないので、固定できなくても待つだけ */
+  wantIn = false;
+  clearTimeout(lockT);
   setTimeout(() => (autoTry = false), 600);
 };
 $('go').onclick = () => {
@@ -298,6 +323,13 @@ addEventListener('mousedown', e => {
   if (photo) {
     PH.on = !PH.on;
     return;
+  }
+  /* 固定なしで始めた時は、撃つたびに、そっと固定を試す */
+  if (free && !locked) {
+    try {
+      const p = ren.domElement.requestPointerLock();
+      if (p && p.catch) p.catch(() => {});
+    } catch {}
   }
   if (e.button === 0) {
     btn.l = 1;

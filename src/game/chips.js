@@ -260,4 +260,5 @@ function gadgets(dt) {
   barDraw(dt);
   ropeDraw(dt);
   decoyDraw(dt);
+  ptnDraw(dt);
 }

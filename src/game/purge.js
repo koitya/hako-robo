@@ -47,6 +47,8 @@ function purgeStart() {
   const M = MECHS[(me.mech += 'N')],
     old = me.slots[0],
     g = purgeGun(M, me.slots.slice(1));
+  /* 将: 中に隠していた刀を抜く */
+  if (M.mel !== MECHS[M.pn].mel) me.slots[3] = M.mel;
   me.pgq = 0;
   me.pgt = PTIME;
   me.guard = false;
@@ -64,6 +66,13 @@ function purgeStart() {
 function purgeEnd() {
   me.pgt = 0;
   me.gauge = Math.min(100, me.gauge + 40);
+  if (me.slots[3] === 'uchi' && me.slot !== 3) {
+    pick(3);
+    tone('sine', 2400, 4200, 0.35, 0.12);
+    hiss('highpass', 5200, 7800, 0.35, 0.3);
+    flashMsg = '抜刀!';
+    flashT = performance.now();
+  }
   if (net.on && ri.alive) {
     const d = ri.pos.clone().sub(me.pos),
       l = d.length();

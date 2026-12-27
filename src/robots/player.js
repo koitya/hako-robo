@@ -83,10 +83,11 @@ const me = {
   kills: 0,
   air: 0
 };
-const spd = () => raidK(me) * MECHS[me.mech].speed * (me.rage > 0 ? 1.35 : 1),
+const spd = () => raidK(me) * MECHS[me.mech].speed * (me.rage > 0 ? 1.35 : 1) * (odOn(me) ? FLOW.run : 1),
   dspd = () =>
     raidD(me) *
     (MECHS[me.mech].dash || MECHS[me.mech].speed) *
     (me.rage > 0 ? 1.25 : 1) *
+    (odOn(me) ? FLOW.run : 1) *
     (me.ground ? 1 : MECHS[me.mech].air || 1),
   tankOf = () => (MECHS[me.mech].tank || 1) * (me.wep === 'pile' ? 1.3 : 1);

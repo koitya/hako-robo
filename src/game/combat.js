@@ -857,7 +857,7 @@ function meleeStep(dt, p, v) {
             .clone();
           if (f.rival) {
             spark(f, q);
-            stop = Math.max(stop, last ? 0.1 : 0.05);
+            wazaHit(q, ml.k, last);
             me.gauge = Math.min(100, me.gauge + 30);
             me.over = false;
             claim(ml.k, ml.pw || (ml.dash && !ml.i ? 1.5 : 1), 0, ml.i);
@@ -865,6 +865,7 @@ function meleeStep(dt, p, v) {
           } else {
             me.gauge = Math.min(100, me.gauge + 30);
             me.over = false;
+            wazaHit(q, ml.k, last);
             hurt(f, M.hits[ml.i].d * (ml.pw || (ml.dash && !ml.i ? 1.5 : 1)) * 3.4, q, true);
           }
         }

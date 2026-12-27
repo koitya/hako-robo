@@ -446,6 +446,7 @@ function hear(m) {
     if (m.t === 'h') judge(1, 0, m.k, num(m.a, 1), m.l, vec(V(), m.d, 1), m.i | 0);
     else if (m.t === 'go') ready(1, m.p, m.m);
     else if (m.t === 'hp') ptnDmg(0, num(m.a, 90));
+    else if (m.t === 'od') odUse(1);
     else if (m.t === 'ps') ptnRef(1, m.k);
   } else if (m.t === 'r' && m.r && Array.isArray(m.r.at)) apply(m.r, m.e);
 }
@@ -492,7 +493,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     st = 0;
   const env = k === 'ring' || k === 'therm';
   if (vic.mel && !M && !env) dmg *= 0.7;
-  if (k !== 'ring') dmg *= (MECHS[ref.mech[by]].pw || 1) * purgeDf(to, vic);
+  if (k !== 'ring') dmg *= (MECHS[ref.mech[by]].pw || 1) * purgeDf(to, vic) * flowMul(by, to);
   const face = -Math.sin(vic.yaw) * d.x - Math.cos(vic.yaw) * d.z;
   if (M) {
     if (n < clashT) return;
@@ -573,6 +574,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     }
     ref.hp[to] = Math.max(0, ref.hp[to] - (dmg - q));
     purgeOpen(to);
+    flowHit(by, to, k, dmg, e);
   }
   if (ref.hp[to] <= 0) {
     ref.alive[to] = false;
@@ -699,6 +701,7 @@ function round() {
   ref.life = ref.life.map(v => v + 1);
   /* 出撃の演出の長さ。count を3秒未満にすると演出なし(自動テスト用) */
   ref.cs = TUNE.count < 3 ? TUNE.count : STG.VS + (n === 1 ? LAUNCH.FULL : LAUNCH.SHORT);
+  flowNew();
   ref.phase = 'count';
   stunOk = [0, 0];
   melOk = [0, 0];
@@ -757,10 +760,11 @@ setInterval(() => {
   for (const j of [0, 1]) if (purgeRef(j, P[j])) ch = true;
   /* シールド: しばらく撃たれなければ戻る */
   for (const j of [0, 1])
-    if (ref.alive[j] && ref.bar[j] < ref.bmax[j] && n - barAt[j] > BAR.wait * 1000) {
+    if (ref.alive[j] && ref.bar[j] < ref.bmax[j] * FLOW.regen && n - barAt[j] > BAR.wait * 1000) {
       ref.bar[j] = Math.min(ref.bmax[j], ref.bar[j] + (ref.bmax[j] / BAR.fill) * dt);
       ch = true;
     }
+  if (flowTick(dt, P)) ch = true;
   if (ch || worn) {
     worn = false;
     share();
@@ -788,7 +792,8 @@ function goMech() {
     round: 0,
     win: -1,
     secs: 45,
-    log: [{}, {}]
+    log: [{}, {}],
+    od: [0, 0]
   });
   share();
   deadline(goArm, 46);
@@ -802,7 +807,7 @@ function goArm() {
 /* もう一回: 2人とも機体を替えないなら、武器選びから */
 let chgWant = false;
 function rematch() {
-  Object.assign(ref, { want: pickMap, map: '', score: [0, 0], round: 0, win: -1, log: [{}, {}] });
+  Object.assign(ref, { want: pickMap, map: '', score: [0, 0], round: 0, win: -1, log: [{}, {}], od: [0, 0] });
   goArm();
 }
 /* 2人とも決定したら次へ。時間切れでも進む */
@@ -946,6 +951,8 @@ function apply(r, e) {
       empHit(e, e.to === a);
     } else if (e.mk) {
       mikiHit(e.to === a);
+    } else if (flowFx(e, a)) {
+      /* 補給と限界突破 */
     } else if (e.heal) {
       if (e.to === a) {
         tone('sine', 520, 1040, 0.35, 0.3);
@@ -990,6 +997,10 @@ function apply(r, e) {
         } else tone('triangle', 2100, 1300, 0.08, 0.16);
       }
       if (e.ba) barFx(v, e.to === a, e.ba > 1);
+      if (e.ba > 1) {
+        flashMsg = e.to === a ? '崩された! 距離を取れ' : '崩した! 畳みかけろ';
+        flashT = performance.now();
+      }
       if (e.bk && e.to !== a) {
         hitT = 0.4;
         flashMsg = '背後!';

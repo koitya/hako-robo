@@ -290,6 +290,7 @@ function step(dt) {
   }
   const ml = me.mel;
   if (me.boost && me.ground && MP.rail(p)) use *= 0.45;
+  if (odOn(me)) use *= FLOW.use;
   if (use) {
     me.gauge -= (use * dt) / tankOf();
     if (me.gauge <= 0) {

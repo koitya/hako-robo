@@ -1,10 +1,10 @@
 /* ===== 手触りの調整はここ ===== */
 const TUNE={
- walk:45, boost:92, dash:132,       // 歩き / ブーストの最高速 / 連撃から抜ける時の速さ
+ walk:45, boost:87, dash:132,       // 歩き / ブーストの最高速 / 連撃から抜ける時の速さ
  wind:.15, accel:.8,                 // ダッシュの溜め秒 / 最高速までの秒
  jump:48, jet:95, gravity:62,        // ジャンプ / 上昇の力 / 重力
- flyV:50, rise:36, useBoost:22, useJet:36, useDash:9, airUse:1.4,  // ゲージ消費(airUse=空中でダッシュする時の倍率)
- recover:60, wallRec:.3, airRec:.3,   // ゲージ回復(地面) / 壁走り中と空中の割合(噴射していない時だけ)
+ flyV:50, rise:34, useBoost:25, useJet:46, useDash:13, airUse:1.7,  // ゲージ消費(airUse=空中でダッシュする時の倍率)
+ recover:60, wallRec:1.1, airRec:.18,   // ゲージ回復(地面) / 壁走り中と空中の割合(噴射していない時だけ)
  kick:1.43, fall:195,                // 踏み出しの速さ(ダッシュ比)、急降下の速さ
  shake:1, sens:.0021, targets:14,
  slide:1.1, brake:2.4,                // 走りより速い時の勢いの減り方。進む向きへ押している時 / 手を離した時(小さいほど長く滑る)
@@ -157,7 +157,7 @@ for(const k in PGK){MECHS[k].pg=1;MECHS[k+'N']={...MECHS[k],...PGK[k],pg:0,pn:k}
 const SHIELD=80;
 /* シールド: 機体の耐久 hp のうち part を、自動で戻るシールドにする(残りが本体。合計は変わらない)。
    wait 秒撃たれなければ、fill 秒かけてゆっくり満タンまで戻る。ガード機の盾(SHIELD)とは別物。heal=回復スポットで本体に戻る量 */
-const BAR={part:.4,wait:5,fill:9,heal:42},barOf=k=>Math.round(MECHS[k].hp*BAR.part);
+const BAR={part:.4,wait:6.5,fill:9,heal:42},barOf=k=>Math.round(MECHS[k].hp*BAR.part);
 /* カスタム機に1枚だけ挿せる特殊能力チップ。E で使う。動きは src/game/chips.js */
 const CHIPS={
  wire:{name:'ワイヤー',info:'Eを押している間、照準の先の壁へつながって振り子で飛ぶ。離した勢いのまま壁走りへ'},

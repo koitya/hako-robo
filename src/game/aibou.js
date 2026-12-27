@@ -1,5 +1,6 @@
 /* ===== 割符の C: 分離と相棒 =====
    真ん中から左右に割れて2機になる。白い側(wariL)は今の武器のまま自分が、黒い側(wariR)は相棒として勝手に動き、割符の初期武器(片割れピストル)で撃つ。弱くて単純で、敵が見えたら突っ込み、近くで回りながら撃つ。
+   分離は PTN.stay 秒まで。過ぎると相棒は撃つのをやめて戻り、自動で合体する。
    分離中の C は、離れていれば呼び寄せ、近くにいれば合体。耐久は半分ずつに分かれ、相棒が倒されたら、そのラウンドは1機のまま。
    相棒の動きと射撃は持ち主の画面で計算して送る。耐久(ref.pt)は部屋主が持つ。AB[0]=自分の相棒 AB[1]=相手の相棒 */
 const PTN = {
@@ -8,6 +9,9 @@ const PTN = {
   near: 24,
   call: 7,
   cool: 12,
+  /* 分離していられる時間と、帰り道で引っかかった時に待つ時間(秒) */
+  stay: 20,
+  wait: 4,
   walk: 50,
   fast: 112,
   react: 0.5,
@@ -21,7 +25,7 @@ const PTN = {
   at: [0.3, 0.66, 1.06, 1.46],
   gap: [0.8, 2.1, 4, 8.5]
 };
-const AB = [0, 1].map(() => ({ B: null, f: null, z: 0, call: 0, mg: 0, so: 0, st: 0 }));
+const AB = [0, 1].map(() => ({ B: null, f: null, z: 0, call: 0, mg: 0, so: 0, st: 0, on: 0 }));
 const abRef = i => (i ? 1 - ME() : ME()),
   abOwn = i => (i ? ri : me),
   abBody = i => (i ? op : my),
@@ -44,7 +48,7 @@ function ptnOn(i) {
     B = ptnBot(i);
   if (q.f) ptnOff(i);
   B.ink('wariR');
-  Object.assign(q, { z: 0, call: 0, mg: 0, so: 0, st: 0 });
+  Object.assign(q, { z: 0, call: 0, mg: 0, so: 0, st: 0, on: 0 });
   q.f = {
     decoy: true,
     ptn: true,
@@ -191,9 +195,7 @@ function ptnSkill(dt, lk) {
   }
   if (!f || !hit || q.mg > 0) return;
   if (f.pos.distanceTo(me.pos) < PTN.near) {
-    q.mg = PTN.merge;
-    q.mp = f.pos.clone();
-    tone('sine', 300, 900, PTN.merge, 0.2);
+    ptnJoin(0);
     return;
   }
   q.call = PTN.call;
@@ -202,8 +204,37 @@ function ptnSkill(dt, lk) {
   tone('sine', 1500, 2200, 0.09, 0.18);
   setTimeout(() => tone('sine', 1500, 2600, 0.12, 0.18), 120);
 }
+function ptnJoin(i) {
+  const q = AB[i];
+  q.mg = PTN.merge;
+  q.mp = q.f.pos.clone();
+  if (!i) tone('sine', 300, 900, PTN.merge, 0.2);
+}
+/* 時間切れ: 相棒が戻ってきて、近くまで来たら合体する */
+function ptnTime(i, dt) {
+  const q = AB[i],
+    was = q.on < PTN.stay;
+  q.on += dt;
+  if (q.on < PTN.stay) return;
+  if (was) {
+    q.f.tg = null;
+    if (!i) {
+      flashMsg = '時間切れ! 相棒が戻ってくる';
+      flashT = performance.now();
+      tone('sine', 1500, 900, 0.2, 0.18);
+    }
+  }
+  q.call = 1;
+  if (q.f.pos.distanceTo(abOwn(i).pos) < PTN.near || q.on > PTN.stay + PTN.wait) ptnJoin(i);
+}
 function ptnMerged(i) {
   ptnOff(i);
+  if (i) {
+    COM.mech = ri.mech = 'wari';
+    COM.ptc = PTN.cool;
+    ptnRef(1, 'm');
+    return;
+  }
   me.mech = 'wari';
   me.spc = PTN.cool;
   ptnAsk('m');
@@ -220,7 +251,8 @@ function ptnHud(M) {
       : [1, 'f', 'C 分離 使える'];
   if (!f) return [0, 'no f', '相棒なし'];
   const d = Math.round(f.pos.distanceTo(me.pos)),
-    t = '相棒 ' + Math.ceil(k * 100) + '%  ';
+    s = Math.ceil(PTN.stay - AB[0].on),
+    t = '相棒 ' + Math.ceil(k * 100) + '%  ' + (s > 0 ? 'あと' + s + '秒  ' : '');
   return [
     k,
     d < PTN.near ? 'on f' : 'f',
@@ -269,7 +301,10 @@ function ptnThink(i, dt) {
     };
   if (f.tt <= 0) {
     f.tt = 0.2;
-    f.tg = q.z > 0 ? null : list.filter(vis).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p))[0] || null;
+    f.tg =
+      q.z > 0 || q.on >= PTN.stay
+        ? null
+        : list.filter(vis).sort((a, b) => a.pos.distanceTo(p) - b.pos.distanceTo(p))[0] || null;
   }
   const e = f.tg && (f.tg === me ? !me.dead : f.tg.alive) ? f.tg : null;
   f.see = e ? f.see + dt : 0;
@@ -539,12 +574,14 @@ function ptnDraw(dt) {
         f.vel.set(0, 0, 0);
         if (q.mg <= 0) {
           ptnClank(i, 2);
-          if (!i) ptnMerged(0);
+          if (abLocal(i)) ptnMerged(i);
           else ptnOff(i);
           continue;
         }
-      } else if (abLocal(i)) ptnThink(i, dt);
-      else {
+      } else if (abLocal(i)) {
+        ptnThink(i, dt);
+        ptnTime(i, dt);
+      } else {
         if (f.np.distanceTo(f.pos) > 60) f.pos.copy(f.np);
         f.pos.lerp(f.np, 1 - Math.exp(-16 * dt));
         f.yaw += Math.atan2(Math.sin(f.ny - f.yaw), Math.cos(f.ny - f.yaw)) * (1 - Math.exp(-16 * dt)) || 0;

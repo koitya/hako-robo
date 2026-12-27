@@ -637,6 +637,7 @@ function comPlan(b, L, see, dist, want, dt) {
 const comWear = () => {
   const M = MECHS[COM.mech];
   COM.pgt = 0;
+  COM.ptc = 0;
   if (M && M.pn) COM.mech = M.pn;
   if (M && M.wa) COM.mech = 'wari';
 };
@@ -873,7 +874,8 @@ function comStep(dt) {
     }
   } else f.bow = null;
   /* 割符: 撃ち合いになったら、左右に割れて2機で攻める */
-  if (M.wari && act && see && b.g && !b.ml && !ref.sp[1] && !(f.jam > 0) && R() < dt * 0.7) {
+  b.ptc = Math.max(0, (b.ptc || 0) - dt);
+  if (M.wari && b.ptc <= 0 && act && see && b.g && !b.ml && !ref.sp[1] && !(f.jam > 0) && R() < dt * 0.7) {
     b.mech = f.mech = 'wariL';
     b.pgt = PTN.split;
     ptnOn(1);

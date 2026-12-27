@@ -227,7 +227,14 @@ const mapFor = () => {
   const a = Object.keys(MAPS).filter(k => k !== mapId);
   return a[(Math.random() * a.length) | 0];
 };
-setMap(pickMap === 'rand' ? 'city' : pickMap);
+/* 保存してあったマップで開く。万一建てられなくても、ゲームは止めずに市街地で開く */
+try {
+  setMap(pickMap === 'rand' ? 'city' : pickMap);
+} catch (e) {
+  console.error(e);
+  pickMap = 'city';
+  setMap('city');
+}
 /* 端に近づくと見える赤い壁 */
 const EDGE = [-1, 1].flatMap(q =>
   [0, 1].map(v => {

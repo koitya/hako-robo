@@ -157,7 +157,6 @@ function sideOf(b, p, q) {
   return [n, m];
 }
 /* 高いビルの滑る屋根: k=屋根の傾き、from=これより高いビル、c=屋根の色、滑る速さは v0 から始まって a ずつ速くなり v1 まで */
-const SLICK = { k: 0.2, from: 100, c: [0.42, 0.52, 0.6], v0: 20, a: 74, v1: 135 };
 /* 滑る屋根の、一番近いふち [外向き x, z, ふちまでの長さ]。ax があれば、その向きのふちだけ見る */
 function slEdge(b, x, z) {
   let r = null;

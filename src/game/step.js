@@ -5,6 +5,7 @@ let camDist = 32,
 const camPos = V(109, 44, 35);
 function step(dt) {
   time += dt;
+  rikuTick(dt);
   net.tk = performance.now();
   stepLifts(dt);
   const p = me.pos,
@@ -50,7 +51,11 @@ function step(dt) {
   bunSkill(dt, lk);
   ampSkill(dt, lk);
   chipSkill(dt, lk);
-  const L0 = btn.l;
+  const L0 = btn.l,
+    hv = HV(),
+    hk = hv ? RIKU.k : 1;
+  /* 陸戦: 空中では、上への噴射だけ */
+  if (hv && !me.ground && !me.stun) dashQ = false;
   if (me.hush > 0 || dgShut(me)) {
     if (btn.l && !lk && me.hid) {
       if (!me.nag) {
@@ -66,7 +71,8 @@ function step(dt) {
   me.lag -= dt;
   me.trig -= dt;
   const root0 = me.chg > 0,
-    shift = !lk && !root0 && !(MECHS[me.mech].guard && btn.r) && (key.ShiftLeft || key.ShiftRight);
+    shift =
+      !lk && !root0 && !(hv && !me.ground) && !(MECHS[me.mech].guard && btn.r) && (key.ShiftLeft || key.ShiftRight);
   me.stun = Math.max(0, me.stun - dt);
   me.sw -= dt;
   me.thr -= dt;
@@ -88,7 +94,7 @@ function step(dt) {
     14,
     dt
   );
-  const sk = spd() * (me.ground ? 1 : MECHS[me.mech].air || 1);
+  const sk = (legBad(me) ? RIKU.limp : 1) * spd() * (me.ground ? 1 : MECHS[me.mech].air || 1);
   let bx = mv ? fx : 0,
     bz = mv ? fz : 1;
   const dx = -sy * bz + cy * bx,
@@ -130,7 +136,7 @@ function step(dt) {
       me.guard = false;
       melee();
     }
-  } else if (!me.mel && !me.wire && wallRun(dt, fz, mv && !root0 && !spinning)) {
+  } else if (!me.mel && !me.wire && !hv && wallRun(dt, fz, mv && !root0 && !spinning)) {
     if (atkQ && !me.guard && W0().type === 'melee' && me.melCool <= 0 && me.sw <= 0) melee();
   } else if (!me.mel) {
     if (root0 && me.ground) {
@@ -141,7 +147,7 @@ function step(dt) {
     const Mm = MECHS[me.mech],
       air = !me.ground,
       dk0 = dspd(),
-      top = TUNE.boost * (dk0 > 1 ? 1 + (dk0 - 1) * 0.62 : dk0),
+      top = (legBad(me) ? 0.75 : 1) * TUNE.boost * (dk0 > 1 ? 1 + (dk0 - 1) * 0.62 : dk0),
       free1 = !lk && !root0 && !spinning && !me.over,
       /* 空中ダッシュの上下。前へ進む時だけカメラの上下に従い、横と後ろは水平 */
       pu = air && (!mv || fz > 0) ? clamp(me.pitch, -0.62, 0.95) : 0,
@@ -215,7 +221,7 @@ function step(dt) {
                     ? 0.5
                     : lerp(1, TUNE.adsWalk, me.ads))
             : 0,
-        k = me.boost ? 4.5 : me.ground ? (mv ? 7 : 6) : 1.6;
+        k = (me.boost ? 4.5 : me.ground ? (mv ? 7 : 6) : 1.6) * hk;
       const fly = me.boost && !me.ground;
       const hv = Math.hypot(v.x, v.z);
       if (!me.boost && !lk && !root0 && !me.guard && me.stun <= 0 && hv > TUNE.walk * sk * 1.08) {
@@ -311,6 +317,14 @@ function step(dt) {
     if (me.over && me.gauge > 45) me.over = false;
   }
   wirePull(dt, p, v);
+  if (hv && !(me.stun > 0) && !(me.mel && me.mel.swing < 0)) {
+    const h = Math.hypot(v.x, v.z);
+    if (h > RIKU.max) {
+      const q = damp(h, RIKU.max, 9, dt) / h;
+      v.x *= q;
+      v.z *= q;
+    }
+  }
   /* 移動と衝突 */
   const wasG = me.ground,
     py = p.y;

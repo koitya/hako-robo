@@ -128,7 +128,7 @@ function world(dt) {
         }
         if (h.f) {
           if (!s.enemy) gunHit(s, h.f, q);
-          else if (COM.on) comHit(s, h.f);
+          else if (COM.on) comHit(s, h.f, q);
         } else if (w < d)
           for (let i = 0; i < (wp.pellets ? 2 : 6); i++)
             emit(

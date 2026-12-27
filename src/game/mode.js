@@ -2,11 +2,29 @@
    決闘のほかに、3対3・バトロワ・レース・球技・協力。どれも「部屋主が審判」のしくみ(online.js)の上に乗る。
    ref.mode=今の遊び方。倒された時の扱い(modeDown)と、ラウンドの始まり(modeBegin)だけがモードごとに違う */
 const MODES = {
-  duel: { name: '決闘', info: '1対1。3本先取', sup: true, ring: true },
-  team: { name: '3対3', info: '仲間のCOM2機と組む。先に12機撃破', sup: true, crew: 4, goal: 12, back: 4 },
+  duel: { name: '決闘', info: '1対1。3本先取', sup: true, ring: true, duel: true },
+  team: { name: '3対3', info: '仲間のCOM2機と組む。先に12機撃破', team: true, sup: true, crew: 4, goal: 12, back: 4 },
   royale: { name: 'バトロワ', info: '8機で最後の1機まで。リングが早く縮む', sup: true, ring: true, crew: 6, wait: 25 },
   race: { name: 'レース', info: '門をくぐって2周。撃って妨害してよい', back: 1.6, laps: 2 },
   ball: { name: '球技', info: '球を撃って、蹴って、相手のゴールへ。3点先取', back: 3, map: 'dome' },
+  riku: {
+    name: '陸戦',
+    info: '重い機体で撃ち合う決闘。3本先取。壁走りと空中ダッシュはなし',
+    sup: true,
+    ring: true,
+    heavy: true,
+    duel: true
+  },
+  rikut: {
+    name: '陸戦 3対3',
+    info: '重い機体の小隊戦。仲間のCOM2機と、先に8機撃破',
+    sup: true,
+    heavy: true,
+    team: true,
+    crew: 4,
+    goal: 8,
+    back: 5
+  },
   coop: { name: '協力', info: '友達と2人で、押し寄せる敵を5波しのぐ', sup: true, crew: 6, back: 8, friend: true }
 };
 const modeOf = () => MODES[ref.mode] || MODES.duel;
@@ -17,7 +35,7 @@ try {
 } catch {}
 /* 0番と1番のチーム。協力の時だけ同じ */
 const teamOf = j => (ref.mode === 'coop' ? 0 : j),
-  isDuel = () => modeOf() === MODES.duel;
+  isDuel = () => !!modeOf().duel;
 /* ----- ラウンドの始まり(部屋主) ----- */
 function modeBegin() {
   const M = modeOf();
@@ -28,7 +46,7 @@ function modeBegin() {
   ref.crew = 0;
   ref.clear = 0;
   crewNew();
-  if (M === MODES.team) ref.crew = [0, 1, 0, 1].map((t, i) => crewSpec(t, i, 85));
+  if (M.team) ref.crew = [0, 1, 0, 1].map((t, i) => crewSpec(t, i, 85));
   else if (M === MODES.royale) ref.crew = Array.from({ length: 6 }, (_, i) => crewSpec(10 + i, i, 80));
   else if (M === MODES.coop) waveStart(1);
   else if (M === MODES.race) {
@@ -43,7 +61,7 @@ function modeBegin() {
     ref.at = ballSeat();
     ballReset();
   }
-  if (M === MODES.team || M === MODES.coop) {
+  if (M.team || M === MODES.coop) {
     const a = modeSpot(0),
       b = modeSpot(M === MODES.coop ? 0 : 1);
     if (a && b) ref.at = [a, b];
@@ -75,7 +93,7 @@ function modeSpot(j, far = 170) {
 /* 倒された。by=-1 は敵のCOM機やリング(部屋主) */
 function modeDown(by, to) {
   const M = modeOf();
-  if (M === MODES.team) {
+  if (M.team) {
     if (teamPoint(1 - to)) return;
   } else if (M === MODES.royale) {
     ref.rank[to] = aliveN() + 1;
@@ -92,7 +110,7 @@ function modeDown(by, to) {
 const aliveN = () => (ref.alive[0] ? 1 : 0) + (ref.alive[1] ? 1 : 0) + CRW.filter(f => f.alive).length;
 function teamPoint(t) {
   ref.score[t]++;
-  if (ref.score[t] < MODES.team.goal) return false;
+  if (ref.score[t] < modeOf().goal) return false;
   modeEnd(t);
   return true;
 }
@@ -159,6 +177,7 @@ function modeHurt(j, dmg, d, k = 'rifle') {
   }
   e.a = dmg;
   ref.hp[j] = Math.max(0, ref.hp[j] - (dmg - q));
+  if (k !== 'ring') limbHit(j, R() < 0.22 ? 1 : R() < 0.3 ? 2 : 0, dmg - q, e);
   if (ref.od && !(ref.ox[j] > 0)) ref.od[j] = Math.min(100, ref.od[j] + dmg * FLOW.take);
   purgeOpen(j);
   if (ref.hp[j] <= 0) {
@@ -226,7 +245,7 @@ function modeScore(r, a) {
     b = 1 - a,
     n = v => `<b class="sn">${v}</b>`,
     al = CRW.filter(f => f.alive).length;
-  if (m === 'team') return [n(r.score[a] | 0), n(r.score[b] | 0)];
+  if (modeOf().team) return [n(r.score[a] | 0), n(r.score[b] | 0)];
   if (m === 'royale') return [`残り ${n(al + (r.alive[0] ? 1 : 0) + (r.alive[1] ? 1 : 0))}機`, ''];
   if (m === 'coop') return [`第${r.wave | 0}波`, `敵 ${n(al)}`];
   if (m === 'race' && Array.isArray(r.gates)) {

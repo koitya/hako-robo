@@ -3,7 +3,21 @@
    体は形を間引いて軽くする。弾は光の線で見せ、当たったかは距離と相手の速さから決める */
 const CRW = [],
   CPOOL = [],
-  CMECH = ['std', 'ace', 'edge', 'proto', 'patrol', 'grunt', 'raid', 'kishi', 'belle', 'tsubaki'],
+  CMECH = [
+    'std',
+    'ace',
+    'edge',
+    'proto',
+    'patrol',
+    'grunt',
+    'raid',
+    'kishi',
+    'belle',
+    'tsubaki',
+    'iwato',
+    'tomosi',
+    'kuwa'
+  ],
   /* rate=撃つ間隔 d=1発 rng=得意な距離 acc=当たりやすさ */
   CGUN = {
     rifle: { rate: 0.2, d: 4.2, rng: 120, acc: 0.62 },
@@ -229,7 +243,7 @@ function crewThink(dt) {
         p.z + (z * w + x * s) * 40
       );
     }
-    crewMove(f, g, f.stun > 0 ? 0 : dash ? 98 : 52, dt, dash);
+    crewMove(f, g, f.stun > 0 ? 0 : HV() ? (dash ? 50 : 27) : dash ? 98 : 52, dt, dash);
     /* 向き */
     let ty = f.vel.length() > 8 ? Math.atan2(-f.vel.x, -f.vel.z) : f.yaw,
       tp = 0;
@@ -254,7 +268,7 @@ function crewThink(dt) {
   }
 }
 function crewFire(f, e, d, G) {
-  f.cool = G.rate * (0.85 + R() * 0.4);
+  f.cool = G.rate * (0.85 + R() * 0.4) * (HV() ? 1.2 : 1);
   /* 弾倉の代わり: 撃ち続けたら一息つく */
   f.am = (f.am || 0) + G.rate;
   if (f.am > 2.2 + R()) {
@@ -315,12 +329,12 @@ function crewMove(f, g, sp, dt, dash) {
   }
   f.hop = Math.max(0, f.hop - dt);
   const rise = sp > 0 && (f.hop > 0 || (up > 14 && far < 80)),
-    k = f.ground ? 7 : 2.6,
+    k = (f.ground ? 7 : 2.6) * (HV() ? 0.5 : 1),
     s = mv ? sp * (rise && up > 9 ? 0.6 : 1) : 0;
   v.x = damp(v.x, dx * s, k, dt);
   v.z = damp(v.z, dz * s, k, dt);
   f.jet = rise;
-  if (rise) v.y = damp(v.y, 42, 5, dt);
+  if (rise) v.y = damp(v.y, HV() ? 32 : 42, 5, dt);
   else v.y -= TUNE.gravity * dt;
   const wasG = f.ground,
     py = p.y;
@@ -357,7 +371,7 @@ function crewDmg(f, a, by) {
   f.alive = false;
   send({ t: 'bd', i: f.i, b: by });
   crewDie(f, by);
-  if (ref.mode === 'team') {
+  if (modeOf().team) {
     if (teamPoint(1 - f.team)) return share();
     const n = ref.round;
     later(() => {

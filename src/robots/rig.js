@@ -10479,6 +10479,7 @@ const RIG = (() => {
     });
   B.kou = koboMech(HAGANE, { pal: HAGANE.pal, bk: p => /背/.test(p.n), drop: () => '' });
   B.kouN = koboMech(HAGANE_N, { pal: HAGANE.pal, bk: p => /背/.test(p.n), drop: () => '' });
+  for (const k in GUNTAI) B[k] = koboMech(GUNTAI[k], { pal: GUNTAI[k].pal, bk: p => /^背/.test(p.n), drop: () => '' });
   B.saihyo = koboMech(SAIHYO, {
     pal: ['#3f4856', '#59636f', '#c9ced4', '#8feaff'],
     bk: p => /^(錨|背中)/.test(p.n),
@@ -10586,6 +10587,18 @@ const RIG = (() => {
     kouN: [
       ['#cfc8b6', '#2b3a55', '#d8552e', '#8feaff'],
       ['#5a5f6b', '#6b2630', '#e0a63a', '#ffae5a']
+    ],
+    iwato: [
+      ['#9a7f58', '#43453c', '#b8492f', '#ffd27a'],
+      ['#6f7480', '#3a2f3a', '#d0632c', '#ff9a6a']
+    ],
+    tomosi: [
+      ['#e9e4d6', '#1f5a50', '#ff8a24', '#fff0a8'],
+      ['#565c68', '#5a2430', '#f0c040', '#ffb08a']
+    ],
+    kuwa: [
+      ['#5f6650', '#2f322f', '#d9a32b', '#ffb24a'],
+      ['#7a6a5c', '#2d2a33', '#c8502f', '#ff7a5a']
     ],
     saihyo: [
       ['#3f4856', '#59636f', '#c9ced4', '#8feaff'],
@@ -11508,6 +11521,9 @@ const RIG = (() => {
     wariR: [0.6, 0.7, 0.08, 0.1],
     kou: [0.5, 0.6, 0, 0.14],
     kouN: [0.8, 0.85, 0.2, 0.12],
+    iwato: [0.3, 0.4, 0, 0.16],
+    tomosi: [0.6, 0.7, 0.05, 0.1],
+    kuwa: [0.35, 0.5, 0, 0.14],
     saihyo: [0.5, 0.7, 0, 0.12]
   };
   /* 腕の逆算: 手を置く場所と肘の向きから、上腕と前腕の角度を出す */

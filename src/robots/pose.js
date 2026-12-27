@@ -103,6 +103,7 @@ function pose0(B, me, dt, mv, fx, fz) {
     k2,
     drop = 0;
   const stepSnd = () => {
+    if (HV()) rikuStep(me, mine);
     const n0 = sp > 40 ? 1.3 : 1;
     if (mine) {
       bump(0.11 * n0);
@@ -160,7 +161,7 @@ function pose0(B, me, dt, mv, fx, fz) {
     }
   };
   if (B.rig) {
-    if (sp > 4) me.walk += dt * clamp(sp / 30, 0.4, 1.4) * 7.4;
+    if (sp > 4) me.walk += dt * clamp(sp / 30, 0.4, 1.4) * 7.4 * (HV() ? RIKU.step : 1);
     RIG.legs(B, me, dt, mv, back, sp / root.scale.x, ml, stepSnd);
   } else {
     if (me.ground && !me.boost && sp > 4 && !ml) {

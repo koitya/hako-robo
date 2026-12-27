@@ -7,6 +7,8 @@ const CHR = 150,
     city: ['#d8e0dc', 3, 0.4],
     towers: ['#ffe6bd', 3, 0.35],
     shibuya: ['#ffd0e6', 2, 0.35],
+    jungle: ['#f4ffcf', 2.5, 0.45],
+    yama: ['#ffffff', 9, 0.95],
     moon: ['#dfe6ff', 0.6, 0.4],
     orbit: ['#bfd4ff', 0, 0.5]
   };

@@ -145,6 +145,10 @@ MECHS.todoro={name:'轟',amp:1,first:1,hp:128,speed:1.02,dash:1.16,accel:.85,jum
 MECHS.yoru={name:'夜釉',wire:1,hp:95,speed:1.12,dash:1.26,accel:.76,jump:1.12,air:1.15,tank:1.05,gun:'uzi',mel:'dagger',info:'Eを押している間、狙った壁へワイヤーを撃ち込んで振り子で飛ぶ。離した勢いで壁走りへつながる。素早いが打たれ弱い'};
 MECHS.shinkai={name:'深海',therm:1,hp:148,speed:.93,dash:1.06,accel:.95,jump:.98,tank:1.15,gun:'arc',mel:'tackle',info:'Cで熱視界。4秒だけ、壁の向こうの相手が熱で光って見え、光学迷彩も見破る。使うと相手に気づかれる。少し重くて丈夫'};
 MECHS.kou={name:'鋼凪',hp:158,df:.9,speed:.9,dash:.98,accel:1.05,jump:.92,air:.85,gun:'burst',mel:'pile',info:'初期の無骨な箱の装甲の下に、流線型の体を隠した機体。Cで装甲を脱ぐと、身軽になってE でワイヤーも使える'};
+/* 岩戸: 正面の装甲が厚い(plate)。灯火: 探照灯(therm)。黒鍬: 発電機の放電(emp)。形は src/robots/guntai.js */
+MECHS.iwato={name:'岩戸',plate:[.75,1.15],hp:158,speed:.88,dash:1,accel:1.05,jump:.9,air:.85,tank:1.1,gun:'mg',mel:'tackle',info:'正面の厚い板で、前からのダメージを25%減らす。背中は少し弱い。60発の安定したマシンガンを持つ、重い量産機'};
+MECHS.tomosi={name:'灯火',therm:1,hp:116,speed:1.04,dash:1.14,accel:.9,jump:1.06,tank:1.05,gun:'dmr',mel:'spear',info:'Cで探照灯。4秒だけ、壁の向こうの相手が光って見える。背が高く足も速い、遠くから見張る警備機'};
+MECHS.kuwa={name:'黒鍬',emp:1,hp:146,speed:.93,dash:1.04,accel:1,jump:.94,tank:1.2,gun:'auto',mel:'bash',info:'Cで背中の発電機から放電。近くの相手は5秒、能力が使えない。左腕の排土板で殴る、頭のない工兵'};
 /* 1番の枠の武器と、その名前 */
 const nameM=(m,k)=>(MECHS[m]&&k===MECHS[m].mel&&MECHS[m].mn)||(WEAPONS[k]||{}).name;
 const handM=k=>MECHS[k].first?MECHS[k].mel:MECHS[k].gun;

@@ -80,5 +80,9 @@ save('h_mark1',cut(mix((norm(hp(pitch(slide,.95),900)),.8),(modal([1850,2900],.1
 # 足音・着地・爆発
 save('m_step1',cut(verb(mix((IM(1,.36),1),(sub(92,30,.4,.2),1.3),(norm(lp(pitch(rack,.3),1500)),.4,.02),(servo(.22,120,70),.07,.08)),.5,.15,1200),.6,.15),-15)
 save('m_step2',cut(verb(mix((IM(4,.34),1),(sub(86,29,.4,.2),1.3),(norm(lp(pitch(bolt,.3),1500)),.4,.02),(servo(.22,110,66),.07,.08)),.5,.15,1200),.6,.15),-15)
-save('m_land1',cut(verb(mix((IM(0,.3),1),(sub(84,24,.7,.45),1.5),(norm(lp(pitch(cl[1],.25),1400)),.5,.02),(norm(lp(noise(.7),420))*10**(-3*np.arange(int(.7*SR))/SR/.5),.35,.03),(servo(.4,140,60),.09,.1)),.9,.22,1200),1.1,.25),-12)
+# 着地は雑音だけで作る。金属の録音や正弦波を混ぜると、小さいスピーカーで「コン」と高さのある音に聞こえる
+def land(i):
+    b=lambda t,lo,hi,t60,h=0:dec(bp(noise(t),lo,hi),t60,h)
+    return cut(verb(mix((norm(b(.9,38,130,.42,.03)),1.25),(norm(b(.5,120,420,.2,.012)),.95),(norm(lp(onset(G('explosion_crunch_00%d'%(1+i*2)),.1),900)),.7),(norm(b(.3,420,1500,.11)),.34),(norm(b(.7,700,2600,.5)),.07,.05)),.6,.12,700),1.0,.3)
+two('m_land',land,-12)
 two('b_boom',lambda i:cut(verb(mix((norm(lp(pitch(onset(G('explosion_crunch_00%d'%(2+i*2)),.1),.55),4200)),1),(norm(lp(pitch(SPR,.25),1600)),.9),(sub(90,20,1.4,1.),1.4),(norm(lp(noise(1.6),700))*10**(-3*np.arange(int(1.6*SR))/SR/1.3),.35,.05)),2.0,.35,1600),2.3,.6),-10)

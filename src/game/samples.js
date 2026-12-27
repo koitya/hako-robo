@@ -9,7 +9,7 @@ const SMP = (() => {
       hit: [['impactMetal_000', 'impactMetal_002', 'impactMetal_003', 'impactMetal_light_001'], 0.6, 1],
       plate: [['impactPlate_heavy_001', 'impactPlate_medium_002'], 0.8, 0.6],
       step: [['m_step1', 'm_step2'], 0.9, 1],
-      land: [['m_land1'], 1.2, 1],
+      land: [['m_land1', 'm_land2'], 1.2, 1],
       /* 装填: 抜く・入れる・引く */
       rOut: [['r_out1'], 1, 1],
       rIn: [['r_in1', 'r_in2'], 1, 1],

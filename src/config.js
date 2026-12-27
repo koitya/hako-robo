@@ -106,7 +106,7 @@ const MECHS={
  lady:{name:'白磁',hp:100,speed:1.12,dash:1.2,jump:1.1,tank:.9,gun:'pistol',mel:'dagger',cloak:9,info:'Cで光学迷彩。銃を撃つと解ける。速く動くほど輪郭が揺らぐ。被弾すると一瞬だけ姿が出る'},
  quad:{name:'四脚',kg:1.3,hp:150,speed:1.15,dash:1.86,accel:1.25,jump:1.28,fly:.45,air:.6,tank:1.25,up:21,side:8,gun:'swarm',mel:'tackle',info:'車輪で走る4本脚。地上では最速。脚力で高く跳べるが、噴射での上昇は苦手。選んだ武器は全部、円盤の上に載せたまま戦う'},
  drone:{name:'ドローン',hp:118,speed:.94,jump:1,gun:'drone',mel:'blade',info:'自爆ドローンを一人称で操縦して突っ込ませる。操縦中、本体は片膝をついて隠れるが、動けず無防備'},
- ace:{name:'エース',hp:118,speed:1.06,dash:1.08,air:1.12,jump:1.05,gun:'beam',mel:'blade',info:'弾が速いビームライフルと、空中での身軽さ。クセがなく、どの距離でも戦える'},
+ ace:{name:'エース',hp:118,speed:1.06,dash:1.08,air:1.12,jump:1.05,gun:'beam',mel:'blade',miki:1,info:'Cで見切り。押した瞬間だけ攻撃をかわし、成功すると一気に加速して、すぐまた使える。外すと6秒待つ'},
  edge:{name:'疾刃',hp:98,speed:1.12,dash:1.34,accel:.8,air:1.2,jump:1.1,tank:.9,gun:'smg',mel:'blade',info:'走り撃ちと斬り込みが得意。空中のダッシュは一番伸びるが、装甲は薄い'},
  proto:{name:'素骨',hp:92,speed:1.14,dash:1.2,jump:1.08,tank:1.45,gun:'burst',mel:'dagger',info:'装甲を捨てて炉を載せた骨組み。エネルギーは一番多く、長く飛び続けられる'},
  patrol:{name:'現場番',hp:132,speed:1,jump:1,tank:1.15,gun:'revolver',mel:'tackle',info:'丈夫で燃費がいい現場の機体。近づいてリボルバーで仕留める'},

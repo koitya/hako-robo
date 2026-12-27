@@ -853,6 +853,16 @@ function comStep(dt) {
       from(p, 300, n => hiss('bandpass', 260, 2600, 0.6, 0.8 * n));
     }
   } else f.bow = null;
+  /* エース: 撃たれている時に、ときどき見切る */
+  if (M.miki) {
+    b.mkc = Math.max(0, (b.mkc || 2) - dt);
+    f.mk = Math.max(0, (f.mk || 0) - dt);
+    if (act && fight && see && !b.ml && b.mkc <= 0 && performance.now() - hitAt[1] < 250 && R() < dt * (1 + L.ag * 3)) {
+      f.mk = MIKI.win * 0.7;
+      b.mkc = MIKI.cool;
+      mikiFlash(op, f, false);
+    }
+  } else f.mk = 0;
   /* 隼: 遠くへ移動する間だけ変形して急ぐ */
   if (M.haya) {
     b.ft = Math.max(0, (b.ft || 0) - dt);

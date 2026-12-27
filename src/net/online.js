@@ -248,6 +248,7 @@ function hear(m) {
     ri.wv = b & 1024 ? 1 : 0;
     ri.tb = b & 2048 ? 1 : 0;
     if (!COM.on) ri.bow = b & 4096 && MECHS[ri.mech] && MECHS[ri.mech].bow ? { t: 0.2 } : null;
+    if (!COM.on) ri.mk = b & 16384 && (MECHS[ri.mech] || {}).miki ? 0.12 : 0;
     if (!COM.on) hayaSet(ri, !!(b & 8192) && !!MECHS[ri.mech] && !!MECHS[ri.mech].haya);
     /* 壁走り: 壁の外向き */
     ri.wr = null;
@@ -486,6 +487,7 @@ function judge(by, to, k, a, life, d, i = 0) {
     dmg *= BOW.cut;
     e.bo = 1;
   }
+  if (!env && mikiJudge(to, vic, d)) return;
   /* 隼: 飛行形態の間は打たれ弱い */
   if (vic.fm && !env) dmg *= HAYA.df;
   /* 騎士: 正面の板金と、弱い背中 */
@@ -778,6 +780,8 @@ function spawnMe(a) {
   raidNew(ri);
   me.bow = ri.bow = null;
   me.fm = ri.fm = false;
+  me.mk = ri.mk = me.mkc = 0;
+  mkAt = [0, 0];
   my.fw = op.fw = 0;
   me.dg = ri.dg = null;
   me.wcd = 0;
@@ -876,6 +880,8 @@ function apply(r, e) {
       stop = 0.08;
       tone('square', 2200, 900, 0.25, 0.3);
       hiss('highpass', 4000, 1500, 0.3, 0.5);
+    } else if (e.mk) {
+      mikiHit(e.to === a);
     } else if (e.heal) {
       if (e.to === a) {
         tone('sine', 520, 1040, 0.35, 0.3);
@@ -1158,7 +1164,8 @@ setInterval(() => {
       (me.wv > 0.28 ? 1024 : 0) |
       (me.tb > 0 && !me.mel ? 2048 : 0) |
       (bowOn(me) ? 4096 : 0) |
-      (me.fm ? 8192 : 0),
+      (me.fm ? 8192 : 0) |
+      (me.mk > 0 ? 16384 : 0),
     o: me.tos ? [0, ...me.tos.p.toArray().map(f)] : 0,
     h: me.ham ? [me.ham.ph === 'spin' ? 0 : me.ham.ph === 'out' ? 1 : 2, ...me.ham.p.toArray().map(f)] : 0,
     j: MP.zero && me.pw > 0 && me.th ? [...me.th.toArray().map(f), f(me.pw)] : 0,

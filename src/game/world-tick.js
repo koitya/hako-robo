@@ -67,7 +67,7 @@ function world(dt) {
           .sub(o)
           .normalize();
         const a = s.d.angleTo(tmp);
-        if (a > 0.001 && a < 0.7) s.d.lerp(tmp, Math.min(1, (wp.seek * dt) / a)).normalize();
+        if (a > 0.001 && a < (wp.cone || 0.7)) s.d.lerp(tmp, Math.min(1, (wp.seek * dt) / a)).normalize();
         s.o.lookAt(tmp2.copy(o).add(s.d));
       }
       if (wp.flame) {
